@@ -4,7 +4,7 @@ use crate::{
     query::{IntoQuery, Query},
 };
 use blitz_dom::Document as _;
-use blitz_traits::events::{BlitzKeyEvent, KeyState, UiEvent};
+use blitz_traits::events::{BlitzKeyEvent, KeyState, MouseEventButtons, UiEvent};
 use dioxus::core::{Element, VirtualDom};
 use dioxus_html::{Code, Key, Modifiers, geometry::euclid::Point2D};
 use dioxus_native_dom::{DioxusDocument, DocumentConfig};
@@ -28,6 +28,7 @@ pub fn render(element: fn() -> Element) -> DocumentTester {
 /// A wrapper which allows querying and interacting with a DOM in Dioxus tests.
 pub struct DocumentTester {
     document: Rc<RefCell<DioxusDocument>>,
+    button_state: Rc<Cell<MouseEventButtons>>,
     now: f64,
     window_size: Option<(u32, u32)>,
     built: Cell<bool>,
@@ -46,6 +47,7 @@ impl DocumentTester {
         )));
         Self {
             document,
+            button_state: Default::default(),
             now: 0.0,
             window_size: None,
             built: Cell::new(false),
@@ -63,6 +65,7 @@ impl DocumentTester {
         )));
         Self {
             document,
+            button_state: Default::default(),
             now: 0.0,
             window_size: None,
             built: Cell::new(false),
@@ -169,6 +172,7 @@ impl DocumentTester {
         self.build();
         ResolvedElement {
             document: self.document.clone(),
+            button_state: self.button_state.clone(),
             node_id: NodeId::Root,
             now: self.now,
             action_coords: None,
@@ -363,6 +367,7 @@ impl DocumentTester {
     ) -> ResolvedElement {
         ResolvedElement::new(
             self.document.clone(),
+            self.button_state.clone(),
             NodeId::Node(id),
             self.now,
             action_coords,

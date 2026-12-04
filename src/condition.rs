@@ -501,6 +501,9 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
 
     /// Simulates the user moving the pointer to the point given by the two parameters.
     ///
+    /// The buttons reported as held are those pressed since the last release, for example by
+    /// [`pointer_down()`](Self::pointer_down). None are held otherwise.
+    ///
     /// The two parameters are in a coordinate system which places (0.0, 0.0) at the upper left of
     /// the element and (1.0, 1.0) at the lower right of the element. So, for example, (0.5, 0.5) is
     /// the centre and (0.1, 0.9) is near the lower left corner of the element.
@@ -797,16 +800,16 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
         element.mouse_up()
     }
 
-    /// Simulates the user moving the mouse pointer, with the primary button held, to the point
-    /// given by the two parameters.
+    /// Simulates the user moving the mouse pointer to the point given by the two parameters.
     ///
     /// The two parameters are in a coordinate system which places (0.0, 0.0) at the upper left of
     /// the element and (1.0, 1.0) at the lower right of the element. So, for example, (0.5, 0.5) is
     /// the centre and (0.1, 0.9) is near the lower left corner of the element.
     ///
     /// This dispatches the `pointermove` and `mousemove` events to the element. Their associated
-    /// event handlers, if present, are then invoked by the runtime. To move the mouse pointer to
-    /// the centre of the element without a button held, use [`hover()`](Self::hover).
+    /// event handlers, if present, are then invoked by the runtime. The buttons reported as held
+    /// are those pressed since the last release, for example by [`mouse_down()`](Self::mouse_down).
+    /// None are held otherwise.
     ///
     /// ```
     /// # use dioxus::prelude::*;
