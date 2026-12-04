@@ -122,6 +122,53 @@ impl ResolvedElement {
         Ok(())
     }
 
+    /// Dispatches a double click, i.e., two `click` events followed by a `dblclick` event on this
+    /// element.
+    ///
+    /// The click lands at the centre of the element. The methods [`at()`](Self::at) and
+    /// [`with_button()`](Self::with_button) have no effect: this is always a click with the
+    /// primary button.
+    ///
+    /// This dispatches the event directly to the resolved element. There is no hit testing. If
+    /// another element obscures the resolved element, the resolved element still receives the
+    /// event.
+    ///
+    /// The framework then invokes the `onclick` handler twice and the `ondoubleclick` handler once
+    /// on the next opportunity (see [`DocumentTester::crate`](crate::DocumentTester::pump)), if
+    /// present. The other events associated with dispatching a click event, including
+    /// `pointerdown` and `pointerup` are _not_ dispatched. To dispatch all such events, use
+    /// [`tap()`][ResolvedElement::tap].
+    pub fn double_click(&self) -> crate::Result<()> {
+        let guard = self.document.borrow();
+        let event = Event::new(
+            Rc::new(PlatformEventData::new(synthetic_click_event(
+                self.node_id.resolve(&guard.inner()),
+                Modifiers::empty(),
+            ))),
+            true,
+        );
+        drop(guard);
+        self.send_event("click", event.clone())?;
+        self.send_event("click", event.clone())?;
+        self.send_event("dblclick", event)
+    }
+
+    /// Dispatches a double tap on this element.
+    ///
+    /// This has exactly the same effect as invoking [`tap()`](Self::tap) twice. If there is an
+    /// `ondoubleclick` handler on the element, then the underlying platform will invoke it.
+    ///
+    /// The platform counts consecutive taps to recognise a double click. It does so using the
+    /// real clock, not simulated time: a tap counts as part of the same sequence if it lands within
+    /// 500 ms and 2 pixels of the previous one. The `ondoubleclick` handler is invoked only on the
+    /// second tap of a sequence. Thus it is _not_ invoked if another tap on the same spot
+    /// precedes the double tap within 500 ms, for example from a previous `tap()` or
+    /// `double_tap()`.
+    pub fn double_tap(&self) -> crate::Result<()> {
+        self.tap()?;
+        self.tap()
+    }
+
     /// Dispatches a pointer down event on the element.
     ///
     /// This results in the runtime dispatching the following events:
@@ -915,6 +962,40 @@ mod tests {
         tester
             .query(by_testid("element"))
             .expect(inner_html(eq("pointerup,mouseup,click")))
+            .await
+    }
+
+    #[tokio::test]
+    async fn double_click_dispatches_click_twice_then_dblclick_once() -> Result<()> {
+        let tester = render(recording_component!(
+            onclick => "click",
+            ondoubleclick => "doubleclick",
+        ));
+
+        tester.query(by_testid("element")).double_click().await?;
+
+        tester
+            .query(by_testid("element"))
+            .expect(inner_html(eq("click,click,doubleclick")))
+            .await
+    }
+
+    #[tokio::test]
+    async fn double_tap_dispatches_two_full_taps_then_doubleclick() -> Result<()> {
+        let tester = render(recording_component!(
+            onpointerdown => "pointerdown",
+            onpointerup => "pointerup",
+            onclick => "click",
+            ondoubleclick => "doubleclick",
+        ));
+
+        tester.query(by_testid("element")).double_tap().await?;
+
+        tester
+            .query(by_testid("element"))
+            .expect(inner_html(eq(
+                "pointerdown,pointerup,click,pointerdown,pointerup,click,doubleclick",
+            )))
             .await
     }
 
