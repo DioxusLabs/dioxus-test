@@ -6,7 +6,7 @@ use crate::{
 use blitz_dom::Document as _;
 use blitz_traits::events::{BlitzKeyEvent, KeyState, MouseEventButtons, UiEvent};
 use dioxus::core::{Element, VirtualDom};
-use dioxus_html::{Code, Key, Modifiers, geometry::euclid::Point2D};
+use dioxus_html::{Code, Key, Modifiers, geometry::euclid::Point2D, input_data::MouseButton};
 use dioxus_native_dom::{DioxusDocument, DocumentConfig};
 use std::{
     cell::{Cell, Ref, RefCell, RefMut},
@@ -170,13 +170,14 @@ impl DocumentTester {
     /// [Self::query] with the CSS selector `:root`.
     pub fn root(&self) -> ResolvedElement {
         self.build();
-        ResolvedElement {
-            document: self.document.clone(),
-            button_state: self.button_state.clone(),
-            node_id: NodeId::Root,
-            now: self.now,
-            action_coords: None,
-        }
+        ResolvedElement::new(
+            self.document.clone(),
+            self.button_state.clone(),
+            NodeId::Root,
+            self.now,
+            None,
+            None,
+        )
     }
 
     /// Returns a representation of first element in the DOM satisfying the given query.
@@ -364,6 +365,7 @@ impl DocumentTester {
         &self,
         id: blitz_dom::NodeId,
         action_coords: Option<Point2D<f32, ElementFraction>>,
+        trigger_button: Option<MouseButton>,
     ) -> ResolvedElement {
         ResolvedElement::new(
             self.document.clone(),
@@ -371,6 +373,7 @@ impl DocumentTester {
             NodeId::Node(id),
             self.now,
             action_coords,
+            trigger_button,
         )
     }
 
