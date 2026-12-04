@@ -557,6 +557,310 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
         element.move_pointer_to(element.coordinates_of(x_destination, y_destination))
     }
 
+    /// Simulates the system cancelling a touch interaction on the element to which this query
+    /// resolves, for example because it takes the gesture over for scrolling.
+    ///
+    /// This dispatches the `pointercancel` and `touchcancel` events to the element. Their
+    /// associated event handlers, if present, are then invoked by the runtime.
+    ///
+    /// ```
+    /// # use dioxus::prelude::*;
+    /// # use dioxus_test::{matchers::{eq, inner_html}, render, by_testid};
+    /// #[component]
+    /// fn MyComponent() -> Element {
+    ///     let mut text = use_signal(|| "");
+    ///     rsx! {
+    ///         div {
+    ///             "data-testid": "element",
+    ///             style: "width: 100px; height: 100px",
+    ///             onpointercancel: move |_| {
+    ///                 text.set("Cancelled!")
+    ///             },
+    ///         }
+    ///         div {
+    ///             "data-testid": "output",
+    ///             {text}
+    ///         }
+    ///     }
+    /// }
+    ///
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[tokio::test]
+    /// # */
+    /// async fn element_processes_pointer_cancel_event() {
+    ///     let tester = render(MyComponent);
+    ///     let element = tester.query(by_testid("element"));
+    ///     element.pointer_down().await.unwrap();
+    ///     element.pointer_cancel().await.unwrap();
+    ///     tester
+    ///         .query(by_testid("output"))
+    ///         .expect(inner_html(eq("Cancelled!")))
+    ///         .await
+    ///         .unwrap();
+    /// }
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_pointer_cancel_event());
+    /// ```
+    ///
+    /// A cancelled touch no longer hovers the element, so this also dispatches `pointerout` and
+    /// `pointerleave`.
+    ///
+    /// This runs the event loop until the element appears, if necessary, up to [`MAX_TRIES`] times.
+    /// It returns `Err` if the element does not appear.
+    pub async fn pointer_cancel(&self) -> Result<(), TesterError>
+    where
+        Q: Clone,
+    {
+        let element = self.clone().into_future().await?;
+        element.pointer_cancel()
+    }
+
+    /// Simulates the user moving the mouse pointer out of the document.
+    ///
+    /// This dispatches `pointerout`, `mouseout`, `pointerleave` and `mouseleave` to the element
+    /// currently under the mouse pointer and its ancestors. The associated event handlers, if
+    /// present, are then invoked by the runtime.
+    ///
+    /// ```
+    /// # use dioxus::prelude::*;
+    /// # use dioxus_test::{matchers::{eq, inner_html}, render, by_testid};
+    /// #[component]
+    /// fn MyComponent() -> Element {
+    ///     let mut text = use_signal(|| "");
+    ///     rsx! {
+    ///         div {
+    ///             "data-testid": "element",
+    ///             style: "width: 100px; height: 100px",
+    ///             onmouseleave: move |_| {
+    ///                 text.set("Left!")
+    ///             },
+    ///         }
+    ///         div {
+    ///             "data-testid": "output",
+    ///             {text}
+    ///         }
+    ///     }
+    /// }
+    ///
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[tokio::test]
+    /// # */
+    /// async fn element_processes_pointer_leave_event() {
+    ///     let tester = render(MyComponent);
+    ///     let element = tester.query(by_testid("element"));
+    ///     element.hover().await.unwrap();
+    ///     element.pointer_leave().await.unwrap();
+    ///     tester
+    ///         .query(by_testid("output"))
+    ///         .expect(inner_html(eq("Left!")))
+    ///         .await
+    ///         .unwrap();
+    /// }
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_pointer_leave_event());
+    /// ```
+    ///
+    /// This acts on the document's hover state, not specifically on the element to which this
+    /// query resolves. If no element is hovered, nothing is dispatched. The query only serves to
+    /// locate the pointer coordinates carried by the events.
+    ///
+    /// This runs the event loop until the element appears, if necessary, up to [`MAX_TRIES`] times.
+    /// It returns `Err` if the element does not appear.
+    pub async fn pointer_leave(&self) -> Result<(), TesterError>
+    where
+        Q: Clone,
+    {
+        let element = self.clone().into_future().await?;
+        element.pointer_leave()
+    }
+
+    /// Simulates the user pressing but not yet releasing the primary mouse button on the element
+    /// to which this resolves.
+    ///
+    /// Unlike [`pointer_down()`](Self::pointer_down), which simulates a finger, this simulates a
+    /// mouse and so dispatches the mouse events in addition to the pointer events, including:
+    ///
+    /// - `pointerover`
+    /// - `mouseover`
+    /// - `pointerenter`
+    /// - `mouseenter`
+    /// - `pointerdown`
+    /// - `mousedown`
+    ///
+    /// The associated event handlers, if present, are then invoked by the runtime.
+    ///
+    /// ```
+    /// # use dioxus::prelude::*;
+    /// # use dioxus_test::{matchers::{eq, inner_html}, render, by_testid};
+    /// #[component]
+    /// fn MyComponent() -> Element {
+    ///     let mut text = use_signal(|| "");
+    ///     rsx! {
+    ///         div {
+    ///             "data-testid": "element",
+    ///             style: "width: 100px; height: 100px",
+    ///             onmousedown: move |_| {
+    ///                 text.set("Pressed!")
+    ///             },
+    ///         }
+    ///         div {
+    ///             "data-testid": "output",
+    ///             {text}
+    ///         }
+    ///     }
+    /// }
+    ///
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[tokio::test]
+    /// # */
+    /// async fn element_processes_mouse_down_event() {
+    ///     let tester = render(MyComponent);
+    ///     let element = tester.query(by_testid("element"));
+    ///     element.mouse_down().await.unwrap();
+    ///     tester
+    ///         .query(by_testid("output"))
+    ///         .expect(inner_html(eq("Pressed!")))
+    ///         .await
+    ///         .unwrap();
+    /// }
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_mouse_down_event());
+    /// ```
+    ///
+    /// The exact location of the press is specified by [`at()`](Self::at), or the centre of the
+    /// element by default.
+    ///
+    /// This runs the event loop until the element appears, if necessary, up to [`MAX_TRIES`] times.
+    /// It returns `Err` if the element does not appear.
+    pub async fn mouse_down(&self) -> Result<(), TesterError>
+    where
+        Q: Clone,
+    {
+        let element = self.clone().into_future().await?;
+        element.mouse_down()
+    }
+
+    /// Simulates the user releasing the primary mouse button on the element to which this
+    /// resolves.
+    ///
+    /// Unlike [`pointer_up()`](Self::pointer_up), which simulates a finger, this simulates a
+    /// mouse and so dispatches the mouse events in addition to the pointer events. This
+    /// dispatches `pointerup` and `mouseup`, followed by `click` when the button was previously
+    /// pressed with [`mouse_down()`](Self::mouse_down). The associated event handlers, if
+    /// present, are then invoked by the runtime.
+    ///
+    /// ```
+    /// # use dioxus::prelude::*;
+    /// # use dioxus_test::{matchers::{eq, inner_html}, render, by_testid};
+    /// #[component]
+    /// fn MyComponent() -> Element {
+    ///     let mut text = use_signal(|| "");
+    ///     rsx! {
+    ///         div {
+    ///             "data-testid": "element",
+    ///             style: "width: 100px; height: 100px",
+    ///             onmouseup: move |_| {
+    ///                 text.set("Released!")
+    ///             },
+    ///         }
+    ///         div {
+    ///             "data-testid": "output",
+    ///             {text}
+    ///         }
+    ///     }
+    /// }
+    ///
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[tokio::test]
+    /// # */
+    /// async fn element_processes_mouse_up_event() {
+    ///     let tester = render(MyComponent);
+    ///     let element = tester.query(by_testid("element"));
+    ///     element.mouse_down().await.unwrap();
+    ///     element.mouse_up().await.unwrap();
+    ///     tester
+    ///         .query(by_testid("output"))
+    ///         .expect(inner_html(eq("Released!")))
+    ///         .await
+    ///         .unwrap();
+    /// }
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_mouse_up_event());
+    /// ```
+    ///
+    /// The exact location of the release is specified by [`at()`](Self::at), or the centre of the
+    /// element by default.
+    ///
+    /// This runs the event loop until the element appears, if necessary, up to [`MAX_TRIES`] times.
+    /// It returns `Err` if the element does not appear.
+    pub async fn mouse_up(&self) -> Result<(), TesterError>
+    where
+        Q: Clone,
+    {
+        let element = self.clone().into_future().await?;
+        element.mouse_up()
+    }
+
+    /// Simulates the user moving the mouse pointer, with the primary button held, to the point
+    /// given by the two parameters.
+    ///
+    /// The two parameters are in a coordinate system which places (0.0, 0.0) at the upper left of
+    /// the element and (1.0, 1.0) at the lower right of the element. So, for example, (0.5, 0.5) is
+    /// the centre and (0.1, 0.9) is near the lower left corner of the element.
+    ///
+    /// This dispatches the `pointermove` and `mousemove` events to the element. Their associated
+    /// event handlers, if present, are then invoked by the runtime. To move the mouse pointer to
+    /// the centre of the element without a button held, use [`hover()`](Self::hover).
+    ///
+    /// ```
+    /// # use dioxus::prelude::*;
+    /// # use dioxus_test::{matchers::{eq, inner_html, starts_with}, render, by_testid};
+    /// #[component]
+    /// fn MyComponent() -> Element {
+    ///     let mut text = use_signal(|| String::new());
+    ///     rsx! {
+    ///         div {
+    ///             "data-testid": "element",
+    ///             style: "width: 100px; height: 100px",
+    ///             onmousemove: move |e| {
+    ///                 let destination = e.client_coordinates();
+    ///                 text.set(format!("Moved to ({}, {})", destination.x, destination.y))
+    ///             },
+    ///         }
+    ///         div {
+    ///             "data-testid": "output",
+    ///             {text}
+    ///         }
+    ///     }
+    /// }
+    ///
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[tokio::test]
+    /// # */
+    /// async fn element_processes_mouse_move_event() {
+    ///     let tester = render(MyComponent);
+    ///     let element = tester.query(by_testid("element"));
+    ///     element.mouse_down().await.unwrap();
+    ///     element.move_mouse_to(0.9, 0.1).await.unwrap();
+    ///     tester
+    ///         .query(by_testid("output"))
+    ///         .expect(inner_html(starts_with("Moved to")))
+    ///         .await
+    ///         .unwrap();
+    /// }
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_mouse_move_event());
+    /// ```
+    ///
+    /// This runs the event loop until the element appears, if necessary, up to [`MAX_TRIES`] times.
+    /// It returns `Err` if the element does not appear.
+    pub async fn move_mouse_to(
+        &self,
+        x_destination: f32,
+        y_destination: f32,
+    ) -> Result<(), TesterError>
+    where
+        Q: Clone,
+    {
+        let element = self.clone().into_future().await?;
+        element.move_mouse_to(element.coordinates_of(x_destination, y_destination))
+    }
+
     /// Sets the keyboard focus to the element to which this query resolves.
     ///
     /// This means that keyboard focus events triggered through

@@ -156,6 +156,124 @@ impl ResolvedElement {
         Ok(())
     }
 
+    /// Dispatches a pointer cancel event on the element.
+    ///
+    /// This simulates the system aborting a touch interaction, for example because it takes the
+    /// gesture over for scrolling. This results in the runtime dispatching the following events:
+    ///
+    /// - `pointerover` and `pointerenter`, if the pointer was not already over the element
+    /// - `pointercancel`
+    /// - `touchcancel`
+    /// - `pointerout` and `pointerleave`, since a cancelled touch no longer hovers the element
+    ///
+    /// These are invoked at the next opportunity; see
+    /// [`DocumentTester::crate`](crate::DocumentTester::pump).
+    pub fn pointer_cancel(&self) -> crate::Result<()> {
+        let event = self.create_pointer_event(
+            BlitzPointerId::finger(0),
+            MouseEventButtons::from(MouseEventButton::Main),
+        );
+        let mut document = self.document.borrow_mut();
+        document.handle_ui_event(blitz_traits::events::UiEvent::PointerCancel(event));
+        DocumentTester::resolve_effects_and_styles(document, self.now);
+        Ok(())
+    }
+
+    /// Dispatches a pointer leave event, moving the mouse pointer out of the document.
+    ///
+    /// This results in the runtime dispatching the following events to the element currently
+    /// under the mouse pointer and its ancestors:
+    ///
+    /// - `pointerout`
+    /// - `mouseout`
+    /// - `pointerleave`
+    /// - `mouseleave`
+    ///
+    /// This acts on the document's hover state, not specifically on this element. If no element is
+    /// hovered, for example because [`hover()`](ResolvedElement::hover) has not been called, then
+    /// no events are dispatched. The element only determines the coordinates carried by the
+    /// events.
+    ///
+    /// These are invoked at the next opportunity; see
+    /// [`DocumentTester::crate`](crate::DocumentTester::pump).
+    pub fn pointer_leave(&self) -> crate::Result<()> {
+        let event = self.create_pointer_event(BlitzPointerId::mouse(), MouseEventButtons::empty());
+        let mut document = self.document.borrow_mut();
+        document.handle_ui_event(blitz_traits::events::UiEvent::PointerLeave(event));
+        DocumentTester::resolve_effects_and_styles(document, self.now);
+        Ok(())
+    }
+
+    /// Dispatches a mouse down event on the element.
+    ///
+    /// Unlike [`pointer_down()`](ResolvedElement::pointer_down), which simulates a finger, this
+    /// simulates a mouse and so also dispatches the mouse events. This results in the runtime
+    /// dispatching the following events:
+    ///
+    /// - `pointerover`
+    /// - `mouseover`
+    /// - `pointerenter`
+    /// - `mouseenter`
+    /// - `pointerdown`
+    /// - `mousedown`
+    ///
+    /// These are invoked at the next opportunity; see
+    /// [`DocumentTester::crate`](crate::DocumentTester::pump).
+    pub fn mouse_down(&self) -> crate::Result<()> {
+        let event = self.create_pointer_event(
+            BlitzPointerId::mouse(),
+            MouseEventButtons::from(MouseEventButton::Main),
+        );
+        let mut document = self.document.borrow_mut();
+        document.handle_ui_event(blitz_traits::events::UiEvent::PointerDown(event));
+        DocumentTester::resolve_effects_and_styles(document, self.now);
+        Ok(())
+    }
+
+    /// Dispatches a mouse up event on the element.
+    ///
+    /// Unlike [`pointer_up()`](ResolvedElement::pointer_up), which simulates a finger, this
+    /// simulates a mouse and so also dispatches the mouse events. This results in the runtime
+    /// dispatching the following events:
+    ///
+    /// - `pointerup`
+    /// - `mouseup`
+    /// - `click`, as when releasing the primary button after pressing it
+    ///
+    /// These are invoked at the next opportunity; see
+    /// [`DocumentTester::crate`](crate::DocumentTester::pump).
+    pub fn mouse_up(&self) -> crate::Result<()> {
+        let event = self.create_pointer_event(
+            BlitzPointerId::mouse(),
+            MouseEventButtons::from(MouseEventButton::Main),
+        );
+        let mut document = self.document.borrow_mut();
+        document.handle_ui_event(blitz_traits::events::UiEvent::PointerUp(event));
+        DocumentTester::resolve_effects_and_styles(document, self.now);
+        Ok(())
+    }
+
+    /// Dispatches a mouse move event on the element.
+    ///
+    /// The event moves the mouse pointer to the coordinates given by `destination`, with the
+    /// primary button held, as after [`mouse_down()`](ResolvedElement::mouse_down). To move the
+    /// pointer without a button held, use [`hover()`](ResolvedElement::hover).
+    ///
+    /// This results in the runtime dispatching `pointermove` and `mousemove`, preceded by the
+    /// events for entering the element if the pointer was not already over it. These are invoked
+    /// at the next opportunity; see [`DocumentTester::crate`](crate::DocumentTester::pump).
+    pub fn move_mouse_to(&self, destination: Coordinates) -> crate::Result<()> {
+        let event = self.create_pointer_event_at(
+            BlitzPointerId::mouse(),
+            MouseEventButtons::from(MouseEventButton::Main),
+            destination,
+        );
+        let mut document = self.document.borrow_mut();
+        document.handle_ui_event(blitz_traits::events::UiEvent::PointerMove(event));
+        DocumentTester::resolve_effects_and_styles(document, self.now);
+        Ok(())
+    }
+
     /// Dispatches an `input` event on this element with the given `text`.
     ///
     /// If this element accepts keyboard input (e.g., if it is an `<input>` or `<textarea>`
@@ -598,6 +716,173 @@ mod tests {
         };
 
         tester.query(by_testid("target")).at(0.9, 0.5).tap().await?;
+
+        tester
+            .query(by_testid("result"))
+            .expect(inner_html(eq(format!("{:.0}", expected_x))))
+            .await
+    }
+
+    /// Builds a component whose element records the names of the given events in the order in
+    /// which they are dispatched.
+    macro_rules! recording_component {
+        ($($handler:ident => $name:literal),+ $(,)?) => {{
+            #[component]
+            fn MyComponent() -> Element {
+                let mut events = use_signal(Vec::<String>::new);
+                rsx! {
+                    div {
+                        "data-testid": "element",
+                        style: "width: 100px; height: 100px",
+                        $($handler: move |_| events.write().push($name.into()),)+
+                        {events.read().join(",")}
+                    }
+                }
+            }
+            MyComponent
+        }};
+    }
+
+    #[tokio::test]
+    async fn pointer_cancel_dispatches_pointercancel_then_touchcancel() -> Result<()> {
+        let tester = render(recording_component!(
+            onpointercancel => "pointercancel",
+            ontouchcancel => "touchcancel",
+        ));
+        tester.query(by_testid("element")).pointer_down().await?;
+
+        tester.query(by_testid("element")).pointer_cancel().await?;
+
+        tester
+            .query(by_testid("element"))
+            .expect(inner_html(eq("pointercancel,touchcancel")))
+            .await
+    }
+
+    #[tokio::test]
+    async fn pointer_cancel_ends_hover_of_the_touch() -> Result<()> {
+        let tester = render(recording_component!(
+            onpointerout => "pointerout",
+            onpointerleave => "pointerleave",
+        ));
+        tester.query(by_testid("element")).pointer_down().await?;
+
+        tester.query(by_testid("element")).pointer_cancel().await?;
+
+        tester
+            .query(by_testid("element"))
+            .expect(inner_html(eq("pointerout,pointerleave")))
+            .await
+    }
+
+    #[tokio::test]
+    async fn pointer_leave_dispatches_out_and_leave_events_after_hover() -> Result<()> {
+        let tester = render(recording_component!(
+            onpointerout => "pointerout",
+            onmouseout => "mouseout",
+            onpointerleave => "pointerleave",
+            onmouseleave => "mouseleave",
+        ));
+        tester.query(by_testid("element")).hover().await?;
+
+        tester.query(by_testid("element")).pointer_leave().await?;
+
+        tester
+            .query(by_testid("element"))
+            .expect(inner_html(eq(
+                "pointerout,mouseout,pointerleave,mouseleave",
+            )))
+            .await
+    }
+
+    #[tokio::test]
+    async fn pointer_leave_without_prior_hover_dispatches_nothing() -> Result<()> {
+        let tester = render(recording_component!(
+            onpointerout => "pointerout",
+            onpointerleave => "pointerleave",
+        ));
+
+        tester.query(by_testid("element")).pointer_leave().await?;
+
+        tester
+            .query(by_testid("element"))
+            .expect(inner_html(eq("")))
+            .await
+    }
+
+    #[tokio::test]
+    async fn mouse_down_dispatches_pointerdown_then_mousedown() -> Result<()> {
+        let tester = render(recording_component!(
+            onpointerdown => "pointerdown",
+            onmousedown => "mousedown",
+        ));
+
+        tester.query(by_testid("element")).mouse_down().await?;
+
+        tester
+            .query(by_testid("element"))
+            .expect(inner_html(eq("pointerdown,mousedown")))
+            .await
+    }
+
+    #[tokio::test]
+    async fn pointer_down_does_not_dispatch_mousedown() -> Result<()> {
+        let tester = render(recording_component!(
+            onpointerdown => "pointerdown",
+            onmousedown => "mousedown",
+            ontouchstart => "touchstart",
+        ));
+
+        tester.query(by_testid("element")).pointer_down().await?;
+
+        tester
+            .query(by_testid("element"))
+            .expect(inner_html(eq("pointerdown,touchstart")))
+            .await
+    }
+
+    #[tokio::test]
+    async fn mouse_up_dispatches_pointerup_mouseup_then_click() -> Result<()> {
+        let tester = render(recording_component!(
+            onpointerup => "pointerup",
+            onmouseup => "mouseup",
+            onclick => "click",
+        ));
+        tester.query(by_testid("element")).mouse_down().await?;
+
+        tester.query(by_testid("element")).mouse_up().await?;
+
+        tester
+            .query(by_testid("element"))
+            .expect(inner_html(eq("pointerup,mouseup,click")))
+            .await
+    }
+
+    #[tokio::test]
+    async fn move_mouse_to_dispatches_mousemove_at_the_given_fraction_of_the_element() -> Result<()>
+    {
+        #[component]
+        fn MyComponent() -> Element {
+            let mut x = use_signal(|| 0.0f64);
+            rsx! {
+                div {
+                    "data-testid": "target",
+                    style: "width: 200px; height: 20px;",
+                    onmousemove: move |evt| x.set(evt.client_coordinates().x),
+                }
+                div { "data-testid": "result", {format!("{:.0}", x())} }
+            }
+        }
+        let tester = render(MyComponent);
+        let expected_x = {
+            let target = tester.query(by_testid("target")).immediately()?;
+            target.upper_left().client().x + 0.9 * target.size().0 as f64
+        };
+
+        tester
+            .query(by_testid("target"))
+            .move_mouse_to(0.9, 0.5)
+            .await?;
 
         tester
             .query(by_testid("result"))
