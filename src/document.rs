@@ -177,6 +177,7 @@ impl DocumentTester {
             self.now,
             None,
             None,
+            Modifiers::empty(),
         )
     }
 
@@ -366,6 +367,7 @@ impl DocumentTester {
         id: blitz_dom::NodeId,
         action_coords: Option<Point2D<f32, ElementFraction>>,
         trigger_button: Option<MouseButton>,
+        modifiers: Modifiers,
     ) -> ResolvedElement {
         ResolvedElement::new(
             self.document.clone(),
@@ -374,6 +376,7 @@ impl DocumentTester {
             self.now,
             action_coords,
             trigger_button,
+            modifiers,
         )
     }
 

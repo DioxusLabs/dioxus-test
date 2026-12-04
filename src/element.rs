@@ -31,6 +31,8 @@ pub struct ResolvedElement {
     action_coords: Option<Coordinates>,
     /// The button to be used for any pointer down/up events dispatched on this event.
     trigger_button: MouseEventButton,
+    /// The keyboard modifiers to be used for any pointer down/up events dispatched on this event.
+    modifiers: Modifiers,
 }
 
 impl ResolvedElement {
@@ -41,6 +43,7 @@ impl ResolvedElement {
         now: f64,
         action_position: Option<Point2D<f32, ElementFraction>>,
         trigger_button: Option<MouseButton>,
+        modifiers: Modifiers,
     ) -> Self {
         let action_coords = action_position
             .map(|position| Self::to_coordinates(document.clone(), node_id, position));
@@ -51,6 +54,7 @@ impl ResolvedElement {
             now,
             action_coords,
             trigger_button: to_blitz_button(trigger_button.unwrap_or_default()),
+            modifiers,
         }
     }
 
@@ -60,6 +64,8 @@ impl ResolvedElement {
     /// [`with_button()`](Self::with_button) have no effect: this is always a click with the
     /// primary button. Use [`tap()`](Self::tap) with [`at()`](Self::at) to direct the event to a
     /// specific point.
+    ///
+    /// Keyboard modifiers set by [`with_modifiers()`](Self::with_modifiers) _are_ respected.
     ///
     /// This dispatches the event directly to the resolved element. There is no hit testing. If
     /// another element obscures the resolved element, the resolved element still receives the
@@ -74,7 +80,7 @@ impl ResolvedElement {
         let event = Event::new(
             Rc::new(PlatformEventData::new(synthetic_click_event(
                 self.node_id.resolve(&guard.inner()),
-                Modifiers::empty(),
+                self.modifiers,
             ))),
             true,
         );
@@ -129,6 +135,8 @@ impl ResolvedElement {
     /// [`with_button()`](Self::with_button) have no effect: this is always a click with the
     /// primary button.
     ///
+    /// Keyboard modifiers set by [`with_modifiers()`](Self::with_modifiers) _are_ respected.
+    ///
     /// This dispatches the event directly to the resolved element. There is no hit testing. If
     /// another element obscures the resolved element, the resolved element still receives the
     /// event.
@@ -143,7 +151,7 @@ impl ResolvedElement {
         let event = Event::new(
             Rc::new(PlatformEventData::new(synthetic_click_event(
                 self.node_id.resolve(&guard.inner()),
-                Modifiers::empty(),
+                self.modifiers,
             ))),
             true,
         );
@@ -570,7 +578,7 @@ impl ResolvedElement {
                 client_x: coords.client().x as f32,
                 client_y: coords.client().y as f32,
             },
-            mods: Modifiers::empty(),
+            mods: self.modifiers,
             button: button.unwrap_or_default(),
             buttons: self.button_state.get(),
             details: Default::default(),
@@ -620,6 +628,18 @@ impl ResolvedElement {
             trigger_button: to_blitz_button(button),
             ..self
         }
+    }
+
+    /// Specifies that any pointer action on this element, such as [`tap()`](Self::tap),
+    /// [`pointer_down()`](Self::pointer_down) or [`mouse_down()`](Self::mouse_down), should occur
+    /// with the given keyboard [Modifiers] applied.
+    ///
+    /// This replaces any existing modifiers. By default, no keyboard modifiers are applied.
+    ///
+    /// This does affect [`click()`](Self::click) and [`double_click()`][Self::double_click] as
+    /// well.
+    pub fn with_modifiers(self, modifiers: Modifiers) -> Self {
+        Self { modifiers, ..self }
     }
 }
 
@@ -1563,5 +1583,101 @@ mod tests {
     #[should_panic(expected = "to_blitz_button: button must not be Unknown")]
     fn to_blitz_button_panics_when_button_is_unknown() {
         to_blitz_button(MouseButton::Unknown);
+    }
+
+    #[tokio::test]
+    async fn modifiers_can_be_set_for_pointer_down_using_with_modifiers_method() -> Result<()> {
+        #[component]
+        fn MyComponent() -> Element {
+            let mut result = use_signal(|| "");
+            rsx! {
+                div {
+                    "data-testid": "target",
+                    style: "width: 100px; height: 100px",
+                    onpointerdown: move |e| {
+                        if e.modifiers().shift() {
+                            result.set("shift held");
+                        }
+                    },
+                }
+                div { "data-testid": "result", {result} }
+            }
+        }
+        let tester = render(MyComponent);
+
+        tester
+            .query(by_testid("target"))
+            .with_modifiers(Modifiers::SHIFT)
+            .pointer_down()
+            .await?;
+
+        tester
+            .query(by_testid("result"))
+            .expect(inner_html(eq("shift held")))
+            .await
+    }
+
+    #[tokio::test]
+    async fn modifiers_can_be_set_for_click_using_with_modifiers_method() -> Result<()> {
+        #[component]
+        fn MyComponent() -> Element {
+            let mut result = use_signal(|| "");
+            rsx! {
+                div {
+                    "data-testid": "target",
+                    style: "width: 100px; height: 100px",
+                    onclick: move |e| {
+                        if e.modifiers().shift() {
+                            result.set("shift held");
+                        }
+                    },
+                }
+                div { "data-testid": "result", {result} }
+            }
+        }
+        let tester = render(MyComponent);
+
+        tester
+            .query(by_testid("target"))
+            .with_modifiers(Modifiers::SHIFT)
+            .click()
+            .await?;
+
+        tester
+            .query(by_testid("result"))
+            .expect(inner_html(eq("shift held")))
+            .await
+    }
+
+    #[tokio::test]
+    async fn modifiers_can_be_set_for_double_click_using_with_modifiers_method() -> Result<()> {
+        #[component]
+        fn MyComponent() -> Element {
+            let mut result = use_signal(|| "");
+            rsx! {
+                div {
+                    "data-testid": "target",
+                    style: "width: 100px; height: 100px",
+                    ondoubleclick: move |e| {
+                        if e.modifiers().shift() {
+                            result.set("shift held");
+                        }
+                    },
+                }
+                div { "data-testid": "result", {result} }
+            }
+        }
+        let tester = render(MyComponent);
+
+        tester
+            .query(by_testid("target"))
+            .with_modifiers(Modifiers::SHIFT)
+            .double_click()
+            .await?;
+
+        tester
+            .query(by_testid("result"))
+            .expect(inner_html(eq("shift held")))
+            .await
     }
 }

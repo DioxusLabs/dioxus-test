@@ -3,7 +3,7 @@ use crate::{
     element::ResolvedElement,
     query::{IntoQuery, LastElementQuery, NthElementQuery, ParentableQuery, Query},
 };
-use dioxus_html::geometry::euclid::Point2D;
+use dioxus_html::{Modifiers, geometry::euclid::Point2D};
 use std::{marker::PhantomData, ops::ControlFlow, pin::Pin};
 use test_that::{description::Description, matcher::MatcherResult, prelude::Matcher};
 
@@ -168,6 +168,7 @@ pub struct ElementCondition<'vdom, Q> {
     query: Q,
     action_position: Option<Point2D<f32, ElementFraction>>,
     trigger_button: Option<MouseButton>,
+    modifiers: Modifiers,
 }
 
 /// A space where the upper left corner of the resolved element is at (0.0, 0.0) and the lower right
@@ -181,6 +182,7 @@ impl<'vdom, Q: Clone> Clone for ElementCondition<'vdom, Q> {
             query: self.query.clone(),
             action_position: self.action_position,
             trigger_button: self.trigger_button,
+            modifiers: self.modifiers,
         }
     }
 }
@@ -192,6 +194,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
             query,
             action_position: None,
             trigger_button: None,
+            modifiers: Modifiers::empty(),
         }
     }
 
@@ -233,6 +236,8 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// [`with_button()`](Self::with_button) have no effect: this is always a click with the
     /// primary button. Use [`tap()`](Self::tap) with [`at()`](Self::at) to direct the event to a
     /// specific point.
+    ///
+    /// Keyboard modifiers set by [`with_modifiers()`](Self::with_modifiers) _are_ respected.
     ///
     /// The other events associated with a physical click or tap, such as `pointerdown` and
     /// `pointerup` are _not_ triggered. To trigger such events, use [`tap()`](Self::tap) instead.
@@ -441,6 +446,8 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// The clicks land at the centre of the resolved element. The methods [`at()`](Self::at) and
     /// [`with_button()`](Self::with_button) have no effect: this is always a click with the
     /// primary button.
+    ///
+    /// Keyboard modifiers set by [`with_modifiers()`](Self::with_modifiers) _are_ respected.
     ///
     /// This dispatches the event directly to the resolved element. There is no hit testing. If
     /// another element obscures the resolved element, the resolved element still receives the
@@ -1342,11 +1349,12 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     pub fn immediately(&self) -> Result<ResolvedElement, TesterError> {
         match self.check() {
             ControlFlow::Continue(_) => Err(self.describe_failure()),
-            ControlFlow::Break(b) => {
-                Ok(self
-                    .data
-                    .build_resolved_element(b, self.action_position, self.trigger_button))
-            }
+            ControlFlow::Break(b) => Ok(self.data.build_resolved_element(
+                b,
+                self.action_position,
+                self.trigger_button,
+                self.modifiers,
+            )),
         }
     }
 
@@ -1395,6 +1403,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
             query,
             action_position: self.action_position,
             trigger_button: self.trigger_button,
+            modifiers: self.modifiers,
         }
     }
 
@@ -1545,6 +1554,48 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
             ..self
         }
     }
+
+    /// Returns a new [ElementCondition] on which any pointer action (tap, pointer down, mouse
+    /// down etc.) will occur with the given keyboard [Modifiers] applied.
+    ///
+    /// This replaces any existing modifiers. By default, no keyboard modifiers are applied.
+    ///
+    /// This does affect [`click()`](Self::click) and [`double_click()`][Self::double_click] as
+    /// well.
+    ///
+    /// ```rust
+    /// # use dioxus::prelude::*;
+    /// # use dioxus_test::{matchers::{eq, inner_html}, render, by_testid, Modifiers};
+    /// #[component]
+    /// fn MyComponent() -> Element {
+    ///     rsx! {
+    ///         div {
+    ///             "data-testid": "element",
+    ///             onpointerdown: move |e| {
+    ///                 if e.modifiers().shift() {
+    ///                     println!("Clicked with shift held");
+    ///                 }
+    ///             },
+    ///         }
+    ///     }
+    /// }
+    ///
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[tokio::test]
+    /// # */
+    /// # async fn run_test() {
+    /// let tester = render(MyComponent);
+    /// tester.query(by_testid("element"))
+    ///     .with_modifiers(Modifiers::SHIFT)
+    ///     .tap()
+    ///     .await
+    ///     .unwrap();
+    /// # }
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(run_test());
+    /// ```
+    pub fn with_modifiers(self, modifiers: Modifiers) -> Self {
+        Self { modifiers, ..self }
+    }
 }
 
 impl<'vdom, Q: Query> EventLoopDriver for ElementCondition<'vdom, Q> {
@@ -1581,6 +1632,7 @@ where
                     n,
                     self.action_position,
                     self.trigger_button,
+                    self.modifiers,
                 )) {
                     MatcherResult::Match => ControlFlow::Break(()),
                     MatcherResult::NoMatch => ControlFlow::Continue(()),
@@ -1593,9 +1645,12 @@ where
         match Waitable::check(self) {
             ControlFlow::Continue(_) => self.query.describe_failure(&self.data.document()),
             ControlFlow::Break(n) => {
-                let resolved =
-                    self.data
-                        .build_resolved_element(n, self.action_position, self.trigger_button);
+                let resolved = self.data.build_resolved_element(
+                    n,
+                    self.action_position,
+                    self.trigger_button,
+                    self.modifiers,
+                );
                 TesterError::AssertionFailure {
                     query: self.query.to_string(),
                     actual_outer_html: Description::new()
@@ -1616,9 +1671,12 @@ impl<'vdom, Q: Query + 'vdom> IntoFuture for ElementCondition<'vdom, Q> {
     fn into_future(mut self) -> Self::IntoFuture {
         Box::pin(async move {
             let node_id = self.to_waitable_future().await?;
-            Ok(self
-                .data
-                .build_resolved_element(node_id, self.action_position, self.trigger_button))
+            Ok(self.data.build_resolved_element(
+                node_id,
+                self.action_position,
+                self.trigger_button,
+                self.modifiers,
+            ))
         })
     }
 }
@@ -1801,7 +1859,10 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
         let node_ids = self.query.get_all_elements(&self.data.document());
         node_ids
             .into_iter()
-            .map(|node_id| self.data.build_resolved_element(node_id, None, None))
+            .map(|node_id| {
+                self.data
+                    .build_resolved_element(node_id, None, None, Modifiers::empty())
+            })
             .collect()
     }
 
@@ -1842,6 +1903,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
             query: NthElementQuery::new(self.query.clone(), n),
             action_position: None,
             trigger_button: None,
+            modifiers: Modifiers::empty(),
         }
     }
 
@@ -1882,6 +1944,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
             query: NthElementQuery::new(self.query.clone(), 0),
             action_position: None,
             trigger_button: None,
+            modifiers: Modifiers::empty(),
         }
     }
 
@@ -1920,6 +1983,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
             query: LastElementQuery::new(self.query.clone()),
             action_position: None,
             trigger_button: None,
+            modifiers: Modifiers::empty(),
         }
     }
 }
