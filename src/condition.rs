@@ -214,7 +214,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[tokio::test]
     /// # */
-    /// async fn input_element_processes_entered_text() {
+    /// async fn element_processes_click_event() {
     ///     let tester = render(MyComponent);
     ///     tester.query(by_testid("element")).click().await.unwrap();
     ///     tester
@@ -223,12 +223,64 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .await
     ///         .unwrap();
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(input_element_processes_entered_text());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_click_event());
     /// ```
     ///
+    /// The click lands at the centre of the resolved element. The method [`at()`](Self::at) has no
+    /// effect. Use [`tap()`](Self::tap) with [`at()`](Self::at) to direct the event to a specific
+    /// point.
+    ///
     /// The other events associated with a physical click or tap, such as `pointerdown` and
-    /// `pointerup` are _not_ triggered. To trigger such events, use
-    /// [`tap()`](ElementCondition::tap) instead.
+    /// `pointerup` are _not_ triggered. To trigger such events, use [`tap()`](Self::tap) instead.
+    ///
+    /// This dispatches the event directly to the resolved element. There is no hit testing. If
+    /// another element obscures the resolved element, the resolved element still receives the
+    /// event. Use [`tap()`](Self::tap) to have full hit testing.
+    ///
+    /// ```
+    /// # use dioxus::prelude::*;
+    /// # use dioxus_test::{matchers::{eq, inner_html}, render, by_testid};
+    /// #[component]
+    /// fn MyComponent() -> Element {
+    ///     let mut text = use_signal(|| "");
+    ///     rsx! {
+    ///         div {
+    ///             id: "frost",
+    ///             style: "
+    ///                 position: fixed; inset: 0;
+    ///                 width: 100vw; height: 100dvh;
+    ///                 max-width: none; max-height: none;
+    ///                 margin: 0; padding: 0; border: none;
+    ///                 background: #000;
+    ///             ",
+    ///         }
+    ///         div {
+    ///             "data-testid": "obscured-element",
+    ///             onclick: move |_| {
+    ///                 text.set("Clicked!")
+    ///             },
+    ///         }
+    ///         div {
+    ///             "data-testid": "output",
+    ///             {text}
+    ///         }
+    ///     }
+    /// }
+    ///
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[tokio::test]
+    /// # */
+    /// async fn obscured_element_receives_click_event() {
+    ///     let tester = render(MyComponent);
+    ///     tester.query(by_testid("obscured-element")).click().await.unwrap();
+    ///     tester
+    ///         .query(by_testid("output"))
+    ///         .expect(inner_html(eq("Clicked!")))
+    ///         .await
+    ///         .unwrap();
+    /// }
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(obscured_element_receives_click_event());
+    /// ```
     ///
     /// This runs the event loop until the element appears, if necessary, up to [`MAX_TRIES`] times.
     /// It returns `Err` if the element does not appear.
@@ -259,6 +311,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     rsx! {
     ///         div {
     ///             "data-testid": "element",
+    ///             style: "width: 100px; height: 100px",
     ///             onpointerdown: move |_| {
     ///                 text.set("Tapped!")
     ///             },
@@ -270,7 +323,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[tokio::test]
     /// # */
-    /// async fn input_element_processes_entered_text() {
+    /// async fn element_processes_tap_event() {
     ///     let tester = render(MyComponent);
     ///     tester.query(by_testid("element")).tap().await.unwrap();
     ///     tester
@@ -279,7 +332,59 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .await
     ///         .unwrap();
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(input_element_processes_entered_text());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_tap_event());
+    /// ```
+    ///
+    /// The exact location of the tap is specified by [`at()`](Self::at), or the centre of the
+    /// element by default.
+    ///
+    /// This instructs the underlying runtime to perform hit testing. If another element obscures
+    /// the resolved element, the resolved element does _not_ receive any events.
+    ///
+    /// ```
+    /// # use dioxus::prelude::*;
+    /// # use dioxus_test::{matchers::{eq, inner_html}, render, by_testid};
+    /// #[component]
+    /// fn MyComponent() -> Element {
+    ///     let mut text = use_signal(|| "Not tapped!");
+    ///     rsx! {
+    ///         div {
+    ///             id: "frost",
+    ///             style: "
+    ///                 position: fixed; inset: 0;
+    ///                 width: 100vw; height: 100dvh;
+    ///                 max-width: none; max-height: none;
+    ///                 margin: 0; padding: 0; border: none;
+    ///                 background: #000;
+    ///             ",
+    ///         }
+    ///         div {
+    ///             "data-testid": "obscured-element",
+    ///             style: "width: 100px; height: 100px",
+    ///             onpointerdown: move |_| {
+    ///                 text.set("Tapped!")
+    ///             },
+    ///         }
+    ///         div {
+    ///             "data-testid": "output",
+    ///             {text}
+    ///         }
+    ///     }
+    /// }
+    ///
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[tokio::test]
+    /// # */
+    /// async fn obscured_element_does_not_receive_tap_event() {
+    ///     let tester = render(MyComponent);
+    ///     tester.query(by_testid("obscured-element")).tap().await.unwrap();
+    ///     tester
+    ///         .query(by_testid("output"))
+    ///         .expect(inner_html(eq("Not tapped!")))
+    ///         .await
+    ///         .unwrap();
+    /// }
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(obscured_element_does_not_receive_tap_event());
     /// ```
     ///
     /// This runs the event loop until the element appears, if necessary, up to [`MAX_TRIES`] times.
