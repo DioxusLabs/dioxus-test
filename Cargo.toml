@@ -13,9 +13,9 @@ keywords = ["dom", "ui", "gui", "react", "testing"]
 accesskit = "0.25"
 blitz-dom = { git = "https://github.com/hovinen/blitz", branch = "support-native-selected-attribute", default-features = false }
 blitz-traits = { git = "https://github.com/hovinen/blitz", branch = "support-native-selected-attribute", default-features = false }
-dioxus = { git = "https://github.com/DioxusLabs/dioxus" }
-dioxus-html = { git = "https://github.com/DioxusLabs/dioxus" }
-dioxus-native-dom = { git = "https://github.com/DioxusLabs/dioxus" }
+dioxus = "0.8.0-alpha.4"
+dioxus-html = "0.8.0-alpha.4"
+dioxus-native-dom = "0.8.0-alpha.4"
 smallvec = "1.15.2"
 test-that = { version = "0.6.0", default-features = false, features = ["regex", "num-traits"] }
 tokio = { version = "1.48", features = ["time"] }
@@ -26,6 +26,6 @@ blitz-dom = { git = "https://github.com/hovinen/blitz", branch = "support-native
 blitz-traits = { git = "https://github.com/hovinen/blitz", branch = "support-native-selected-attribute" }
 
 [dev-dependencies]
-dioxus= { git = "https://github.com/DioxusLabs/dioxus" }
+dioxus = "0.8.0-alpha.4"
 indoc = "2.0.7"
 tokio = { version = "1.48", features = ["rt", "macros"] }
