@@ -1400,8 +1400,8 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// Returns a new [ElementCondition] on which any pointer action (tap, pointer down, mouse
     /// down etc.) will use the given [MouseButton].
     ///
-    /// By default, pointer actions use [MouseButton::Primary]. [MouseButton::Unknown] has no
-    /// counterpart in the underlying runtime and is treated as [MouseButton::Auxiliary].
+    /// By default, pointer actions use [MouseButton::Primary]. The value [MouseButton::Unknown] is
+    /// not permitted.
     ///
     /// This has no effect on [`click()`](Self::click), which always dispatches a click with the
     /// primary button directly to the element.
@@ -1435,6 +1435,11 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(run_test());
     /// ```
     pub fn with_button(self, button: MouseButton) -> Self {
+        assert_ne!(
+            button,
+            MouseButton::Unknown,
+            "with_button: button must not be Unknown"
+        );
         Self {
             trigger_button: Some(button),
             ..self
