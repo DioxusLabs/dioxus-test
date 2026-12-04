@@ -558,12 +558,17 @@ impl ResolvedElement {
     /// [`pointer_down()`](Self::pointer_down) or [`mouse_down()`](Self::mouse_down), should use
     /// the given [MouseButton].
     ///
-    /// By default, pointer actions use [MouseButton::Primary]. [MouseButton::Unknown] has no
-    /// counterpart in the underlying runtime and is treated as [MouseButton::Auxiliary].
+    /// By default, pointer actions use [MouseButton::Primary]. The value [MouseButton::Unknown] is
+    /// not permitted.
     ///
     /// This has no effect on [`click()`](Self::click), which always dispatches a click with the
     /// primary button directly to the element.
     pub fn with_button(self, button: MouseButton) -> Self {
+        assert_ne!(
+            button,
+            MouseButton::Unknown,
+            "with_button: button must not be Unknown"
+        );
         Self {
             trigger_button: to_blitz_button(button),
             ..self
@@ -582,7 +587,7 @@ pub(crate) fn to_blitz_button(button: MouseButton) -> MouseEventButton {
         MouseButton::Auxiliary => MouseEventButton::Auxiliary,
         MouseButton::Fourth => MouseEventButton::Fourth,
         MouseButton::Fifth => MouseEventButton::Fifth,
-        MouseButton::Unknown => MouseEventButton::Auxiliary,
+        MouseButton::Unknown => panic!("to_blitz_button: button must not be Unknown"),
     }
 }
 
@@ -1456,7 +1461,6 @@ mod tests {
             MouseButton::Auxiliary,
             MouseButton::Fourth,
             MouseButton::Fifth,
-            MouseButton::Unknown,
         ]
         .into_iter()
         .map(to_blitz_button)
@@ -1470,9 +1474,13 @@ mod tests {
                 MouseEventButton::Auxiliary,
                 MouseEventButton::Fourth,
                 MouseEventButton::Fifth,
-                // Blitz has no counterpart; it treats unrecognised buttons as auxiliary.
-                MouseEventButton::Auxiliary,
             ]
         );
+    }
+
+    #[test]
+    #[should_panic(expected = "to_blitz_button: button must not be Unknown")]
+    fn to_blitz_button_panics_when_button_is_unknown() {
+        to_blitz_button(MouseButton::Unknown);
     }
 }
