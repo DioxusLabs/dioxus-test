@@ -48,7 +48,12 @@ impl ResolvedElement {
 
     /// Dispatches a `click` event on this element.
     ///
-    /// The exact location of the click is unspecified.
+    /// The click lands at the centre of the element. The method [`at()`](Self::at) has no effect.
+    /// Use [`tap()`](Self::tap) with [`at()`](Self::at) to direct the event to a specific point.
+    ///
+    /// This dispatches the event directly to the resolved element. There is no hit testing. If
+    /// another element obscures the resolved element, the resolved element still receives the
+    /// event. Use [`tap()`](Self::tap) to have full hit testing.
     ///
     /// The framework then invokes the `onclick` handler on the next opportunity (see
     /// [`DocumentTester::crate`](crate::DocumentTester::pump)), if present. The other events
@@ -67,7 +72,10 @@ impl ResolvedElement {
         self.send_event("click", event)
     }
 
-    /// Dispatches the events associated with tapping the centre of the element.
+    /// Dispatches the events associated with tapping the element.
+    ///
+    /// The exact location of the tap is specified by [`at()`](Self::at), or the centre of the
+    /// element by default.
     ///
     /// This results in the runtime dispatching the following events:
     ///
@@ -76,6 +84,9 @@ impl ResolvedElement {
     /// - `pointerdown`
     /// - `pointerup`
     /// - `click`
+    ///
+    /// This instructs the underlying runtime to perform hit testing. If another element obscures
+    /// the resolved element, the resolved element does _not_ receive any events.
     ///
     /// These are invoked at the next opportunity; see
     /// [`DocumentTester::crate`](crate::DocumentTester::pump).
