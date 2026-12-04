@@ -114,7 +114,8 @@ dependencies = [
 [[package]]
 name = "blitz-dom"
 version = "0.3.0-beta.6"
-source = "git+https://github.com/hovinen/blitz?branch=support-native-selected-attribute#7154f308f6ca597a98120348fa754b255f426b8a"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ddb8cfa4fe78baf7b3da6376a8b55586181df9ace375e0ca55e49c139bb65c62"
 dependencies = [
  "accesskit",
  "anyrender",
@@ -142,7 +143,6 @@ dependencies = [
  "percent-encoding",
  "png",
  "rayon",
- "rustc-hash 2.1.3",
  "selectors",
  "skrifa",
  "slotmap",
@@ -155,6 +155,7 @@ dependencies = [
  "svgtypes",
  "taffy",
  "thin-vec",
+ "thread_local",
  "url",
  "usvg",
  "web-time",
@@ -164,7 +165,8 @@ dependencies = [
 [[package]]
 name = "blitz-traits"
 version = "0.3.0-beta.6"
-source = "git+https://github.com/hovinen/blitz?branch=support-native-selected-attribute#7154f308f6ca597a98120348fa754b255f426b8a"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e15fa1bafd39e7710e35f83375a8d1966e65ab4d5496e58083c47bb4c70d8bbd"
 dependencies = [
  "atomic_refcell",
  "bitflags",
@@ -526,7 +528,8 @@ checksum = "be1e0bca6c3637f992fc1cc7cbc52a78c1ef6db076dbf1059c4323d6a2048376"
 [[package]]
 name = "debug_timer"
 version = "0.1.3"
-source = "git+https://github.com/hovinen/blitz?branch=support-native-selected-attribute#7154f308f6ca597a98120348fa754b255f426b8a"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "da220af51a1a335e9a930beaaef53d261e41ea9eecfb3d973a3ddae1a7284b9c"
 
 [[package]]
 name = "derive_more"
@@ -2958,7 +2961,8 @@ dependencies = [
 [[package]]
 name = "stylo_taffy"
 version = "0.3.0-beta.6"
-source = "git+https://github.com/hovinen/blitz?branch=support-native-selected-attribute#7154f308f6ca597a98120348fa754b255f426b8a"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7612e90a64f9521cb2ff39aed9178165f1b1d2b53ff02cbcbe80bb9a8b6e8bf0"
 dependencies = [
  "bitflags",
  "stylo",
