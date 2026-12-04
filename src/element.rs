@@ -8,6 +8,7 @@ use dioxus::core::{ElementId, Event};
 use dioxus_html::{
     Modifiers, PlatformEventData,
     geometry::{Coordinates, euclid::Point2D},
+    input_data::MouseButton,
 };
 use dioxus_native_dom::{DioxusDocument, synthetic_click_event, synthetic_form_event};
 use std::{
@@ -21,13 +22,15 @@ use std::{
 /// This provides facilities for interacting with the node, querying its layout properties, and
 /// obtaining its content.
 pub struct ResolvedElement {
-    pub(crate) document: Rc<RefCell<DioxusDocument>>,
-    pub(crate) button_state: Rc<Cell<MouseEventButtons>>,
-    pub(crate) node_id: NodeId,
-    pub(crate) now: f64,
+    document: Rc<RefCell<DioxusDocument>>,
+    button_state: Rc<Cell<MouseEventButtons>>,
+    node_id: NodeId,
+    now: f64,
     /// The coordinates at which a pointer action will take place on this element. If not present,
     /// then these are taken to be the centre of the element.
-    pub(crate) action_coords: Option<Coordinates>,
+    action_coords: Option<Coordinates>,
+    /// The button to be used for any pointer down/up events dispatched on this event.
+    trigger_button: MouseEventButton,
 }
 
 impl ResolvedElement {
@@ -37,6 +40,7 @@ impl ResolvedElement {
         node_id: NodeId,
         now: f64,
         action_position: Option<Point2D<f32, ElementFraction>>,
+        trigger_button: Option<MouseButton>,
     ) -> Self {
         let action_coords = action_position
             .map(|position| Self::to_coordinates(document.clone(), node_id, position));
@@ -46,13 +50,16 @@ impl ResolvedElement {
             node_id,
             now,
             action_coords,
+            trigger_button: to_blitz_button(trigger_button.unwrap_or_default()),
         }
     }
 
     /// Dispatches a `click` event on this element.
     ///
-    /// The click lands at the centre of the element. The method [`at()`](Self::at) has no effect.
-    /// Use [`tap()`](Self::tap) with [`at()`](Self::at) to direct the event to a specific point.
+    /// The click lands at the centre of the element. The methods [`at()`](Self::at) and
+    /// [`with_button()`](Self::with_button) have no effect: this is always a click with the
+    /// primary button. Use [`tap()`](Self::tap) with [`at()`](Self::at) to direct the event to a
+    /// specific point.
     ///
     /// This dispatches the event directly to the resolved element. There is no hit testing. If
     /// another element obscures the resolved element, the resolved element still receives the
@@ -97,15 +104,17 @@ impl ResolvedElement {
         self.button_state.set(
             self.button_state
                 .get()
-                .union(MouseEventButtons::from(MouseEventButton::Main)),
+                .union(MouseEventButtons::from(self.trigger_button)),
         );
-        let down_event = self.create_pointer_event(BlitzPointerId::finger(0));
+        let down_event =
+            self.create_pointer_event(BlitzPointerId::finger(0), Some(self.trigger_button));
         self.button_state.set(
             self.button_state
                 .get()
-                .difference(MouseEventButtons::from(MouseEventButton::Main)),
+                .difference(MouseEventButtons::from(self.trigger_button)),
         );
-        let up_event = self.create_pointer_event(BlitzPointerId::finger(0));
+        let up_event =
+            self.create_pointer_event(BlitzPointerId::finger(0), Some(self.trigger_button));
         let mut document = self.document.borrow_mut();
         document.handle_ui_event(blitz_traits::events::UiEvent::PointerDown(down_event));
         document.handle_ui_event(blitz_traits::events::UiEvent::PointerUp(up_event));
@@ -127,9 +136,9 @@ impl ResolvedElement {
         self.button_state.set(
             self.button_state
                 .get()
-                .union(MouseEventButtons::from(MouseEventButton::Main)),
+                .union(MouseEventButtons::from(self.trigger_button)),
         );
-        let event = self.create_pointer_event(BlitzPointerId::finger(0));
+        let event = self.create_pointer_event(BlitzPointerId::finger(0), Some(self.trigger_button));
         let mut document = self.document.borrow_mut();
         document.handle_ui_event(blitz_traits::events::UiEvent::PointerDown(event.clone()));
         DocumentTester::resolve_effects_and_styles(document, self.now);
@@ -144,9 +153,9 @@ impl ResolvedElement {
         self.button_state.set(
             self.button_state
                 .get()
-                .difference(MouseEventButtons::from(MouseEventButton::Main)),
+                .difference(MouseEventButtons::from(self.trigger_button)),
         );
-        let event = self.create_pointer_event(BlitzPointerId::finger(0));
+        let event = self.create_pointer_event(BlitzPointerId::finger(0), Some(self.trigger_button));
         let mut document = self.document.borrow_mut();
         document.handle_ui_event(blitz_traits::events::UiEvent::PointerUp(event));
         DocumentTester::resolve_effects_and_styles(document, self.now);
@@ -162,7 +171,7 @@ impl ResolvedElement {
     /// These are invoked at the next opportunity; see
     /// [`DocumentTester::crate`](crate::DocumentTester::pump).
     pub fn move_pointer_to(&self, destination: Coordinates) -> crate::Result<()> {
-        let event = self.create_pointer_event_at(BlitzPointerId::finger(0), destination);
+        let event = self.create_pointer_event_at(BlitzPointerId::finger(0), destination, None);
         let mut document = self.document.borrow_mut();
         document.handle_ui_event(blitz_traits::events::UiEvent::PointerMove(event));
         DocumentTester::resolve_effects_and_styles(document, self.now);
@@ -185,9 +194,9 @@ impl ResolvedElement {
         self.button_state.set(
             self.button_state
                 .get()
-                .difference(MouseEventButtons::from(MouseEventButton::Main)),
+                .difference(MouseEventButtons::from(self.trigger_button)),
         );
-        let event = self.create_pointer_event(BlitzPointerId::finger(0));
+        let event = self.create_pointer_event(BlitzPointerId::finger(0), None);
         let mut document = self.document.borrow_mut();
         document.handle_ui_event(blitz_traits::events::UiEvent::PointerCancel(event));
         DocumentTester::resolve_effects_and_styles(document, self.now);
@@ -212,7 +221,7 @@ impl ResolvedElement {
     /// These are invoked at the next opportunity; see
     /// [`DocumentTester::crate`](crate::DocumentTester::pump).
     pub fn pointer_leave(&self) -> crate::Result<()> {
-        let event = self.create_pointer_event(BlitzPointerId::mouse());
+        let event = self.create_pointer_event(BlitzPointerId::mouse(), None);
         let mut document = self.document.borrow_mut();
         document.handle_ui_event(blitz_traits::events::UiEvent::PointerLeave(event));
         DocumentTester::resolve_effects_and_styles(document, self.now);
@@ -238,9 +247,9 @@ impl ResolvedElement {
         self.button_state.set(
             self.button_state
                 .get()
-                .union(MouseEventButtons::from(MouseEventButton::Main)),
+                .union(MouseEventButtons::from(self.trigger_button)),
         );
-        let event = self.create_pointer_event(BlitzPointerId::mouse());
+        let event = self.create_pointer_event(BlitzPointerId::mouse(), Some(self.trigger_button));
         let mut document = self.document.borrow_mut();
         document.handle_ui_event(blitz_traits::events::UiEvent::PointerDown(event));
         DocumentTester::resolve_effects_and_styles(document, self.now);
@@ -263,9 +272,9 @@ impl ResolvedElement {
         self.button_state.set(
             self.button_state
                 .get()
-                .difference(MouseEventButtons::from(MouseEventButton::Main)),
+                .difference(MouseEventButtons::from(self.trigger_button)),
         );
-        let event = self.create_pointer_event(BlitzPointerId::mouse());
+        let event = self.create_pointer_event(BlitzPointerId::mouse(), Some(self.trigger_button));
         let mut document = self.document.borrow_mut();
         document.handle_ui_event(blitz_traits::events::UiEvent::PointerUp(event));
         DocumentTester::resolve_effects_and_styles(document, self.now);
@@ -282,7 +291,7 @@ impl ResolvedElement {
     /// events for entering the element if the pointer was not already over it. These are invoked
     /// at the next opportunity; see [`DocumentTester::crate`](crate::DocumentTester::pump).
     pub fn move_mouse_to(&self, destination: Coordinates) -> crate::Result<()> {
-        let event = self.create_pointer_event_at(BlitzPointerId::mouse(), destination);
+        let event = self.create_pointer_event_at(BlitzPointerId::mouse(), destination, None);
         let mut document = self.document.borrow_mut();
         document.handle_ui_event(blitz_traits::events::UiEvent::PointerMove(event));
         DocumentTester::resolve_effects_and_styles(document, self.now);
@@ -320,7 +329,7 @@ impl ResolvedElement {
     /// This causes the `pointerenter` event to be dispatched on the element. The runtime will
     /// then invoke the `onpointerenter` event handler on the next opportunity, if present.
     pub fn hover(&self) -> crate::Result<()> {
-        let event = self.create_pointer_event(BlitzPointerId::mouse());
+        let event = self.create_pointer_event(BlitzPointerId::mouse(), None);
         let mut document = self.document.borrow_mut();
         document.handle_ui_event(blitz_traits::events::UiEvent::PointerMove(event));
         DocumentTester::resolve_effects_and_styles(document, self.now);
@@ -488,15 +497,20 @@ impl ResolvedElement {
         Some(focus_node.outer_html_pretty())
     }
 
-    fn create_pointer_event(&self, id: BlitzPointerId) -> BlitzPointerEvent {
+    fn create_pointer_event(
+        &self,
+        id: BlitzPointerId,
+        button: Option<MouseEventButton>,
+    ) -> BlitzPointerEvent {
         let coords = self.action_coords();
-        self.create_pointer_event_at(id, coords)
+        self.create_pointer_event_at(id, coords, button)
     }
 
     fn create_pointer_event_at(
         &self,
         id: BlitzPointerId,
         coords: Coordinates,
+        button: Option<MouseEventButton>,
     ) -> BlitzPointerEvent {
         BlitzPointerEvent {
             id,
@@ -510,7 +524,7 @@ impl ResolvedElement {
                 client_y: coords.client().y as f32,
             },
             mods: Modifiers::empty(),
-            button: MouseEventButton::Main,
+            button: button.unwrap_or_default(),
             buttons: self.button_state.get(),
             details: Default::default(),
             element: Default::default(),
@@ -538,6 +552,37 @@ impl ResolvedElement {
             action_coords: Some(coordinates),
             ..self
         }
+    }
+
+    /// Specifies that any pointer action on this element, such as [`tap()`](Self::tap),
+    /// [`pointer_down()`](Self::pointer_down) or [`mouse_down()`](Self::mouse_down), should use
+    /// the given [MouseButton].
+    ///
+    /// By default, pointer actions use [MouseButton::Primary]. [MouseButton::Unknown] has no
+    /// counterpart in the underlying runtime and is treated as [MouseButton::Auxiliary].
+    ///
+    /// This has no effect on [`click()`](Self::click), which always dispatches a click with the
+    /// primary button directly to the element.
+    pub fn with_button(self, button: MouseButton) -> Self {
+        Self {
+            trigger_button: to_blitz_button(button),
+            ..self
+        }
+    }
+}
+
+/// Converts the given Dioxus [MouseButton] into the corresponding Blitz [MouseEventButton].
+///
+/// Blitz has no counterpart for [MouseButton::Unknown]. This maps it to
+/// [MouseEventButton::Auxiliary], as `blitz-shell` does for mouse buttons it does not recognise.
+pub(crate) fn to_blitz_button(button: MouseButton) -> MouseEventButton {
+    match button {
+        MouseButton::Primary => MouseEventButton::Main,
+        MouseButton::Secondary => MouseEventButton::Secondary,
+        MouseButton::Auxiliary => MouseEventButton::Auxiliary,
+        MouseButton::Fourth => MouseEventButton::Fourth,
+        MouseButton::Fifth => MouseEventButton::Fifth,
+        MouseButton::Unknown => MouseEventButton::Auxiliary,
     }
 }
 
@@ -636,11 +681,13 @@ fn get_element_id(guard: &impl Deref<Target = BaseDocument>, node_id: NodeId) ->
 
 #[cfg(test)]
 mod tests {
+    use super::to_blitz_button;
     use crate::{
-        Result, by_testid,
+        MouseButton, Result, by_testid,
         matchers::{eq, inner_html},
         render,
     };
+    use blitz_traits::events::MouseEventButton;
     use dioxus::html::{PointerInteraction, input_data::encode_mouse_button_set};
     use dioxus::prelude::*;
 
@@ -1133,5 +1180,299 @@ mod tests {
         element
             .expect(inner_html(eq("pointercancel:0,mousemove:0")))
             .await
+    }
+
+    #[tokio::test]
+    async fn trigger_button_can_be_set_for_pointer_down_using_with_button_method() -> Result<()> {
+        #[component]
+        fn MyComponent() -> Element {
+            let mut trigger_button = use_signal(String::new);
+            rsx! {
+                div {
+                    "data-testid": "target",
+                    style: "width: 100px; height: 100px",
+                    onpointerdown: move |e| {
+                        trigger_button.set(format!("{:?}", e.trigger_button()));
+                    },
+                }
+                div { "data-testid": "result", {trigger_button} }
+            }
+        }
+        let tester = render(MyComponent);
+
+        tester
+            .query(by_testid("target"))
+            .with_button(MouseButton::Secondary)
+            .pointer_down()
+            .await?;
+
+        tester
+            .query(by_testid("result"))
+            .expect(inner_html(eq("Some(Secondary)")))
+            .await
+    }
+
+    #[tokio::test]
+    async fn trigger_button_can_be_set_for_pointer_up_using_with_button_method() -> Result<()> {
+        #[component]
+        fn MyComponent() -> Element {
+            let mut trigger_button = use_signal(String::new);
+            rsx! {
+                div {
+                    "data-testid": "target",
+                    style: "width: 100px; height: 100px",
+                    onpointerup: move |e| {
+                        trigger_button.set(format!("{:?}", e.trigger_button()));
+                    },
+                }
+                div { "data-testid": "result", {trigger_button} }
+            }
+        }
+        let tester = render(MyComponent);
+
+        tester
+            .query(by_testid("target"))
+            .with_button(MouseButton::Secondary)
+            .pointer_up()
+            .await?;
+
+        tester
+            .query(by_testid("result"))
+            .expect(inner_html(eq("Some(Secondary)")))
+            .await
+    }
+
+    #[tokio::test]
+    async fn contextmenu_should_fire_on_tap_with_secondary_button() -> Result<()> {
+        #[component]
+        fn MyComponent() -> Element {
+            let mut result = use_signal(|| "");
+            rsx! {
+                div {
+                    "data-testid": "target",
+                    style: "width: 100px; height: 100px",
+                    oncontextmenu: move |_| {
+                        result.set("oncontextmenu fired");
+                    },
+                }
+                div { "data-testid": "result", {result} }
+            }
+        }
+        let tester = render(MyComponent);
+
+        tester
+            .query(by_testid("target"))
+            .with_button(MouseButton::Secondary)
+            .tap()
+            .await?;
+
+        tester
+            .query(by_testid("result"))
+            .expect(inner_html(eq("oncontextmenu fired")))
+            .await
+    }
+
+    #[tokio::test]
+    async fn mouse_down_with_secondary_button_reports_secondary_button_held() -> Result<()> {
+        let tester = render(held_buttons_component!(
+            onpointerdown => "pointerdown",
+            onmousedown => "mousedown",
+        ));
+
+        tester
+            .query(by_testid("element"))
+            .with_button(MouseButton::Secondary)
+            .mouse_down()
+            .await?;
+
+        // `MouseEvent.buttons`: 2 is the secondary button, 1 the primary button.
+        tester
+            .query(by_testid("element"))
+            .expect(inner_html(eq("pointerdown:2,mousedown:2")))
+            .await
+    }
+
+    #[tokio::test]
+    async fn move_mouse_to_after_secondary_mouse_down_reports_secondary_button_held() -> Result<()>
+    {
+        let tester = render(held_buttons_component!(onmousemove => "mousemove"));
+        let element = tester
+            .query(by_testid("element"))
+            .with_button(MouseButton::Secondary);
+        element.mouse_down().await?;
+
+        element.move_mouse_to(0.9, 0.5).await?;
+
+        element.expect(inner_html(eq("mousemove:2"))).await
+    }
+
+    #[tokio::test]
+    async fn releasing_secondary_button_keeps_primary_button_held() -> Result<()> {
+        let tester = render(held_buttons_component!(
+            onpointerdown => "pointerdown",
+            onpointerup => "pointerup",
+        ));
+        let primary = tester.query(by_testid("element"));
+        let secondary = tester
+            .query(by_testid("element"))
+            .with_button(MouseButton::Secondary);
+
+        primary.mouse_down().await?;
+        secondary.mouse_down().await?;
+        secondary.mouse_up().await?;
+
+        // Both buttons are held after the second press (1 | 2 = 3). Releasing the secondary
+        // button leaves only the primary button held.
+        tester
+            .query(by_testid("element"))
+            .expect(inner_html(eq("pointerdown:1,pointerdown:3,pointerup:1")))
+            .await
+    }
+
+    /// Builds a component whose element records each given event as `name:button`, where `button`
+    /// is the `trigger_button()` the handler observes.
+    macro_rules! trigger_button_component {
+        ($($handler:ident => $name:literal),+ $(,)?) => {{
+            #[component]
+            fn MyComponent() -> Element {
+                let mut events = use_signal(Vec::<String>::new);
+                rsx! {
+                    div {
+                        "data-testid": "element",
+                        style: "width: 100px; height: 100px",
+                        $($handler: move |e| {
+                            events.write().push(format!("{}:{:?}", $name, e.trigger_button()))
+                        },)+
+                        {events.read().join(",")}
+                    }
+                }
+            }
+            MyComponent
+        }};
+    }
+
+    // On a real device, `button` identifies the button which changed state, so only presses and
+    // releases carry a non-primary button. Other events report `Primary`, the default, as the
+    // pointer events from `blitz-shell` do.
+
+    #[tokio::test]
+    async fn hover_with_secondary_button_reports_primary_trigger_button() -> Result<()> {
+        let tester = render(trigger_button_component!(onmousemove => "mousemove"));
+
+        tester
+            .query(by_testid("element"))
+            .with_button(MouseButton::Secondary)
+            .hover()
+            .await?;
+
+        tester
+            .query(by_testid("element"))
+            .expect(inner_html(eq("mousemove:Some(Primary)")))
+            .await
+    }
+
+    #[tokio::test]
+    async fn move_mouse_to_with_secondary_button_reports_primary_trigger_button_on_move()
+    -> Result<()> {
+        let tester = render(trigger_button_component!(
+            onmousedown => "mousedown",
+            onmousemove => "mousemove",
+        ));
+        let element = tester
+            .query(by_testid("element"))
+            .with_button(MouseButton::Secondary);
+        element.mouse_down().await?;
+
+        element.move_mouse_to(0.9, 0.5).await?;
+
+        element
+            .expect(inner_html(eq(
+                "mousedown:Some(Secondary),mousemove:Some(Primary)",
+            )))
+            .await
+    }
+
+    #[tokio::test]
+    async fn move_pointer_to_with_secondary_button_reports_primary_trigger_button_on_move()
+    -> Result<()> {
+        let tester = render(trigger_button_component!(
+            onpointerdown => "pointerdown",
+            onpointermove => "pointermove",
+        ));
+        let element = tester
+            .query(by_testid("element"))
+            .with_button(MouseButton::Secondary);
+        element.pointer_down().await?;
+
+        element.move_pointer_to(0.9, 0.5).await?;
+
+        element
+            .expect(inner_html(eq(
+                "pointerdown:Some(Secondary),pointermove:Some(Primary)",
+            )))
+            .await
+    }
+
+    #[tokio::test]
+    async fn pointer_leave_with_secondary_button_reports_primary_trigger_button() -> Result<()> {
+        let tester = render(trigger_button_component!(
+            onpointerleave => "pointerleave",
+            onmouseleave => "mouseleave",
+        ));
+        let element = tester
+            .query(by_testid("element"))
+            .with_button(MouseButton::Secondary);
+        element.hover().await?;
+
+        element.pointer_leave().await?;
+
+        element
+            .expect(inner_html(eq(
+                "pointerleave:Some(Primary),mouseleave:Some(Primary)",
+            )))
+            .await
+    }
+
+    #[tokio::test]
+    async fn pointer_cancel_with_secondary_button_reports_primary_trigger_button() -> Result<()> {
+        let tester = render(trigger_button_component!(onpointercancel => "pointercancel"));
+        let element = tester
+            .query(by_testid("element"))
+            .with_button(MouseButton::Secondary);
+        element.pointer_down().await?;
+
+        element.pointer_cancel().await?;
+
+        element
+            .expect(inner_html(eq("pointercancel:Some(Primary)")))
+            .await
+    }
+
+    #[test]
+    fn to_blitz_button_maps_each_dioxus_button_to_its_blitz_counterpart() {
+        let converted: Vec<_> = [
+            MouseButton::Primary,
+            MouseButton::Secondary,
+            MouseButton::Auxiliary,
+            MouseButton::Fourth,
+            MouseButton::Fifth,
+            MouseButton::Unknown,
+        ]
+        .into_iter()
+        .map(to_blitz_button)
+        .collect();
+
+        assert_eq!(
+            converted,
+            vec![
+                MouseEventButton::Main,
+                MouseEventButton::Secondary,
+                MouseEventButton::Auxiliary,
+                MouseEventButton::Fourth,
+                MouseEventButton::Fifth,
+                // Blitz has no counterpart; it treats unrecognised buttons as auxiliary.
+                MouseEventButton::Auxiliary,
+            ]
+        );
     }
 }

@@ -1,5 +1,5 @@
 use crate::{
-    DocumentTester, TesterError,
+    DocumentTester, MouseButton, TesterError,
     element::ResolvedElement,
     query::{IntoQuery, LastElementQuery, NthElementQuery, ParentableQuery, Query},
 };
@@ -167,6 +167,7 @@ pub struct ElementCondition<'vdom, Q> {
     data: &'vdom DocumentTester,
     query: Q,
     action_position: Option<Point2D<f32, ElementFraction>>,
+    trigger_button: Option<MouseButton>,
 }
 
 /// A space where the upper left corner of the resolved element is at (0.0, 0.0) and the lower right
@@ -179,6 +180,7 @@ impl<'vdom, Q: Clone> Clone for ElementCondition<'vdom, Q> {
             data: self.data,
             query: self.query.clone(),
             action_position: self.action_position,
+            trigger_button: self.trigger_button,
         }
     }
 }
@@ -189,6 +191,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
             data,
             query,
             action_position: None,
+            trigger_button: None,
         }
     }
 
@@ -226,9 +229,10 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_click_event());
     /// ```
     ///
-    /// The click lands at the centre of the resolved element. The method [`at()`](Self::at) has no
-    /// effect. Use [`tap()`](Self::tap) with [`at()`](Self::at) to direct the event to a specific
-    /// point.
+    /// The click lands at the centre of the resolved element. The methods [`at()`](Self::at) and
+    /// [`with_button()`](Self::with_button) have no effect: this is always a click with the
+    /// primary button. Use [`tap()`](Self::tap) with [`at()`](Self::at) to direct the event to a
+    /// specific point.
     ///
     /// The other events associated with a physical click or tap, such as `pointerdown` and
     /// `pointerup` are _not_ triggered. To trigger such events, use [`tap()`](Self::tap) instead.
@@ -1238,7 +1242,11 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     pub fn immediately(&self) -> Result<ResolvedElement, TesterError> {
         match self.check() {
             ControlFlow::Continue(_) => Err(self.describe_failure()),
-            ControlFlow::Break(b) => Ok(self.data.build_resolved_element(b, self.action_position)),
+            ControlFlow::Break(b) => {
+                Ok(self
+                    .data
+                    .build_resolved_element(b, self.action_position, self.trigger_button))
+            }
         }
     }
 
@@ -1286,6 +1294,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
             data: self.data,
             query,
             action_position: self.action_position,
+            trigger_button: self.trigger_button,
         }
     }
 
@@ -1387,6 +1396,50 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
             ..self
         }
     }
+
+    /// Returns a new [ElementCondition] on which any pointer action (tap, pointer down, mouse
+    /// down etc.) will use the given [MouseButton].
+    ///
+    /// By default, pointer actions use [MouseButton::Primary]. [MouseButton::Unknown] has no
+    /// counterpart in the underlying runtime and is treated as [MouseButton::Auxiliary].
+    ///
+    /// This has no effect on [`click()`](Self::click), which always dispatches a click with the
+    /// primary button directly to the element.
+    ///
+    /// ```rust
+    /// # use dioxus::prelude::*;
+    /// # use dioxus_test::{matchers::{eq, inner_html}, render, by_testid, MouseButton};
+    /// #[component]
+    /// fn MyComponent() -> Element {
+    ///     rsx! {
+    ///         div {
+    ///             "data-testid": "element",
+    ///             onpointerdown: move |e| {
+    ///                 println!("Clicked with button {:?}", e.trigger_button())
+    ///             },
+    ///         }
+    ///     }
+    /// }
+    ///
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[tokio::test]
+    /// # */
+    /// # async fn run_test() {
+    /// let tester = render(MyComponent);
+    /// tester.query(by_testid("element"))
+    ///     .with_button(MouseButton::Secondary)
+    ///     .tap()
+    ///     .await
+    ///     .unwrap();
+    /// # }
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(run_test());
+    /// ```
+    pub fn with_button(self, button: MouseButton) -> Self {
+        Self {
+            trigger_button: Some(button),
+            ..self
+        }
+    }
 }
 
 impl<'vdom, Q: Query> EventLoopDriver for ElementCondition<'vdom, Q> {
@@ -1419,7 +1472,11 @@ where
         match Waitable::check(self) {
             ControlFlow::Continue(_) => ControlFlow::Continue(()),
             ControlFlow::Break(n) => {
-                match matcher.matches(&self.data.build_resolved_element(n, self.action_position)) {
+                match matcher.matches(&self.data.build_resolved_element(
+                    n,
+                    self.action_position,
+                    self.trigger_button,
+                )) {
                     MatcherResult::Match => ControlFlow::Break(()),
                     MatcherResult::NoMatch => ControlFlow::Continue(()),
                 }
@@ -1431,7 +1488,9 @@ where
         match Waitable::check(self) {
             ControlFlow::Continue(_) => self.query.describe_failure(&self.data.document()),
             ControlFlow::Break(n) => {
-                let resolved = self.data.build_resolved_element(n, self.action_position);
+                let resolved =
+                    self.data
+                        .build_resolved_element(n, self.action_position, self.trigger_button);
                 TesterError::AssertionFailure {
                     query: self.query.to_string(),
                     actual_outer_html: Description::new()
@@ -1454,7 +1513,7 @@ impl<'vdom, Q: Query + 'vdom> IntoFuture for ElementCondition<'vdom, Q> {
             let node_id = self.to_waitable_future().await?;
             Ok(self
                 .data
-                .build_resolved_element(node_id, self.action_position))
+                .build_resolved_element(node_id, self.action_position, self.trigger_button))
         })
     }
 }
@@ -1637,7 +1696,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
         let node_ids = self.query.get_all_elements(&self.data.document());
         node_ids
             .into_iter()
-            .map(|node_id| self.data.build_resolved_element(node_id, None))
+            .map(|node_id| self.data.build_resolved_element(node_id, None, None))
             .collect()
     }
 
@@ -1677,6 +1736,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
             data: self.data,
             query: NthElementQuery::new(self.query.clone(), n),
             action_position: None,
+            trigger_button: None,
         }
     }
 
@@ -1716,6 +1776,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
             data: self.data,
             query: NthElementQuery::new(self.query.clone(), 0),
             action_position: None,
+            trigger_button: None,
         }
     }
 
@@ -1753,6 +1814,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
             data: self.data,
             query: LastElementQuery::new(self.query.clone()),
             action_position: None,
+            trigger_button: None,
         }
     }
 }
