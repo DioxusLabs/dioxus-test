@@ -401,6 +401,106 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
         element.tap()
     }
 
+    /// Dispatches a double click, i.e., two `click` events followed by a `dblclick` event to the
+    /// element to which this query resolves.
+    ///
+    /// The `ondoubleclick` handler receives the `dblclick` event.
+    ///
+    /// ```
+    /// # use dioxus::prelude::*;
+    /// # use dioxus_test::{matchers::{eq, inner_html}, render, by_testid};
+    /// #[component]
+    /// fn MyComponent() -> Element {
+    ///     let mut text = use_signal(|| "");
+    ///     rsx! {
+    ///         div {
+    ///             "data-testid": "element",
+    ///             ondoubleclick: move |_| {
+    ///                 text.set("Double clicked!")
+    ///             },
+    ///             {text}
+    ///         }
+    ///     }
+    /// }
+    ///
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[tokio::test]
+    /// # */
+    /// async fn element_processes_double_click_event() {
+    ///     let tester = render(MyComponent);
+    ///     tester.query(by_testid("element")).double_click().await.unwrap();
+    ///     tester
+    ///         .query(by_testid("element"))
+    ///         .expect(inner_html(eq("Double clicked!")))
+    ///         .await
+    ///         .unwrap();
+    /// }
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_double_click_event());
+    /// ```
+    ///
+    /// The clicks land at the centre of the resolved element. The methods [`at()`](Self::at) and
+    /// [`with_button()`](Self::with_button) have no effect: this is always a click with the
+    /// primary button.
+    ///
+    /// This dispatches the event directly to the resolved element. There is no hit testing. If
+    /// another element obscures the resolved element, the resolved element still receives the
+    /// event.
+    ///
+    /// This runs the event loop until the element appears, if necessary, up to [`MAX_TRIES`] times.
+    /// It returns `Err` if the element does not appear.
+    pub async fn double_click(&self) -> Result<(), TesterError> {
+        let element = self.clone().into_future().await?;
+        element.double_click()
+    }
+
+    /// Dispatches a double tap to the element to which this resolves.
+    ///
+    /// This has exactly the same effect as invoking [`tap()`](Self::tap) twice. If there is an
+    /// `ondoubleclick` handler on the element, then the underlying platform will invoke it.
+    ///
+    /// ```
+    /// # use dioxus::prelude::*;
+    /// # use dioxus_test::{matchers::{eq, inner_html}, render, by_testid};
+    /// #[component]
+    /// fn MyComponent() -> Element {
+    ///     let mut text = use_signal(|| "");
+    ///     rsx! {
+    ///         div {
+    ///             "data-testid": "element",
+    ///             ondoubleclick: move |_| {
+    ///                 text.set("Double tapped!")
+    ///             },
+    ///             {text}
+    ///         }
+    ///     }
+    /// }
+    ///
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[tokio::test]
+    /// # */
+    /// async fn element_processes_double_tap_event() {
+    ///     let tester = render(MyComponent);
+    ///     tester.query(by_testid("element")).double_tap().await.unwrap();
+    ///     tester
+    ///         .query(by_testid("element"))
+    ///         .expect(inner_html(eq("Double tapped!")))
+    ///         .await
+    ///         .unwrap();
+    /// }
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_double_tap_event());
+    /// ```
+    ///
+    /// The platform counts consecutive taps to recognise a double click. It does so using the
+    /// real clock, not simulated time: a tap counts as part of the same sequence if it lands within
+    /// 500 ms and 2 pixels of the previous one. The `ondoubleclick` handler is invoked only on the
+    /// second tap of a sequence. Thus it is _not_ invoked if another tap on the same spot
+    /// precedes the double tap within 500 ms, for example from a previous `tap()` or
+    /// `double_tap()`.
+    pub async fn double_tap(&self) -> Result<(), TesterError> {
+        let element = self.clone().into_future().await?;
+        element.double_tap()
+    }
+
     /// Simulates the user clicking or pressing but not yet releasing on the element to which this
     /// resolves.
     ///
