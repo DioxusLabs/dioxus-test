@@ -1,8 +1,8 @@
 use crate::{DocumentTester, TesterError, condition::ElementFraction};
 use blitz_dom::{BaseDocument, Document as _, Node, Point};
 use blitz_traits::events::{
-    BlitzFocusEvent, BlitzPointerEvent, BlitzPointerId, MouseEventButton, MouseEventButtons,
-    PointerCoords,
+    BlitzFocusEvent, BlitzPointerEvent, BlitzPointerId, BlitzWheelDelta, BlitzWheelEvent,
+    BlitzWheelPhase, BlitzWheelSource, MouseEventButton, MouseEventButtons, PointerCoords,
 };
 use dioxus::core::{ElementId, Event};
 use dioxus_html::{
@@ -353,6 +353,168 @@ impl ResolvedElement {
         Ok(())
     }
 
+    /// Dispatches an event to simulate the pointer moving over this element, to the position given
+    /// by [`at()`](Self::at) or, by default, the centre of the element.
+    ///
+    /// This causes the runtime to dispatch the following events, as applicable:
+    ///
+    /// - `pointerover`, `mouseover`, `pointerenter` and `mouseenter`, on each element which the
+    ///   mouse pointer newly enters,
+    /// - `pointerout`, `mouseout`, `pointerleave` and `mouseleave`, on each element which the
+    ///   mouse pointer leaves, and
+    /// - `pointermove` and `mousemove`.
+    ///
+    /// The runtime then invokes the associated event handlers, if present, on the next
+    /// opportunity.
+    pub fn hover(&self) -> crate::Result<()> {
+        let event = self.create_pointer_event(BlitzPointerId::mouse(), None);
+        let mut document = self.document.borrow_mut();
+        document.handle_ui_event(blitz_traits::events::UiEvent::PointerMove(event));
+        DocumentTester::resolve_effects_and_styles(document, self.now);
+        Ok(())
+    }
+
+    fn create_pointer_event(
+        &self,
+        id: BlitzPointerId,
+        button: Option<MouseEventButton>,
+    ) -> BlitzPointerEvent {
+        let coords = self.action_coords();
+        self.create_pointer_event_at(id, coords, button)
+    }
+
+    fn create_pointer_event_at(
+        &self,
+        id: BlitzPointerId,
+        coords: Coordinates,
+        button: Option<MouseEventButton>,
+    ) -> BlitzPointerEvent {
+        BlitzPointerEvent {
+            id,
+            is_primary: true,
+            coords: Self::to_pointer_coords(coords),
+            mods: self.modifiers,
+            button: button.unwrap_or_default(),
+            buttons: self.button_state.get(),
+            details: Default::default(),
+            element: Default::default(),
+            active_pointers: Default::default(),
+        }
+    }
+
+    /// Dispatches an event to simulate mouse wheel scrolling by the given numbers of horizontal and
+    /// vertical lines.
+    ///
+    /// On the native backend, each line corresponds to 20 pixels; this may differ on other
+    /// backends.
+    ///
+    /// Positive numbers correspond to scrolling right, respectively downwards. Negative numbers
+    /// correspond to scrolling left, respectively upwards.
+    ///
+    /// This dispatches a `wheel` event, which bubbles from the element under the mouse pointer.
+    /// If this scrolls anything, a `scroll` event is also dispatched on each element which
+    /// scrolled. The runtime then invokes the `onwheel` and `onscroll` event handlers on the next
+    /// opportunity, if present.
+    ///
+    /// Scrolling starts at the element under the mouse pointer. Any part of the scroll which an
+    /// element cannot consume is passed on to its nearest scrollable ancestor, and finally to the
+    /// document. A scrolling element needs scrollable `overflow` and may be an ancestor of this
+    /// element. If nothing can scroll, for example because the content is already at its limit,
+    /// no `scroll` event is dispatched.
+    ///
+    /// The event is positioned at [`at()`](Self::at), or the centre of the element by default. If
+    /// the mouse is not already over this element or one of its descendants, it is first moved to
+    /// that position, as [`hover()`](Self::hover) does, and remains there afterwards. Otherwise it
+    /// is not moved. Hit testing applies: an element obscuring this one at that position receives
+    /// the event instead.
+    ///
+    /// Keyboard modifiers set by [`with_modifiers()`](Self::with_modifiers) are applied.
+    /// [`with_button()`](Self::with_button) has no effect.
+    pub fn wheel_lines(&self, horizontal_lines: f64, vertical_lines: f64) -> crate::Result<()> {
+        // Blitz's convention for the scroll direction is the inverse of the DOM's, which this
+        // crate uses. So we negate the input to build the delta.
+        self.send_wheel_event(BlitzWheelDelta::Lines(-horizontal_lines, -vertical_lines))
+    }
+
+    /// Dispatches an event to simulate mouse wheel scrolling by the given numbers of horizontal and
+    /// vertical pixels.
+    ///
+    /// Positive numbers correspond to scrolling right, respectively downwards. Negative numbers
+    /// correspond to scrolling left, respectively upwards.
+    ///
+    /// This dispatches a `wheel` event, which bubbles from the element under the mouse pointer.
+    /// If this scrolls anything, a `scroll` event is also dispatched on each element which
+    /// scrolled. The runtime then invokes the `onwheel` and `onscroll` event handlers on the next
+    /// opportunity, if present.
+    ///
+    /// Scrolling starts at the element under the mouse pointer. Any part of the scroll which an
+    /// element cannot consume is passed on to its nearest scrollable ancestor, and finally to the
+    /// document. A scrolling element needs scrollable `overflow` and may be an ancestor of this
+    /// element. If nothing can scroll, for example because the content is already at its limit,
+    /// no `scroll` event is dispatched.
+    ///
+    /// The event is positioned at [`at()`](Self::at), or the centre of the element by default. If
+    /// the mouse is not already over this element or one of its descendants, it is first moved to
+    /// that position, as [`hover()`](Self::hover) does, and remains there afterwards. Otherwise it
+    /// is not moved. Hit testing applies: an element obscuring this one at that position receives
+    /// the event instead.
+    ///
+    /// Keyboard modifiers set by [`with_modifiers()`](Self::with_modifiers) are applied.
+    /// [`with_button()`](Self::with_button) has no effect.
+    pub fn wheel_pixels(&self, horizontal_pixels: f64, vertical_pixels: f64) -> crate::Result<()> {
+        // Blitz's convention for the scroll direction is the inverse of the DOM's, which this
+        // crate uses. So we negate the input to build the delta.
+        self.send_wheel_event(BlitzWheelDelta::Pixels(
+            -horizontal_pixels,
+            -vertical_pixels,
+        ))
+    }
+
+    fn send_wheel_event(&self, delta: BlitzWheelDelta) -> crate::Result<()> {
+        if self.action_coords.is_some() || !self.is_hovered() {
+            self.hover()?; // Blitz sends the wheel event to the currently hovered element.
+        }
+        let event = self.create_wheel_event(delta);
+        let mut document = self.document.borrow_mut();
+        document.handle_ui_event(blitz_traits::events::UiEvent::Wheel(event));
+        DocumentTester::resolve_effects_and_styles(document, self.now);
+        Ok(())
+    }
+
+    fn create_wheel_event(&self, delta: BlitzWheelDelta) -> BlitzWheelEvent {
+        BlitzWheelEvent {
+            delta,
+            phase: BlitzWheelPhase::Moved,
+            source: BlitzWheelSource::Wheel,
+            coords: Self::to_pointer_coords(self.action_coords()),
+            buttons: self.button_state.get(),
+            mods: self.modifiers,
+            element: Default::default(),
+        }
+    }
+
+    fn is_hovered(&self) -> bool {
+        let guard = self.document.borrow();
+        let inner = guard.inner();
+        let hovered_id = inner.get_hover_node_id();
+        hovered_id.is_some_and(|hovered_id| {
+            inner
+                .node_chain(hovered_id)
+                .contains(&self.node_id.into_raw_id(&inner))
+        })
+    }
+
+    fn to_pointer_coords(coords: Coordinates) -> PointerCoords {
+        PointerCoords {
+            page_x: coords.page().x as f32,
+            page_y: coords.page().y as f32,
+            screen_x: coords.screen().x as f32,
+            screen_y: coords.screen().y as f32,
+            client_x: coords.client().x as f32,
+            client_y: coords.client().y as f32,
+        }
+    }
+
     /// Dispatches an `input` event on this element with the given `text`.
     ///
     /// If this element accepts keyboard input (e.g., if it is an `<input>` or `<textarea>`
@@ -376,18 +538,6 @@ impl ResolvedElement {
     /// [DocumentTester::key_up][crate::DocumentTester::key_up] will be routed through this element.
     pub fn focus(&self) -> crate::Result<()> {
         change_focus(self.document.borrow_mut(), self.node_id);
-        Ok(())
-    }
-
-    /// Dispatches an event to simulate the pointer moving over the centre of this element.
-    ///
-    /// This causes the `pointerenter` event to be dispatched on the element. The runtime will
-    /// then invoke the `onpointerenter` event handler on the next opportunity, if present.
-    pub fn hover(&self) -> crate::Result<()> {
-        let event = self.create_pointer_event(BlitzPointerId::mouse(), None);
-        let mut document = self.document.borrow_mut();
-        document.handle_ui_event(blitz_traits::events::UiEvent::PointerMove(event));
-        DocumentTester::resolve_effects_and_styles(document, self.now);
         Ok(())
     }
 
@@ -495,8 +645,8 @@ impl ResolvedElement {
         let document = guard.inner();
         let node = node_id.resolve(&document);
         let resolved_point = node.absolute_position(
-            position.x * node.final_layout().content_box_width(),
-            position.y * node.final_layout().content_box_height(),
+            position.x * node.final_layout().content_box_width() + node.scroll_offset().x as f32,
+            position.y * node.final_layout().content_box_height() + node.scroll_offset().y as f32,
         );
         Coordinates::new(
             Self::to_point2d(resolved_point),
@@ -550,41 +700,6 @@ impl ResolvedElement {
         let focus_node_id = base_document.get_focussed_node_id()?;
         let focus_node = base_document.get_node(focus_node_id)?;
         Some(focus_node.outer_html_pretty())
-    }
-
-    fn create_pointer_event(
-        &self,
-        id: BlitzPointerId,
-        button: Option<MouseEventButton>,
-    ) -> BlitzPointerEvent {
-        let coords = self.action_coords();
-        self.create_pointer_event_at(id, coords, button)
-    }
-
-    fn create_pointer_event_at(
-        &self,
-        id: BlitzPointerId,
-        coords: Coordinates,
-        button: Option<MouseEventButton>,
-    ) -> BlitzPointerEvent {
-        BlitzPointerEvent {
-            id,
-            is_primary: true,
-            coords: PointerCoords {
-                page_x: coords.page().x as f32,
-                page_y: coords.page().y as f32,
-                screen_x: coords.screen().x as f32,
-                screen_y: coords.screen().y as f32,
-                client_x: coords.client().x as f32,
-                client_y: coords.client().y as f32,
-            },
-            mods: self.modifiers,
-            button: button.unwrap_or_default(),
-            buttons: self.button_state.get(),
-            details: Default::default(),
-            element: Default::default(),
-            active_pointers: Default::default(),
-        }
     }
 
     fn action_coords(&self) -> Coordinates {
@@ -762,6 +877,7 @@ mod tests {
     use blitz_traits::events::MouseEventButton;
     use dioxus::html::{PointerInteraction, input_data::encode_mouse_button_set};
     use dioxus::prelude::*;
+    use test_that::{matchers::containers::container_eq, prelude::TestResult, verify_that};
 
     #[tokio::test]
     async fn tap_invokes_each_event_handler() -> Result<()> {
@@ -1555,7 +1671,7 @@ mod tests {
     }
 
     #[test]
-    fn to_blitz_button_maps_each_dioxus_button_to_its_blitz_counterpart() {
+    fn to_blitz_button_maps_each_dioxus_button_to_its_blitz_counterpart() -> TestResult<()> {
         let converted: Vec<_> = [
             MouseButton::Primary,
             MouseButton::Secondary,
@@ -1567,16 +1683,16 @@ mod tests {
         .map(to_blitz_button)
         .collect();
 
-        assert_eq!(
+        verify_that!(
             converted,
-            vec![
+            container_eq(vec![
                 MouseEventButton::Main,
                 MouseEventButton::Secondary,
                 MouseEventButton::Auxiliary,
                 MouseEventButton::Fourth,
                 MouseEventButton::Fifth,
-            ]
-        );
+            ])
+        )
     }
 
     #[test]
@@ -1679,5 +1795,304 @@ mod tests {
             .query(by_testid("result"))
             .expect(inner_html(eq("shift held")))
             .await
+    }
+
+    // Wheel tests. Wheel deltas given to `wheel_lines` and `wheel_pixels` use the DOM convention:
+    // positive `y` scrolls down and positive `x` scrolls right. The underlying runtime uses the
+    // opposite sign, so handlers observe the negated delta, as they do on a real device.
+
+    fn describe_delta(delta: dioxus::html::geometry::WheelDelta) -> String {
+        use dioxus::html::geometry::WheelDelta;
+        // Adding 0.0 turns a negated zero (-0.0) into 0.0 so that it formats as "0".
+        match delta {
+            WheelDelta::Lines(v) => format!("lines({},{})", v.x + 0.0, v.y + 0.0),
+            WheelDelta::Pixels(v) => format!("pixels({},{})", v.x + 0.0, v.y + 0.0),
+            WheelDelta::Pages(v) => format!("pages({},{})", v.x + 0.0, v.y + 0.0),
+        }
+    }
+
+    /// A 100x100 scroll container with 1000x1000 of content. It records its `wheel` and `scroll`
+    /// events in the element `log` and counts its `mousemove` events in the element `moves`.
+    #[component]
+    fn Scroller() -> Element {
+        let mut log = use_signal(Vec::<String>::new);
+        let mut moves = use_signal(|| 0);
+        rsx! {
+            div {
+                "data-testid": "scroller",
+                style: "width: 100px; height: 100px; overflow: scroll;",
+                onmousemove: move |_| moves += 1,
+                onwheel: move |e| log.write().push(format!("wheel:{}", describe_delta(e.delta()))),
+                onscroll: move |e| {
+                    log.write().push(format!("scroll:{},{}", e.scroll_top(), e.scroll_left()))
+                },
+                div { style: "width: 1000px; height: 1000px;" }
+            }
+            div { "data-testid": "log", {log.read().join(" ")} }
+            div { "data-testid": "moves", {moves.to_string()} }
+        }
+    }
+
+    #[tokio::test]
+    async fn wheel_lines_dispatches_wheel_then_scroll_events_scrolling_down_20px_per_line()
+    -> Result<()> {
+        let tester = render(Scroller);
+
+        tester
+            .query(by_testid("scroller"))
+            .wheel_lines(0.0, 3.0)
+            .await?;
+
+        tester
+            .query(by_testid("log"))
+            .expect(inner_html(eq("wheel:lines(0,-3) scroll:60,0")))
+            .await
+    }
+
+    #[tokio::test]
+    async fn wheel_pixels_scrolls_down_by_the_given_number_of_pixels() -> Result<()> {
+        let tester = render(Scroller);
+
+        tester
+            .query(by_testid("scroller"))
+            .wheel_pixels(0.0, 50.0)
+            .await?;
+
+        tester
+            .query(by_testid("log"))
+            .expect(inner_html(eq("wheel:pixels(0,-50) scroll:50,0")))
+            .await
+    }
+
+    #[tokio::test]
+    async fn wheel_with_negative_y_scrolls_back_up() -> Result<()> {
+        let tester = render(Scroller);
+        let scroller = tester.query(by_testid("scroller"));
+        scroller.wheel_lines(0.0, 3.0).await?;
+
+        scroller.wheel_lines(0.0, -1.0).await?;
+
+        tester
+            .query(by_testid("log"))
+            .expect(inner_html(eq(
+                "wheel:lines(0,-3) scroll:60,0 wheel:lines(0,1) scroll:40,0",
+            )))
+            .await
+    }
+
+    #[tokio::test]
+    async fn wheel_with_positive_x_scrolls_right() -> Result<()> {
+        let tester = render(Scroller);
+
+        tester
+            .query(by_testid("scroller"))
+            .wheel_lines(2.0, 0.0)
+            .await?;
+
+        tester
+            .query(by_testid("log"))
+            .expect(inner_html(eq("wheel:lines(-2,0) scroll:0,40")))
+            .await
+    }
+
+    #[tokio::test]
+    async fn wheel_at_the_scroll_limit_dispatches_wheel_but_not_scroll() -> Result<()> {
+        let tester = render(Scroller);
+
+        // The container is already scrolled to the top, so scrolling up cannot move it.
+        tester
+            .query(by_testid("scroller"))
+            .wheel_lines(0.0, -3.0)
+            .await?;
+
+        tester
+            .query(by_testid("log"))
+            .expect(inner_html(eq("wheel:lines(0,3)")))
+            .await
+    }
+
+    #[tokio::test]
+    async fn wheel_on_non_scrollable_child_scrolls_scrollable_ancestor() -> Result<()> {
+        #[component]
+        fn MyComponent() -> Element {
+            let mut log = use_signal(String::new);
+            rsx! {
+                div {
+                    style: "width: 100px; height: 100px; overflow-y: scroll;",
+                    onscroll: move |e| log.set(format!("scroll:{}", e.scroll_top())),
+                    div { "data-testid": "child", style: "height: 50px;" }
+                    div { style: "height: 1000px;" }
+                }
+                div { "data-testid": "log", {log} }
+            }
+        }
+        let tester = render(MyComponent);
+
+        tester
+            .query(by_testid("child"))
+            .wheel_lines(0.0, 3.0)
+            .await?;
+
+        tester
+            .query(by_testid("log"))
+            .expect(inner_html(eq("scroll:60")))
+            .await
+    }
+
+    #[tokio::test]
+    async fn wheel_moves_the_mouse_over_the_element_first() -> Result<()> {
+        let tester = render(Scroller);
+
+        tester
+            .query(by_testid("scroller"))
+            .wheel_lines(0.0, 3.0)
+            .await?;
+
+        tester
+            .query(by_testid("moves"))
+            .expect(inner_html(eq("1")))
+            .await
+    }
+
+    #[tokio::test]
+    async fn wheel_does_not_move_the_mouse_again_when_it_is_already_over_the_element() -> Result<()>
+    {
+        let tester = render(Scroller);
+        let scroller = tester.query(by_testid("scroller"));
+        scroller.hover().await?;
+
+        scroller.wheel_lines(0.0, 3.0).await?;
+
+        tester
+            .query(by_testid("moves"))
+            .expect(inner_html(eq("1")))
+            .await?;
+        tester
+            .query(by_testid("log"))
+            .expect(inner_html(eq("wheel:lines(0,-3) scroll:60,0")))
+            .await
+    }
+
+    #[tokio::test]
+    async fn wheel_respects_modifiers_set_with_with_modifiers() -> Result<()> {
+        #[component]
+        fn MyComponent() -> Element {
+            let mut result = use_signal(|| "");
+            rsx! {
+                div {
+                    "data-testid": "scroller",
+                    style: "width: 100px; height: 100px; overflow-y: scroll;",
+                    onwheel: move |e| {
+                        if e.modifiers().ctrl() {
+                            result.set("ctrl held");
+                        }
+                    },
+                    div { style: "height: 1000px;" }
+                }
+                div { "data-testid": "result", {result} }
+            }
+        }
+        let tester = render(MyComponent);
+
+        tester
+            .query(by_testid("scroller"))
+            .with_modifiers(Modifiers::CONTROL)
+            .wheel_lines(0.0, 3.0)
+            .await?;
+
+        tester
+            .query(by_testid("result"))
+            .expect(inner_html(eq("ctrl held")))
+            .await
+    }
+
+    #[tokio::test]
+    async fn coordinates_of_a_scrolled_element_do_not_depend_on_its_own_scroll_offset()
+    -> TestResult<()> {
+        let tester = render(Scroller);
+        let scroller = tester.query(by_testid("scroller"));
+        let corners_and_centre = |element: &super::ResolvedElement| {
+            [
+                element.upper_left(),
+                element.center(),
+                element.lower_right(),
+            ]
+            .map(|c| (c.page().x, c.page().y))
+        };
+        let before = corners_and_centre(&scroller.immediately()?);
+
+        scroller.wheel_lines(0.0, 3.0).await?;
+
+        // Verify that the element did scroll, so that the comparison below is meaningful.
+        tester
+            .query(by_testid("log"))
+            .expect(inner_html(eq("wheel:lines(0,-3) scroll:60,0")))
+            .await?;
+        let after = corners_and_centre(&scroller.immediately()?);
+        verify_that!(after, eq(before))
+    }
+
+    #[tokio::test]
+    async fn wheel_with_at_is_dispatched_to_the_element_at_that_position_when_a_descendant_is_hovered()
+    -> Result<()> {
+        #[component]
+        fn MyComponent() -> Element {
+            let mut log = use_signal(Vec::<&'static str>::new);
+            rsx! {
+                div {
+                    "data-testid": "scroller",
+                    style: "width: 100px; height: 100px; overflow: scroll;",
+                    div {
+                        "data-testid": "top",
+                        style: "height: 50px;",
+                        onwheel: move |_| log.write().push("top"),
+                    }
+                    div {
+                        "data-testid": "bottom",
+                        style: "height: 950px;",
+                        onwheel: move |_| log.write().push("bottom"),
+                    }
+                }
+                div { "data-testid": "log", {log.read().join(",")} }
+            }
+        }
+        let tester = render(MyComponent);
+        // The mouse is over a descendant of the scroller, but not at the position given below.
+        tester.query(by_testid("top")).hover().await?;
+
+        tester
+            .query(by_testid("scroller"))
+            .at(0.5, 0.9)
+            .wheel_lines(0.0, 3.0)
+            .await?;
+
+        tester
+            .query(by_testid("log"))
+            .expect(inner_html(eq("bottom")))
+            .await
+    }
+
+    #[tokio::test]
+    async fn wheel_reports_primary_button_held_after_mouse_down() -> Result<()> {
+        let tester = render(held_buttons_component!(onwheel => "wheel"));
+        let element = tester.query(by_testid("element"));
+        element.mouse_down().await?;
+
+        element.wheel_lines(0.0, 3.0).await?;
+
+        element.expect(inner_html(eq("wheel:1"))).await
+    }
+
+    #[tokio::test]
+    async fn wheel_reports_secondary_button_held_after_secondary_mouse_down() -> Result<()> {
+        let tester = render(held_buttons_component!(onwheel => "wheel"));
+        let element = tester
+            .query(by_testid("element"))
+            .with_button(MouseButton::Secondary);
+        element.mouse_down().await?;
+
+        element.wheel_lines(0.0, 3.0).await?;
+
+        element.expect(inner_html(eq("wheel:2"))).await
     }
 }

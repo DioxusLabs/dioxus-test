@@ -975,6 +975,159 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
         element.move_mouse_to(element.coordinates_of(x_destination, y_destination))
     }
 
+    /// Simulates mouse wheel scrolling by the given numbers of horizontal and vertical lines on the
+    /// element to which this resolves.
+    ///
+    /// On the native backend, each line corresponds to 20 pixels; this may differ on other
+    /// backends.
+    ///
+    /// Positive numbers correspond to scrolling right, respectively downwards. Negative numbers
+    /// correspond to scrolling left, respectively upwards.
+    ///
+    /// This dispatches a `wheel` event, which bubbles from the element under the mouse pointer.
+    /// If this scrolls anything, a `scroll` event is also dispatched on each element which
+    /// scrolled. The runtime then invokes the `onwheel` and `onscroll` event handlers on the next
+    /// opportunity, if present.
+    ///
+    /// Scrolling starts at the element under the mouse pointer. Any part of the scroll which an
+    /// element cannot consume is passed on to its nearest scrollable ancestor, and finally to the
+    /// document. A scrolling element needs scrollable `overflow` and may be an ancestor of the
+    /// resolved element. If nothing can scroll, for example because the content is already at its
+    /// limit, no `scroll` event is dispatched.
+    ///
+    /// ```
+    /// # use dioxus::prelude::*;
+    /// # use dioxus_test::{matchers::{eq, inner_html}, render, by_testid};
+    /// #[component]
+    /// fn MyComponent() -> Element {
+    ///     let mut text = use_signal(|| String::new());
+    ///     rsx! {
+    ///         div {
+    ///             "data-testid": "element",
+    ///             style: "width: 100px; height: 100px; overflow-y: scroll",
+    ///             onscroll: move |e| {
+    ///                 text.set(format!("Scrolled to {}", e.scroll_top()))
+    ///             },
+    ///             div { style: "height: 1000px" }
+    ///         }
+    ///         div {
+    ///             "data-testid": "output",
+    ///             {text}
+    ///         }
+    ///     }
+    /// }
+    ///
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[tokio::test]
+    /// # */
+    /// async fn element_processes_wheel_lines_event() {
+    ///     let tester = render(MyComponent);
+    ///     let element = tester.query(by_testid("element"));
+    ///     element.wheel_lines(0.0, 3.0).await.unwrap();
+    ///     tester
+    ///         .query(by_testid("output"))
+    ///         .expect(inner_html(eq("Scrolled to 60")))
+    ///         .await
+    ///         .unwrap();
+    /// }
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_wheel_lines_event());
+    /// ```
+    ///
+    /// The event is positioned at [`at()`](Self::at), or the centre of the element by default. If
+    /// the mouse is not already over the resolved element or one of its descendants, it is first
+    /// moved to that position, as [`hover()`](Self::hover) does, and remains there afterwards.
+    /// Otherwise it is not moved. Hit testing applies: an element obscuring the resolved element
+    /// at that position receives the event instead.
+    ///
+    /// Keyboard modifiers set by [`with_modifiers()`](Self::with_modifiers) are applied.
+    /// [`with_button()`](Self::with_button) has no effect.
+    ///
+    /// This runs the event loop until the element appears, if necessary, up to [`MAX_TRIES`] times.
+    /// It returns `Err` if the element does not appear.
+    pub async fn wheel_lines(
+        &self,
+        horizontal_lines: f64,
+        vertical_lines: f64,
+    ) -> Result<(), TesterError> {
+        let element = self.clone().into_future().await?;
+        element.wheel_lines(horizontal_lines, vertical_lines)
+    }
+
+    /// Simulates mouse wheel scrolling by the given numbers of horizontal and vertical pixels on
+    /// the element to which this resolves.
+    ///
+    /// Positive numbers correspond to scrolling right, respectively downwards. Negative numbers
+    /// correspond to scrolling left, respectively upwards.
+    ///
+    /// This dispatches a `wheel` event, which bubbles from the element under the mouse pointer.
+    /// If this scrolls anything, a `scroll` event is also dispatched on each element which
+    /// scrolled. The runtime then invokes the `onwheel` and `onscroll` event handlers on the next
+    /// opportunity, if present.
+    ///
+    /// Scrolling starts at the element under the mouse pointer. Any part of the scroll which an
+    /// element cannot consume is passed on to its nearest scrollable ancestor, and finally to the
+    /// document. A scrolling element needs scrollable `overflow` and may be an ancestor of the
+    /// resolved element. If nothing can scroll, for example because the content is already at its
+    /// limit, no `scroll` event is dispatched.
+    ///
+    /// ```
+    /// # use dioxus::prelude::*;
+    /// # use dioxus_test::{matchers::{eq, inner_html}, render, by_testid};
+    /// #[component]
+    /// fn MyComponent() -> Element {
+    ///     let mut text = use_signal(|| String::new());
+    ///     rsx! {
+    ///         div {
+    ///             "data-testid": "element",
+    ///             style: "width: 100px; height: 100px; overflow-y: scroll",
+    ///             onscroll: move |e| {
+    ///                 text.set(format!("Scrolled to {}", e.scroll_top()))
+    ///             },
+    ///             div { style: "height: 1000px" }
+    ///         }
+    ///         div {
+    ///             "data-testid": "output",
+    ///             {text}
+    ///         }
+    ///     }
+    /// }
+    ///
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[tokio::test]
+    /// # */
+    /// async fn element_processes_wheel_pixels_event() {
+    ///     let tester = render(MyComponent);
+    ///     let element = tester.query(by_testid("element"));
+    ///     element.wheel_pixels(0.0, 50.0).await.unwrap();
+    ///     tester
+    ///         .query(by_testid("output"))
+    ///         .expect(inner_html(eq("Scrolled to 50")))
+    ///         .await
+    ///         .unwrap();
+    /// }
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_wheel_pixels_event());
+    /// ```
+    ///
+    /// The event is positioned at [`at()`](Self::at), or the centre of the element by default. If
+    /// the mouse is not already over the resolved element or one of its descendants, it is first
+    /// moved to that position, as [`hover()`](Self::hover) does, and remains there afterwards.
+    /// Otherwise it is not moved. Hit testing applies: an element obscuring the resolved element
+    /// at that position receives the event instead.
+    ///
+    /// Keyboard modifiers set by [`with_modifiers()`](Self::with_modifiers) are applied.
+    /// [`with_button()`](Self::with_button) has no effect.
+    ///
+    /// This runs the event loop until the element appears, if necessary, up to [`MAX_TRIES`] times.
+    /// It returns `Err` if the element does not appear.
+    pub async fn wheel_pixels(
+        &self,
+        horizontal_pixels: f64,
+        vertical_pixels: f64,
+    ) -> Result<(), TesterError> {
+        let element = self.clone().into_future().await?;
+        element.wheel_pixels(horizontal_pixels, vertical_pixels)
+    }
+
     /// Sets the keyboard focus to the element to which this query resolves.
     ///
     /// This means that keyboard focus events triggered through
