@@ -139,6 +139,7 @@ mod element;
 pub mod matchers;
 mod query;
 mod result;
+mod timer;
 
 pub use accesskit::Role;
 pub use condition::{AllElementsCondition, ElementCondition, MAX_TRIES};
@@ -147,3 +148,4 @@ pub use document::{DocumentTester, render};
 pub use element::ResolvedElement;
 pub use query::{QueryByAriaProperties, by_name, by_placeholder, by_role, by_testid, by_tooltip};
 pub use result::{Result, TesterError};
+pub use timer::Elapsed;
