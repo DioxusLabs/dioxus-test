@@ -644,9 +644,10 @@ impl ResolvedElement {
         let guard = document.borrow();
         let document = guard.inner();
         let node = node_id.resolve(&document);
+        let final_layout = node.final_layout();
         let resolved_point = node.absolute_position(
-            position.x * node.final_layout().content_box_width() + node.scroll_offset().x as f32,
-            position.y * node.final_layout().content_box_height() + node.scroll_offset().y as f32,
+            position.x * final_layout.size.width + node.scroll_offset().x as f32,
+            position.y * final_layout.size.height + node.scroll_offset().y as f32,
         );
         Coordinates::new(
             Self::to_point2d(resolved_point),
@@ -660,14 +661,17 @@ impl ResolvedElement {
         Point2D::new(point.x as f64, point.y as f64)
     }
 
-    /// Returns the calculated size of this element as a tuple (width, height) in screen pixels.
+    /// Returns the calculated size of the border box of this element as a tuple (width, height) in
+    /// screen pixels.
+    ///
+    /// The border box includes the element's padding and border. This is the same box which
+    /// [`upper_left()`](Self::upper_left) and [`lower_right()`](Self::lower_right) span.
     pub fn size(&self) -> (f32, f32) {
         let guard = self.document.borrow();
         let document = guard.inner();
         let node = self.node_id.resolve(&document);
-        let height = node.final_layout().content_box_height();
-        let width = node.final_layout().content_box_width();
-        (width, height)
+        let size = node.final_layout().size;
+        (size.width, size.height)
     }
 
     fn get_element_id(&self) -> Option<ElementId> {
@@ -2094,5 +2098,68 @@ mod tests {
         element.wheel_lines(0.0, 3.0).await?;
 
         element.expect(inner_html(eq("wheel:2"))).await
+    }
+
+    #[tokio::test]
+    async fn size_of_element_with_padding_and_border_spans_from_upper_left_to_lower_right()
+    -> TestResult<()> {
+        // The border box is 160x160: 100 content + 2 * 20 padding + 2 * 10 border.
+        #[component]
+        fn MyComponent() -> Element {
+            rsx! {
+                div {
+                    "data-testid": "element",
+                    style: "box-sizing: content-box; width: 100px; height: 100px; \
+                            padding: 20px; border: 10px solid black;",
+                }
+            }
+        }
+        let tester = render(MyComponent);
+        let element = tester.query(by_testid("element")).immediately()?;
+        let upper_left = element.upper_left().page();
+        let lower_right = element.lower_right().page();
+
+        let (width, height) = element.size();
+
+        verify_that!(
+            (width, height),
+            eq((
+                (lower_right.x - upper_left.x) as f32,
+                (lower_right.y - upper_left.y) as f32
+            ))
+        )?;
+        verify_that!((width, height), eq((160.0, 160.0)))
+    }
+
+    #[tokio::test]
+    async fn center_and_lower_right_of_element_with_padding_and_border_span_the_border_box()
+    -> TestResult<()> {
+        // The border box is 160x160: 100 content + 2 * 20 padding + 2 * 10 border.
+        #[component]
+        fn MyComponent() -> Element {
+            rsx! {
+                div {
+                    "data-testid": "element",
+                    style: "box-sizing: content-box; width: 100px; height: 100px; \
+                            padding: 20px; border: 10px solid black;",
+                }
+            }
+        }
+        let tester = render(MyComponent);
+        let element = tester.query(by_testid("element")).immediately()?;
+        let upper_left = element.upper_left().page();
+
+        let center = element.center().page();
+        let lower_right = element.lower_right().page();
+
+        verify_that!(
+            (
+                center.x - upper_left.x,
+                center.y - upper_left.y,
+                lower_right.x - upper_left.x,
+                lower_right.y - upper_left.y
+            ),
+            eq((80.0, 80.0, 160.0, 160.0))
+        )
     }
 }
