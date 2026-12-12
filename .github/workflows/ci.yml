@@ -10,3 +10,32 @@ jobs:
   test:   { uses: dioxuslabs/dioxus-ci/.github/workflows/test.yml@main }
   clippy: { uses: dioxuslabs/dioxus-ci/.github/workflows/clippy.yml@main }
   fmt:    { uses: dioxuslabs/dioxus-ci/.github/workflows/fmt.yml@main }
+  test-wasm:
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.draft == false || github.event_name != 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: wasm32-unknown-unknown }
+      - uses: Swatinem/rust-cache@v2
+      # wasm-bindgen-test-runner must match the wasm-bindgen version in Cargo.lock exactly.
+      - name: Read wasm-bindgen version from Cargo.lock
+        id: wasm-bindgen
+        run: echo "version=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"/\1/p')" >> "$GITHUB_OUTPUT"
+      - name: Cache wasm-bindgen-cli
+        id: cache-cli
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-bindgen-test-runner
+          key: wasm-bindgen-test-runner-${{ steps.wasm-bindgen.outputs.version }}
+      - name: Install wasm-bindgen-cli
+        if: steps.cache-cli.outputs.cache-hit != 'true'
+        run: cargo install wasm-bindgen-cli --version ${{ steps.wasm-bindgen.outputs.version }} --locked
+      # geckodriver and Firefox are preinstalled on GitHub's Ubuntu runners.
+      - name: Test in headless Firefox
+        # GECKOWEBDRIVER is set by the runner image, so it is read by the shell, not the `env` context.
+        run: |
+          export GECKODRIVER="$GECKOWEBDRIVER/geckodriver"
+          cargo test --locked --target wasm32-unknown-unknown --test wasm_pump
+        env:
+          WASM_BINDGEN_TEST_TIMEOUT: 120
