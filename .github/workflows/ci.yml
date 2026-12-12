@@ -23,7 +23,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: wasm32-unknown-unknown }
       - uses: Swatinem/rust-cache@v2
-      # wasm-bindgen-test-runner must match the wasm-bindgen version in Cargo.lock exactly.
       - name: Read wasm-bindgen version from Cargo.lock
         id: wasm-bindgen
         run: echo "version=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"/\1/p')" >> "$GITHUB_OUTPUT"
@@ -36,10 +35,6 @@ jobs:
       - name: Install wasm-bindgen-cli
         if: steps.cache-cli.outputs.cache-hit != 'true'
         run: cargo install wasm-bindgen-cli --version ${{ steps.wasm-bindgen.outputs.version }} --locked
-      # Firefox, Chrome and their drivers are preinstalled on GitHub's Ubuntu runners. Set only one
-      # driver variable per run: wasm-bindgen-test-runner picks the browser from whichever is set.
-      # The *WEBDRIVER variables come from the runner image, so the shell reads them, not the
-      # `env` context.
       - name: Test in headless ${{ matrix.browser }}
         run: |
           if [ "${{ matrix.browser }}" = firefox ]; then
