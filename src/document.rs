@@ -2,6 +2,7 @@ use crate::{
     condition::{AllElementsCondition, ElementCondition, ElementFraction},
     element::{NodeId, ResolvedElement},
     query::{IntoQuery, Query},
+    timer::{Elapsed, timeout},
 };
 use blitz_dom::Document as _;
 use blitz_traits::events::{BlitzKeyEvent, KeyState, MouseEventButtons, UiEvent};
@@ -13,7 +14,6 @@ use std::{
     rc::Rc,
     time::Duration,
 };
-use tokio::time::{error::Elapsed, timeout};
 
 /// The maximum time [DocumentTester] will wait for new events when running [DocumentTester::pump]
 /// before concluding that no new events are forthcoming.

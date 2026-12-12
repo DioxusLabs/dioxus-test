@@ -10,3 +10,38 @@ jobs:
   test:   { uses: dioxuslabs/dioxus-ci/.github/workflows/test.yml@main }
   clippy: { uses: dioxuslabs/dioxus-ci/.github/workflows/clippy.yml@main }
   fmt:    { uses: dioxuslabs/dioxus-ci/.github/workflows/fmt.yml@main }
+  test-wasm:
+    name: test-wasm (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, chromium]
+    if: github.event.pull_request.draft == false || github.event_name != 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: wasm32-unknown-unknown }
+      - uses: Swatinem/rust-cache@v2
+      - name: Read wasm-bindgen version from Cargo.lock
+        id: wasm-bindgen
+        run: echo "version=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"/\1/p')" >> "$GITHUB_OUTPUT"
+      - name: Cache wasm-bindgen-cli
+        id: cache-cli
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/wasm-bindgen-test-runner
+          key: wasm-bindgen-test-runner-${{ steps.wasm-bindgen.outputs.version }}
+      - name: Install wasm-bindgen-cli
+        if: steps.cache-cli.outputs.cache-hit != 'true'
+        run: cargo install wasm-bindgen-cli --version ${{ steps.wasm-bindgen.outputs.version }} --locked
+      - name: Test in headless ${{ matrix.browser }}
+        run: |
+          if [ "${{ matrix.browser }}" = firefox ]; then
+            export GECKODRIVER="$GECKOWEBDRIVER/geckodriver"
+          else
+            export CHROMEDRIVER="$CHROMEWEBDRIVER/chromedriver"
+          fi
+          cargo test --locked --target wasm32-unknown-unknown --test wasm_pump
+        env:
+          WASM_BINDGEN_TEST_TIMEOUT: 120

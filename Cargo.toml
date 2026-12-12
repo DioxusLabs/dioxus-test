@@ -16,12 +16,19 @@ blitz-traits = { version = "0.3.0-beta.6", default-features = false }
 dioxus = "0.8.0-alpha.4"
 dioxus-html = "0.8.0-alpha.4"
 dioxus-native-dom = "0.8.0-alpha.4"
+futures-util = { version = "0.3", default-features = false }
 smallvec = "1.15.2"
 test-that = { version = "0.6.0", default-features = false, features = ["regex", "num-traits"] }
 tokio = { version = "1.48", features = ["time"] }
 tracing = { version = "0.1.41" }
 
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+gloo-timers = { version = "0.4", features = ["futures"] }
+
 [dev-dependencies]
 dioxus = "0.8.0-alpha.4"
 indoc = "2.0.7"
 tokio = { version = "1.48", features = ["rt", "macros"] }
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+wasm-bindgen-test = "0.3"
