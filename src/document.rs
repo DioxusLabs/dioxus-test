@@ -364,7 +364,7 @@ impl DocumentTester {
 
     pub(crate) fn build_resolved_element(
         &self,
-        id: blitz_dom::NodeId,
+        id: crate::backend::NodeHandle,
         action_coords: Option<Point2D<f32, ElementFraction>>,
         trigger_button: Option<MouseButton>,
         modifiers: Modifiers,
@@ -372,7 +372,7 @@ impl DocumentTester {
         ResolvedElement::new(
             self.document.clone(),
             self.button_state.clone(),
-            NodeId::Node(id),
+            NodeId::Node(id.into_native()),
             self.now,
             action_coords,
             trigger_button,

@@ -1612,7 +1612,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
 
     fn describe_unexpected_element(&self) -> TesterError {
         self.query
-            .describe_unexpected_element(&self.data.document())
+            .describe_unexpected_element(&*self.data.document())
     }
 
     /// Returns a new [ElementCondition] on which any pointer action (tap, click, pointer down
@@ -1758,10 +1758,10 @@ impl<'vdom, Q: Query> EventLoopDriver for ElementCondition<'vdom, Q> {
 }
 
 impl<'vdom, Q: Query> Waitable for ElementCondition<'vdom, Q> {
-    type Output = blitz_dom::NodeId;
+    type Output = crate::backend::NodeHandle;
 
     fn check(&self) -> ControlFlow<Self::Output> {
-        if let Some(element) = self.query.get_first_element(&self.data.document()) {
+        if let Some(element) = self.query.get_first_element(&*self.data.document()) {
             ControlFlow::Break(element)
         } else {
             ControlFlow::Continue(())
@@ -1769,7 +1769,7 @@ impl<'vdom, Q: Query> Waitable for ElementCondition<'vdom, Q> {
     }
 
     fn describe_failure(&self) -> TesterError {
-        self.query.describe_failure(&self.data.document())
+        self.query.describe_failure(&*self.data.document())
     }
 }
 
@@ -1796,7 +1796,7 @@ where
 
     fn explain_match_failure(&self, matcher: &M) -> TesterError {
         match Waitable::check(self) {
-            ControlFlow::Continue(_) => self.query.describe_failure(&self.data.document()),
+            ControlFlow::Continue(_) => self.query.describe_failure(&*self.data.document()),
             ControlFlow::Break(n) => {
                 let resolved = self.data.build_resolved_element(
                     n,
@@ -2009,7 +2009,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(run_test()).unwrap();
     /// ```
     pub fn immediately(&self) -> Vec<ResolvedElement> {
-        let node_ids = self.query.get_all_elements(&self.data.document());
+        let node_ids = self.query.get_all_elements(&*self.data.document());
         node_ids
             .into_iter()
             .map(|node_id| {

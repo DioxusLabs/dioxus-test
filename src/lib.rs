@@ -133,6 +133,7 @@
 //! The layout system is limited by what the Blitz layout system can support. Since Blitz is not
 //! complete as of the time of writing, computed layouts may not match the web or desktop renderers.
 
+mod backend;
 mod condition;
 mod document;
 mod element;

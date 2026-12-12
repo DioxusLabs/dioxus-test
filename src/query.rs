@@ -1,8 +1,7 @@
 use crate::TesterError;
+use crate::backend::{AriaTree, Backend, NodeHandle};
 use accesskit::Role;
-use blitz_dom::{Document as _, SelectorList};
-use dioxus_native_dom::DioxusDocument;
-use std::{collections::HashMap, rc::Rc};
+use std::rc::Rc;
 use test_that::{
     matcher::{Matcher, MatcherResult},
     matchers::{none, some},
@@ -16,17 +15,17 @@ use test_that::{
 /// function [by_testid].
 pub trait Query: ToString {
     /// Returns the node ID of the first element in DOM order matching this query.
-    fn get_first_element(&self, document: &DioxusDocument) -> Option<blitz_dom::NodeId>;
+    fn get_first_element(&self, document: &dyn Backend) -> Option<NodeHandle>;
 
     /// Returns the node IDs of all elements matching this query.
-    fn get_all_elements(&self, document: &DioxusDocument) -> Vec<blitz_dom::NodeId>;
+    fn get_all_elements(&self, document: &dyn Backend) -> Vec<NodeHandle>;
 
     /// Constructs a [TesterError] representing this query failing to match an element.
-    fn describe_failure(&self, document: &DioxusDocument) -> TesterError;
+    fn describe_failure(&self, document: &dyn Backend) -> TesterError;
 
     /// Constructs a [TesterError] representing this query unexpectedly matching an element which
     /// is not supposed to exist.
-    fn describe_unexpected_element(&self, document: &DioxusDocument) -> TesterError;
+    fn describe_unexpected_element(&self, document: &dyn Backend) -> TesterError;
 
     /// Renders the DOM surrounding this query as a pretty-printed string.
     ///
@@ -34,7 +33,7 @@ pub trait Query: ToString {
     /// and that parent matches an element, then it renders the DOM of that element. If it has a
     /// parent which is not matched, then it returns the output of `render_parent_dom` on the
     /// parent.
-    fn render_parent_dom(&self, document: &DioxusDocument) -> String;
+    fn render_parent_dom(&self, document: &dyn Backend) -> String;
 }
 
 /// A data type which can be converted into the associated [Query].
@@ -76,25 +75,25 @@ impl<'parent, T: std::fmt::Display> std::fmt::Display for CssSelectorQuery<'pare
 }
 
 impl<'parent, T: AsRef<str> + std::fmt::Display + Clone> Query for CssSelectorQuery<'parent, T> {
-    fn get_first_element(&self, document: &DioxusDocument) -> Option<blitz_dom::NodeId> {
+    fn get_first_element(&self, document: &dyn Backend) -> Option<NodeHandle> {
         let selector_list = self
             .parse_css_selector_to_query(document)
             .expect("Error parsing CSS selector");
         get_first_element_with_selector(document, selector_list, self.1)
     }
 
-    fn get_all_elements(&self, document: &DioxusDocument) -> Vec<blitz_dom::NodeId> {
+    fn get_all_elements(&self, document: &dyn Backend) -> Vec<NodeHandle> {
         let selector_list = self
             .parse_css_selector_to_query(document)
             .expect("Error parsing CSS selector");
         get_all_elements_with_selector(document, selector_list, self.1)
     }
 
-    fn render_parent_dom(&self, document: &DioxusDocument) -> String {
+    fn render_parent_dom(&self, document: &dyn Backend) -> String {
         render_parent_dom(self.1, document)
     }
 
-    fn describe_failure(&self, document: &DioxusDocument) -> TesterError {
+    fn describe_failure(&self, document: &dyn Backend) -> TesterError {
         if let Some(parent) = self.1
             && parent.get_first_element(document).is_none()
         {
@@ -107,7 +106,7 @@ impl<'parent, T: AsRef<str> + std::fmt::Display + Clone> Query for CssSelectorQu
         }
     }
 
-    fn describe_unexpected_element(&self, document: &DioxusDocument) -> TesterError {
+    fn describe_unexpected_element(&self, document: &dyn Backend) -> TesterError {
         if let Some(parent) = self.1
             && parent.get_first_element(document).is_none()
         {
@@ -122,19 +121,9 @@ impl<'parent, T: AsRef<str> + std::fmt::Display + Clone> Query for CssSelectorQu
 }
 
 impl<'parent, T: AsRef<str> + std::fmt::Display + Clone> CssSelectorQuery<'parent, T> {
-    fn parse_css_selector_to_query(
-        &self,
-        document: &DioxusDocument,
-    ) -> Result<SelectorList, TesterError> {
-        document
-            .inner()
-            .try_parse_selector_list(self.0.as_ref())
-            .map_err(|_| {
-                TesterError::InvalidCssSelector(format!(
-                    "Invalid CSS selector `{}`",
-                    self.0.as_ref()
-                ))
-            })
+    fn parse_css_selector_to_query(&self, document: &dyn Backend) -> Result<String, TesterError> {
+        document.validate_selector(self.0.as_ref())?;
+        Ok(self.0.as_ref().to_string())
     }
 }
 
@@ -180,21 +169,21 @@ pub fn by_testid(testid: impl AsRef<str>) -> impl IntoQuery {
 struct QueryByTestId<'parent>(String, Option<&'parent dyn Query>);
 
 impl<'parent> Query for QueryByTestId<'parent> {
-    fn get_first_element(&self, document: &DioxusDocument) -> Option<blitz_dom::NodeId> {
+    fn get_first_element(&self, document: &dyn Backend) -> Option<NodeHandle> {
         let selector_list = self.create_selector(document);
         get_first_element_with_selector(document, selector_list, self.1)
     }
 
-    fn get_all_elements(&self, document: &DioxusDocument) -> Vec<blitz_dom::NodeId> {
+    fn get_all_elements(&self, document: &dyn Backend) -> Vec<NodeHandle> {
         let selector_list = self.create_selector(document);
         get_all_elements_with_selector(document, selector_list, self.1)
     }
 
-    fn render_parent_dom(&self, document: &DioxusDocument) -> String {
+    fn render_parent_dom(&self, document: &dyn Backend) -> String {
         render_parent_dom(self.1, document)
     }
 
-    fn describe_failure(&self, document: &DioxusDocument) -> TesterError {
+    fn describe_failure(&self, document: &dyn Backend) -> TesterError {
         if let Some(parent) = self.1
             && parent.get_first_element(document).is_none()
         {
@@ -204,7 +193,7 @@ impl<'parent> Query for QueryByTestId<'parent> {
         }
     }
 
-    fn describe_unexpected_element(&self, document: &DioxusDocument) -> TesterError {
+    fn describe_unexpected_element(&self, document: &dyn Backend) -> TesterError {
         if let Some(parent) = self.1
             && parent.get_first_element(document).is_none()
         {
@@ -219,11 +208,12 @@ impl<'parent> Query for QueryByTestId<'parent> {
 }
 
 impl<'parent> QueryByTestId<'parent> {
-    fn create_selector(&self, document: &DioxusDocument) -> SelectorList {
+    fn create_selector(&self, document: &dyn Backend) -> String {
+        let selector = format!(r#"[data-testid="{}"]"#, self.0);
         document
-            .inner()
-            .try_parse_selector_list(&format!(r#"[data-testid="{}"]"#, self.0))
-            .expect("Selector with testid should always parse")
+            .validate_selector(&selector)
+            .expect("Selector with testid should always parse");
+        selector
     }
 }
 
@@ -248,50 +238,41 @@ impl<'parent> IntoQuery for QueryByTestId<'parent> {
 }
 
 fn get_first_element_with_selector(
-    document: &DioxusDocument,
-    selector_list: SelectorList,
+    document: &dyn Backend,
+    selector: String,
     parent: Option<&dyn Query>,
-) -> Option<blitz_dom::NodeId> {
-    let doc_guard = document.inner();
+) -> Option<NodeHandle> {
     let scope = if let Some(parent) = parent {
         parent.get_first_element(document)?
     } else {
-        doc_guard.root_node().id
+        document.root()
     };
-    doc_guard.query_selector_in_raw(scope, &selector_list)
+    document.select_first(&scope, &selector)
 }
 
 fn get_all_elements_with_selector(
-    document: &DioxusDocument,
-    selector_list: SelectorList,
+    document: &dyn Backend,
+    selector: String,
     parent: Option<&dyn Query>,
-) -> Vec<blitz_dom::NodeId> {
-    let doc_guard = document.inner();
+) -> Vec<NodeHandle> {
     let scope = if let Some(parent) = parent {
         let Some(parent_node_id) = parent.get_first_element(document) else {
             return Default::default();
         };
         parent_node_id
     } else {
-        doc_guard.root_node().id
+        document.root()
     };
-    doc_guard
-        .query_selector_all_in_raw(scope, &selector_list)
-        .into_iter()
-        .collect()
+    document.select_all(&scope, &selector)
 }
 
-fn render_parent_dom(parent: Option<&dyn Query>, document: &DioxusDocument) -> String {
+fn render_parent_dom(parent: Option<&dyn Query>, document: &dyn Backend) -> String {
     match parent {
         Some(parent) => match parent.get_first_element(document) {
-            Some(element) => document
-                .inner()
-                .get_node(element)
-                .expect("Expected to find node")
-                .outer_html_pretty(),
+            Some(element) => document.outer_html(&element),
             None => parent.render_parent_dom(document),
         },
-        None => document.inner().root_element().outer_html_pretty(),
+        None => document.root_element_html(),
     }
 }
 
@@ -1251,33 +1232,28 @@ impl<'parent> QueryByAriaProperties<'parent> {
 }
 
 impl<'parent> Query for QueryByAriaProperties<'parent> {
-    fn get_first_element(&self, document: &DioxusDocument) -> Option<blitz_dom::NodeId> {
-        let aria_tree = AriaTree::for_document(document);
-        let starting_node_id = self.get_starting_node_id(document)?;
-        self.find_first_element_starting_at(
-            accesskit::NodeId(starting_node_id.as_u64()),
-            &aria_tree,
-            false,
-        )
+    fn get_first_element(&self, document: &dyn Backend) -> Option<NodeHandle> {
+        let aria_tree = document.aria_tree();
+        let starting_node_id = aria_tree.id_of(&self.get_starting_node_id(document)?)?;
+        self.find_first_element_starting_at(starting_node_id, &aria_tree, false)
     }
 
-    fn get_all_elements(&self, document: &DioxusDocument) -> Vec<blitz_dom::NodeId> {
-        let aria_tree = AriaTree::for_document(document);
-        let Some(starting_node_id) = self.get_starting_node_id(document) else {
+    fn get_all_elements(&self, document: &dyn Backend) -> Vec<NodeHandle> {
+        let aria_tree = document.aria_tree();
+        let Some(starting_node_id) = self
+            .get_starting_node_id(document)
+            .and_then(|handle| aria_tree.id_of(&handle))
+        else {
             return vec![];
         };
-        self.find_all_elements_starting_at(
-            accesskit::NodeId(starting_node_id.as_u64()),
-            &aria_tree,
-            false,
-        )
+        self.find_all_elements_starting_at(starting_node_id, &aria_tree, false)
     }
 
-    fn render_parent_dom(&self, document: &DioxusDocument) -> String {
+    fn render_parent_dom(&self, document: &dyn Backend) -> String {
         render_parent_dom(self.parent, document)
     }
 
-    fn describe_failure(&self, document: &DioxusDocument) -> TesterError {
+    fn describe_failure(&self, document: &dyn Backend) -> TesterError {
         if let Some(parent) = self.parent
             && parent.get_first_element(document).is_none()
         {
@@ -1290,7 +1266,7 @@ impl<'parent> Query for QueryByAriaProperties<'parent> {
         }
     }
 
-    fn describe_unexpected_element(&self, document: &DioxusDocument) -> TesterError {
+    fn describe_unexpected_element(&self, document: &dyn Backend) -> TesterError {
         if let Some(parent) = self.parent
             && parent.get_first_element(document).is_none()
         {
@@ -1305,11 +1281,11 @@ impl<'parent> Query for QueryByAriaProperties<'parent> {
 }
 
 impl<'parent> QueryByAriaProperties<'parent> {
-    fn get_starting_node_id(&self, document: &DioxusDocument) -> Option<blitz_dom::NodeId> {
+    fn get_starting_node_id(&self, document: &dyn Backend) -> Option<NodeHandle> {
         if let Some(parent) = &self.parent {
             parent.get_first_element(document)
         } else {
-            Some(document.inner.borrow().root_node().id)
+            Some(document.root())
         }
     }
 
@@ -1318,10 +1294,10 @@ impl<'parent> QueryByAriaProperties<'parent> {
         node_id: accesskit::NodeId,
         aria_tree: &AriaTree,
         ancestor_hidden: bool,
-    ) -> Option<blitz_dom::NodeId> {
+    ) -> Option<NodeHandle> {
         let node = aria_tree.get_node(node_id)?;
         if self.element_matches(node, node.is_hidden() || ancestor_hidden) {
-            Some(blitz_dom::NodeId::from_u64(node_id.0))
+            Some(aria_tree.handle_of(node_id))
         } else {
             node.children().iter().find_map(|child_id| {
                 self.find_first_element_starting_at(
@@ -1338,7 +1314,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
         node_id: accesskit::NodeId,
         aria_tree: &AriaTree,
         ancestor_hidden: bool,
-    ) -> Vec<blitz_dom::NodeId> {
+    ) -> Vec<NodeHandle> {
         let Some(node) = aria_tree.get_node(node_id) else {
             return vec![];
         };
@@ -1354,7 +1330,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
             })
             .collect();
         if self.element_matches(node, node.is_hidden() || ancestor_hidden) {
-            result.push(blitz_dom::NodeId::from_u64(node_id.0))
+            result.push(aria_tree.handle_of(node_id))
         }
         result
     }
@@ -1485,18 +1461,18 @@ impl<Q: Clone> NthElementQuery<Q> {
 }
 
 impl<Q: Query + Clone + std::fmt::Display> Query for NthElementQuery<Q> {
-    fn get_first_element(&self, document: &DioxusDocument) -> Option<blitz_dom::NodeId> {
+    fn get_first_element(&self, document: &dyn Backend) -> Option<NodeHandle> {
         self.full_query
             .get_all_elements(document)
             .get(self.n)
             .cloned()
     }
 
-    fn get_all_elements(&self, _: &DioxusDocument) -> Vec<blitz_dom::NodeId> {
+    fn get_all_elements(&self, _: &dyn Backend) -> Vec<NodeHandle> {
         unimplemented!("This query type is only for single-element queries")
     }
 
-    fn describe_failure(&self, document: &DioxusDocument) -> TesterError {
+    fn describe_failure(&self, document: &dyn Backend) -> TesterError {
         let found = self.full_query.get_all_elements(document).len();
         if found <= self.n {
             TesterError::NotEnoughMatchingElements(
@@ -1509,7 +1485,7 @@ impl<Q: Query + Clone + std::fmt::Display> Query for NthElementQuery<Q> {
         }
     }
 
-    fn describe_unexpected_element(&self, document: &DioxusDocument) -> TesterError {
+    fn describe_unexpected_element(&self, document: &dyn Backend) -> TesterError {
         let found = self.full_query.get_all_elements(document).len();
         if found > self.n {
             TesterError::TooManyMatchingElements(
@@ -1525,7 +1501,7 @@ impl<Q: Query + Clone + std::fmt::Display> Query for NthElementQuery<Q> {
         }
     }
 
-    fn render_parent_dom(&self, document: &DioxusDocument) -> String {
+    fn render_parent_dom(&self, document: &dyn Backend) -> String {
         self.full_query.render_parent_dom(document)
     }
 }
@@ -1549,23 +1525,23 @@ impl<Q: Clone> LastElementQuery<Q> {
 }
 
 impl<Q: Query + Clone + std::fmt::Display> Query for LastElementQuery<Q> {
-    fn get_first_element(&self, document: &DioxusDocument) -> Option<blitz_dom::NodeId> {
+    fn get_first_element(&self, document: &dyn Backend) -> Option<NodeHandle> {
         self.full_query.get_all_elements(document).last().cloned()
     }
 
-    fn get_all_elements(&self, _: &DioxusDocument) -> Vec<blitz_dom::NodeId> {
+    fn get_all_elements(&self, _: &dyn Backend) -> Vec<NodeHandle> {
         unimplemented!("This query type is only for single-element queries")
     }
 
-    fn describe_failure(&self, document: &DioxusDocument) -> TesterError {
+    fn describe_failure(&self, document: &dyn Backend) -> TesterError {
         self.full_query.describe_failure(document)
     }
 
-    fn describe_unexpected_element(&self, document: &DioxusDocument) -> TesterError {
+    fn describe_unexpected_element(&self, document: &dyn Backend) -> TesterError {
         self.full_query.describe_unexpected_element(document)
     }
 
-    fn render_parent_dom(&self, document: &DioxusDocument) -> String {
+    fn render_parent_dom(&self, document: &dyn Backend) -> String {
         self.full_query.render_parent_dom(document)
     }
 }
@@ -1573,25 +1549,6 @@ impl<Q: Query + Clone + std::fmt::Display> Query for LastElementQuery<Q> {
 impl<Q: std::fmt::Display + Clone> std::fmt::Display for LastElementQuery<Q> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{} (last element)", self.full_query)
-    }
-}
-
-/// A representation of the ARIA tree constructed from a document.
-struct AriaTree {
-    nodes_by_node_id: HashMap<accesskit::NodeId, accesskit::Node>,
-}
-
-impl AriaTree {
-    /// Constructs a new [`AriaTree`] from the data in the DOM of the given [`DioxusDocument`].
-    pub(super) fn for_document(document: &DioxusDocument) -> Self {
-        let tree = document.inner.borrow().build_accessibility_tree();
-        let nodes_by_node_id = tree.nodes.into_iter().collect();
-        Self { nodes_by_node_id }
-    }
-
-    /// Returns the accesskit [Node] with the given [NodeId], if it exists.
-    pub(super) fn get_node(&self, node_id: accesskit::NodeId) -> Option<&accesskit::Node> {
-        self.nodes_by_node_id.get(&node_id)
     }
 }
 
