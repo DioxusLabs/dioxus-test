@@ -1,6 +1,6 @@
 use crate::TesterError;
-use blitz_dom::Document as _;
-use dioxus_native_dom::DioxusDocument;
+use dioxus::core::Event;
+use dioxus_html::{Modifiers, PlatformEventData, geometry::Coordinates, input_data::MouseButton};
 use std::collections::HashMap;
 
 /// An opaque reference to an element of a [Backend]'s document.
@@ -8,15 +8,10 @@ use std::collections::HashMap;
 /// This is an enum with one variant per backend, so that [Backend] stays dyn-compatible.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum NodeHandle {
+    /// A node of the native Blitz document, by its identifier.
     Native(blitz_dom::NodeId),
-}
-
-impl NodeHandle {
-    pub(crate) fn into_native(self) -> blitz_dom::NodeId {
-        match self {
-            NodeHandle::Native(id) => id,
-        }
-    }
+    /// The root element of the native document, as returned by [crate::DocumentTester::root].
+    NativeRoot,
 }
 
 /// The accessibility tree of a document, with the element behind each entry.
@@ -41,68 +36,76 @@ impl AriaTree {
     }
 }
 
-/// The document operations which [Query](crate::query::Query) implementations need.
+/// What a pointer interaction does. Each kind is dispatched as one unit by the backend.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PointerKind {
+    /// A finger going down and coming back up.
+    Tap,
+    FingerDown,
+    FingerUp,
+    FingerMove,
+    FingerCancel,
+    MouseDown,
+    MouseUp,
+    MouseMove,
+    MouseLeave,
+}
+
+/// A pointer interaction at a position. There is no node: the position is hit tested.
+pub struct PointerAction {
+    pub kind: PointerKind,
+    pub coords: Coordinates,
+    /// The button which is pressed or released. Not used by moves and leaves.
+    pub button: MouseButton,
+    pub modifiers: Modifiers,
+}
+
+/// A wheel delta in the DOM's convention: positive is right, respectively down.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum WheelDelta {
+    Lines(f64, f64),
+    Pixels(f64, f64),
+}
+
+pub struct WheelAction {
+    pub delta: WheelDelta,
+    pub coords: Coordinates,
+    pub modifiers: Modifiers,
+}
+
+/// The operations of a document which a [Query](crate::query::Query) or a
+/// [ResolvedElement](crate::ResolvedElement) needs.
 pub trait Backend {
+    // Structure, for queries.
     fn root(&self) -> NodeHandle;
     fn root_element_html(&self) -> String;
-    fn outer_html(&self, node: &NodeHandle) -> String;
     fn validate_selector(&self, css: &str) -> Result<(), TesterError>;
     fn select_first(&self, scope: &NodeHandle, css: &str) -> Option<NodeHandle>;
     fn select_all(&self, scope: &NodeHandle, css: &str) -> Vec<NodeHandle>;
     fn aria_tree(&self) -> AriaTree;
-}
 
-impl Backend for DioxusDocument {
-    fn root(&self) -> NodeHandle {
-        NodeHandle::Native(self.inner().root_node().id)
-    }
+    // Reads.
+    fn root_element(&self) -> NodeHandle;
+    fn outer_html(&self, node: &NodeHandle) -> String;
+    fn inner_html(&self, node: &NodeHandle) -> String;
+    fn attribute(&self, node: &NodeHandle, name: &str) -> Option<String>;
+    fn has_focus(&self, node: &NodeHandle) -> bool;
+    fn focus_node_html(&self) -> Option<String>;
+    fn is_hovered(&self, node: &NodeHandle) -> bool;
+    fn size(&self, node: &NodeHandle) -> (f32, f32);
+    fn coordinates_of(&self, node: &NodeHandle, x_relative: f32, y_relative: f32) -> Coordinates;
 
-    fn root_element_html(&self) -> String {
-        self.inner().root_element().outer_html_pretty()
-    }
-
-    fn outer_html(&self, node: &NodeHandle) -> String {
-        self.inner()
-            .get_node(node.clone().into_native())
-            .expect("Expected to find node")
-            .outer_html_pretty()
-    }
-
-    fn validate_selector(&self, css: &str) -> Result<(), TesterError> {
-        self.inner()
-            .try_parse_selector_list(css)
-            .map(|_| ())
-            .map_err(|_| TesterError::InvalidCssSelector(format!("Invalid CSS selector `{css}`")))
-    }
-
-    fn select_first(&self, scope: &NodeHandle, css: &str) -> Option<NodeHandle> {
-        let selector_list = self.inner().try_parse_selector_list(css).ok()?;
-        self.inner()
-            .query_selector_in_raw(scope.clone().into_native(), &selector_list)
-            .map(NodeHandle::Native)
-    }
-
-    fn select_all(&self, scope: &NodeHandle, css: &str) -> Vec<NodeHandle> {
-        let Ok(selector_list) = self.inner().try_parse_selector_list(css) else {
-            return Vec::new();
-        };
-        self.inner()
-            .query_selector_all_in_raw(scope.clone().into_native(), &selector_list)
-            .into_iter()
-            .map(NodeHandle::Native)
-            .collect()
-    }
-
-    fn aria_tree(&self) -> AriaTree {
-        let tree = self.inner.borrow().build_accessibility_tree();
-        let nodes_by_node_id: HashMap<_, _> = tree.nodes.into_iter().collect();
-        let handles = nodes_by_node_id
-            .keys()
-            .map(|id| (*id, NodeHandle::Native(blitz_dom::NodeId::from_u64(id.0))))
-            .collect();
-        AriaTree {
-            nodes_by_node_id,
-            handles,
-        }
-    }
+    // Interaction.
+    fn click(&self, node: &NodeHandle, modifiers: Modifiers) -> crate::Result<()>;
+    fn double_click(&self, node: &NodeHandle, modifiers: Modifiers) -> crate::Result<()>;
+    fn pointer(&self, action: PointerAction) -> crate::Result<()>;
+    fn wheel(&self, action: WheelAction) -> crate::Result<()>;
+    fn focus(&self, node: &NodeHandle) -> crate::Result<()>;
+    fn input(&self, node: &NodeHandle, text: String) -> crate::Result<()>;
+    fn send_event(
+        &self,
+        node: &NodeHandle,
+        name: &str,
+        event: Event<PlatformEventData>,
+    ) -> crate::Result<()>;
 }

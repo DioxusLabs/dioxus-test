@@ -138,6 +138,7 @@ mod condition;
 mod document;
 mod element;
 pub mod matchers;
+mod native;
 mod query;
 mod result;
 mod timer;
