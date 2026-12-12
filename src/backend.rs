@@ -12,6 +12,9 @@ pub enum NodeHandle {
     Native(blitz_dom::NodeId),
     /// The root element of the native document, as returned by [crate::DocumentTester::root].
     NativeRoot,
+    /// An element of the browser's DOM.
+    #[cfg(target_arch = "wasm32")]
+    Web(web_sys::Element),
 }
 
 /// The accessibility tree of a document, with the element behind each entry.
@@ -73,7 +76,7 @@ pub struct WheelAction {
     pub modifiers: Modifiers,
 }
 
-/// The operations of a document which a [Query](crate::query::Query) or a
+/// The operations of a document which a `Query` or a
 /// [ResolvedElement](crate::ResolvedElement) needs.
 pub trait Backend {
     // Structure, for queries.

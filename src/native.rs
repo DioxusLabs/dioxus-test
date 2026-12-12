@@ -398,6 +398,8 @@ fn raw_id<T: Deref<Target = BaseDocument>>(document: &T, handle: &NodeHandle) ->
     match handle {
         NodeHandle::NativeRoot => document.root_node().id,
         NodeHandle::Native(node_id) => *node_id,
+        #[cfg(target_arch = "wasm32")]
+        NodeHandle::Web(_) => unreachable!("the native backend was given a web node"),
     }
 }
 
@@ -410,6 +412,8 @@ fn resolve<'doc, T: Deref<Target = BaseDocument> + 'doc>(
         NodeHandle::Native(node_id) => document
             .get_node(*node_id)
             .expect("Element must be attached"),
+        #[cfg(target_arch = "wasm32")]
+        NodeHandle::Web(_) => unreachable!("the native backend was given a web node"),
     }
 }
 
