@@ -11,7 +11,12 @@ jobs:
   clippy: { uses: dioxuslabs/dioxus-ci/.github/workflows/clippy.yml@main }
   fmt:    { uses: dioxuslabs/dioxus-ci/.github/workflows/fmt.yml@main }
   test-wasm:
+    name: test-wasm (${{ matrix.browser }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, chromium]
     if: github.event.pull_request.draft == false || github.event_name != 'pull_request'
     steps:
       - uses: actions/checkout@v4
@@ -31,11 +36,17 @@ jobs:
       - name: Install wasm-bindgen-cli
         if: steps.cache-cli.outputs.cache-hit != 'true'
         run: cargo install wasm-bindgen-cli --version ${{ steps.wasm-bindgen.outputs.version }} --locked
-      # geckodriver and Firefox are preinstalled on GitHub's Ubuntu runners.
-      - name: Test in headless Firefox
-        # GECKOWEBDRIVER is set by the runner image, so it is read by the shell, not the `env` context.
+      # Firefox, Chrome and their drivers are preinstalled on GitHub's Ubuntu runners. Set only one
+      # driver variable per run: wasm-bindgen-test-runner picks the browser from whichever is set.
+      # The *WEBDRIVER variables come from the runner image, so the shell reads them, not the
+      # `env` context.
+      - name: Test in headless ${{ matrix.browser }}
         run: |
-          export GECKODRIVER="$GECKOWEBDRIVER/geckodriver"
+          if [ "${{ matrix.browser }}" = firefox ]; then
+            export GECKODRIVER="$GECKOWEBDRIVER/geckodriver"
+          else
+            export CHROMEDRIVER="$CHROMEWEBDRIVER/chromedriver"
+          fi
           cargo test --locked --target wasm32-unknown-unknown --test wasm_pump
         env:
           WASM_BINDGEN_TEST_TIMEOUT: 120
