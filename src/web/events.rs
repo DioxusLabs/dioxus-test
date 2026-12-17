@@ -3,8 +3,8 @@
 //! Handlers downcast the payload of an event to the type for that event, so the payload has to
 //! match the event name. `dioxus-web` converts events with an `EventConverter` which is private to
 //! that crate, so this builds the serialized form which `SerializedHtmlEventConverter` reads
-//! instead, filled with the fields which are cheap to read from the browser's event. Keyboard and
-//! the other event types are not converted yet.
+//! instead, filled with the fields which are cheap to read from the browser's event. Touch,
+//! clipboard and the other event types are not converted yet.
 
 use dioxus_html::{PlatformEventData, SerializedMouseData};
 use wasm_bindgen::JsCast;
@@ -66,6 +66,32 @@ pub(super) fn platform_data(name: &str, event: &web_sys::Event) -> PlatformEvent
             json!({"delta_mode": mode, "delta_x": dx, "delta_y": dy, "delta_z": dz}),
         );
         let data: SerializedWheelData = serde_json::from_value(data).unwrap();
+        return PlatformEventData::new(Box::new(data));
+    }
+    if matches!(name, "keydown" | "keyup" | "keypress")
+        && let Some(keyboard) = event.dyn_ref::<web_sys::KeyboardEvent>()
+    {
+        use dioxus_html::{Code, Key, Location, Modifiers, NamedKey, SerializedKeyboardData};
+        use std::str::FromStr;
+        let mut modifiers = Modifiers::empty();
+        modifiers.set(Modifiers::CONTROL, keyboard.ctrl_key());
+        modifiers.set(Modifiers::SHIFT, keyboard.shift_key());
+        modifiers.set(Modifiers::ALT, keyboard.alt_key());
+        modifiers.set(Modifiers::META, keyboard.meta_key());
+        let location = match keyboard.location() {
+            1 => Location::Left,
+            2 => Location::Right,
+            3 => Location::Numpad,
+            _ => Location::Standard,
+        };
+        let data = SerializedKeyboardData::new(
+            Key::from_str(&keyboard.key()).unwrap_or(Key::Named(NamedKey::Unidentified)),
+            Code::from_str(&keyboard.code()).unwrap_or(Code::Unidentified),
+            location,
+            keyboard.repeat(),
+            modifiers,
+            keyboard.is_composing(),
+        );
         return PlatformEventData::new(Box::new(data));
     }
     if matches!(name, "focus" | "blur" | "focusin" | "focusout") {

@@ -5,7 +5,7 @@ use crate::{
 };
 use dioxus::core::{Event, VirtualDom};
 use dioxus_html::{
-    Modifiers, PlatformEventData,
+    Key, Modifiers, NamedKey, PlatformEventData,
     geometry::{Coordinates, euclid::Point2D},
     input_data::MouseButton,
 };
@@ -163,6 +163,107 @@ impl WebBackend {
         Self::mods(modifiers, &init);
         web_sys::MouseEvent::new_with_mouse_event_init_dict("click", &init).unwrap()
     }
+
+    /// Dispatches a keyboard event at the focused element, or at <body> with nothing focused.
+    /// Returns false if a handler prevented the default action.
+    fn key_event(&self, name: &str, key: &Key, modifiers: Modifiers) -> bool {
+        let document = self.document();
+        let target: Element = match document.active_element() {
+            Some(active) => active,
+            None => document.body().unwrap().into(),
+        };
+        let init = web_sys::KeyboardEventInit::new();
+        init.set_key(&key.to_string());
+        init.set_bubbles(true);
+        init.set_cancelable(true);
+        init.set_ctrl_key(modifiers.contains(Modifiers::CONTROL));
+        init.set_shift_key(modifiers.contains(Modifiers::SHIFT));
+        init.set_alt_key(modifiers.contains(Modifiers::ALT));
+        init.set_meta_key(modifiers.contains(Modifiers::META));
+        let event = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict(name, &init).unwrap();
+        target.dispatch_event(&event).unwrap()
+    }
+
+    /// What Tab does in a browser, which synthetic events don't trigger: moves focus to the next
+    /// (or, with Shift, previous) element in the sequential focus order within the app. Elements
+    /// with a positive `tabindex` come first, in ascending order, then the rest in document order.
+    /// Elements which refuse focus (disabled, hidden) are skipped, and the order wraps around.
+    fn move_focus(&self, backwards: bool) {
+        let document = self.document();
+        let all = self.driver.mount().query_selector_all("*").unwrap();
+        let mut items: Vec<(i32, u32, web_sys::HtmlElement)> = Vec::new();
+        for index in 0..all.length() {
+            let Some(element) = all
+                .item(index)
+                .and_then(|node| node.dyn_into::<web_sys::HtmlElement>().ok())
+            else {
+                continue;
+            };
+            let tab_index = element.tab_index();
+            if tab_index >= 0 {
+                let rank = if tab_index == 0 { i32::MAX } else { tab_index };
+                items.push((rank, index, element));
+            }
+        }
+        items.sort_by_key(|(rank, index, _)| (*rank, *index));
+        let count = items.len();
+        if count == 0 {
+            return;
+        }
+        let position = document.active_element().and_then(|active| {
+            items
+                .iter()
+                .position(|(_, _, element)| element.is_same_node(Some(&active)))
+        });
+        let order: Vec<usize> = match (position, backwards) {
+            (Some(at), false) => (1..=count).map(|step| (at + step) % count).collect(),
+            (Some(at), true) => (1..=count)
+                .map(|step| (at + count - step) % count)
+                .collect(),
+            (None, false) => (0..count).collect(),
+            (None, true) => (0..count).rev().collect(),
+        };
+        for candidate in order {
+            let element = &items[candidate].2;
+            let _ = element.focus();
+            if document
+                .active_element()
+                .is_some_and(|active| element.is_same_node(Some(&active)))
+            {
+                return;
+            }
+        }
+    }
+
+    /// What Enter (on key down) or Space (on key up) does to the focused element in a browser:
+    /// activates buttons, links, summaries and, for Space, checkboxes and radio buttons.
+    fn activate_focused(&self, enter: bool) {
+        let Some(active) = self.document().active_element() else {
+            return;
+        };
+        if active.matches(":disabled").unwrap_or(false) {
+            return;
+        }
+        let input_type = active
+            .get_attribute("type")
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        let is_input = active.tag_name().eq_ignore_ascii_case("input");
+        let button_like =
+            is_input && matches!(input_type.as_str(), "button" | "submit" | "reset" | "image");
+        let toggle_like = is_input && matches!(input_type.as_str(), "checkbox" | "radio");
+        let tag = active.tag_name().to_ascii_lowercase();
+        let activates = tag == "button"
+            || tag == "summary"
+            || button_like
+            || (enter && active.matches("a[href]").unwrap_or(false))
+            || (!enter && toggle_like);
+        if activates {
+            active
+                .dispatch_event(&self.click_event(Modifiers::empty()))
+                .unwrap();
+        }
+    }
 }
 
 impl Backend for WebBackend {
@@ -184,16 +285,31 @@ impl Backend for WebBackend {
         ))
     }
 
-    fn key_down(&self, _key: dioxus_html::Key, _modifiers: Modifiers) -> crate::Result<()> {
-        Err(TesterError::Unsupported(
-            "key events: the web backend does not send keyboard events yet",
-        ))
+    fn key_down(&self, key: Key, modifiers: Modifiers) -> crate::Result<()> {
+        let not_prevented = self.key_event("keydown", &key, modifiers);
+        if not_prevented
+            && !modifiers.intersects(Modifiers::CONTROL | Modifiers::ALT | Modifiers::META)
+        {
+            match key {
+                Key::Named(NamedKey::Tab) => self.move_focus(modifiers.contains(Modifiers::SHIFT)),
+                Key::Named(NamedKey::Enter) => self.activate_focused(true),
+                _ => {}
+            }
+        }
+        self.driver.drain();
+        Ok(())
     }
 
-    fn key_up(&self, _key: dioxus_html::Key, _modifiers: Modifiers) -> crate::Result<()> {
-        Err(TesterError::Unsupported(
-            "key events: the web backend does not send keyboard events yet",
-        ))
+    fn key_up(&self, key: Key, modifiers: Modifiers) -> crate::Result<()> {
+        let not_prevented = self.key_event("keyup", &key, modifiers);
+        if not_prevented
+            && matches!(&key, Key::Character(c) if c == " ")
+            && !modifiers.intersects(Modifiers::CONTROL | Modifiers::ALT | Modifiers::META)
+        {
+            self.activate_focused(false);
+        }
+        self.driver.drain();
+        Ok(())
     }
 
     fn root(&self) -> NodeHandle {

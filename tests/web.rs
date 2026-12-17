@@ -10,7 +10,7 @@
 #![cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 
 use dioxus::prelude::*;
-use dioxus_html::{Key, Modifiers};
+use dioxus_html::{Key, Modifiers, NamedKey};
 use dioxus_html::{PlatformEventData, SerializedMouseData};
 use dioxus_test::{
     DocumentTester, TesterError,
@@ -18,6 +18,7 @@ use dioxus_test::{
     render,
 };
 use std::{rc::Rc, time::Duration};
+use wasm_bindgen::JsCast;
 
 wasm_bindgen_test::wasm_bindgen_test_configure!(run_in_browser);
 
@@ -307,13 +308,141 @@ fn mounts_are_removed_when_the_tester_is_dropped() {
 async fn unsupported_operations_fail_with_unsupported() {
     let mut tester = render(Counter);
     assert!(matches!(
-        tester.key_down(Key::Character("A".into()), Modifiers::empty()),
-        Err(TesterError::Unsupported(_))
-    ));
-    assert!(matches!(
         tester.advance_time(Duration::from_millis(1)).await,
         Err(TesterError::Unsupported(_))
     ));
+}
+
+#[component]
+fn Keys() -> Element {
+    let mut log = use_signal(Vec::<String>::new);
+    rsx! {
+        input {
+            id: "first",
+            onkeydown: move |e| {
+                let shift = if e.modifiers().shift() { "+shift" } else { "" };
+                log.write().push(format!("down {}{shift}", e.key()));
+            },
+            onkeyup: move |e| log.write().push(format!("up {}", e.key())),
+        }
+        input { id: "disabled", disabled: true }
+        div { id: "plain", "not focusable" }
+        input { id: "second" }
+        button { id: "button", onclick: move |_| log.write().push("button clicked".to_string()), "go" }
+        input {
+            id: "check",
+            r#type: "checkbox",
+            onclick: move |_| log.write().push("checkbox clicked".to_string()),
+        }
+        input {
+            id: "stuck",
+            onkeydown: move |e| {
+                if e.key() == Key::Named(NamedKey::Tab) {
+                    e.prevent_default();
+                }
+            },
+        }
+        pre { id: "log", "{log.read().join(\",\")}" }
+    }
+}
+
+#[component]
+fn TabOrder() -> Element {
+    rsx! {
+        input { id: "zero-a" }
+        input { id: "two", tabindex: "2" }
+        input { id: "zero-b" }
+        input { id: "one", tabindex: "1" }
+        input { id: "never", tabindex: "-1" }
+    }
+}
+
+fn focused_id() -> String {
+    web_sys::window()
+        .unwrap()
+        .document()
+        .unwrap()
+        .active_element()
+        .map(|active| active.id())
+        .unwrap_or_default()
+}
+
+fn none() -> Modifiers {
+    Modifiers::empty()
+}
+
+#[dioxus_test::test]
+fn key_events_reach_the_focused_handler_with_key_and_modifiers() {
+    let tester = render(Keys);
+    element(&tester, "#first").focus().unwrap();
+    tester
+        .key_down(Key::Character("x".into()), Modifiers::SHIFT)
+        .unwrap();
+    tester.key_up(Key::Character("x".into()), none()).unwrap();
+    assert_eq!(log(&tester), "down x+shift,up x");
+}
+
+#[dioxus_test::test]
+fn tab_moves_focus_in_order_skipping_what_cannot_take_it() {
+    let tester = render(Keys);
+    element(&tester, "#first").focus().unwrap();
+    for expected in ["second", "button", "check", "stuck"] {
+        tester.key_down(Key::Named(NamedKey::Tab), none()).unwrap();
+        assert_eq!(focused_id(), expected);
+    }
+}
+
+#[dioxus_test::test]
+fn tab_wraps_around_and_shift_tab_goes_back() {
+    let tester = render(TabOrder);
+    // From nothing focused: the positive tabindexes come first, ascending, then the rest.
+    for expected in ["one", "two", "zero-a", "zero-b", "one"] {
+        tester.key_down(Key::Named(NamedKey::Tab), none()).unwrap();
+        assert_eq!(focused_id(), expected);
+    }
+    tester
+        .key_down(Key::Named(NamedKey::Tab), Modifiers::SHIFT)
+        .unwrap();
+    assert_eq!(focused_id(), "zero-b");
+}
+
+#[dioxus_test::test]
+fn a_handler_can_prevent_tab_from_moving_focus() {
+    let tester = render(Keys);
+    element(&tester, "#stuck").focus().unwrap();
+    tester.key_down(Key::Named(NamedKey::Tab), none()).unwrap();
+    assert_eq!(focused_id(), "stuck");
+}
+
+#[dioxus_test::test]
+fn enter_activates_a_button_and_space_does_so_on_key_up() {
+    let tester = render(Keys);
+    element(&tester, "#button").focus().unwrap();
+    tester
+        .key_down(Key::Named(NamedKey::Enter), none())
+        .unwrap();
+    assert_eq!(log(&tester), "button clicked");
+    tester.key_down(Key::Character(" ".into()), none()).unwrap();
+    assert_eq!(log(&tester), "button clicked");
+    tester.key_up(Key::Character(" ".into()), none()).unwrap();
+    assert_eq!(log(&tester), "button clicked,button clicked");
+}
+
+#[dioxus_test::test]
+fn space_toggles_a_checkbox_but_enter_does_not() {
+    let tester = render(Keys);
+    element(&tester, "#check").focus().unwrap();
+    let checked = || {
+        browser_element("#check")
+            .unchecked_into::<web_sys::HtmlInputElement>()
+            .checked()
+    };
+    tester
+        .key_down(Key::Named(NamedKey::Enter), none())
+        .unwrap();
+    assert!(!checked());
+    tester.key_up(Key::Character(" ".into()), none()).unwrap();
+    assert!(checked());
 }
 
 #[component]
