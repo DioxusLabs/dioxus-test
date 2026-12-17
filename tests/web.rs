@@ -355,6 +355,24 @@ fn Evaluator() -> Element {
 }
 
 #[component]
+fn LateListener() -> Element {
+    let mut armed = use_signal(|| false);
+    use_effect(move || {
+        if armed() {
+            document::eval(
+                "document.addEventListener('keydown', (e) => {
+                    document.getElementById('out').textContent = e.key;
+                });",
+            );
+        }
+    });
+    rsx! {
+        button { id: "arm", onclick: move |_| armed.set(true), "arm" }
+        div { id: "out", "nothing" }
+    }
+}
+
+#[component]
 fn TabOrder() -> Element {
     rsx! {
         input { id: "zero-a" }
@@ -373,6 +391,20 @@ async fn document_eval_runs_javascript_in_the_page() -> dioxus_test::Result<()> 
         .query("#out")
         .expect(inner_html(eq("evaluated")))
         .await
+}
+
+/// A script started by an action only runs once the test yields to the browser, so actions have
+/// to yield before the next step, or this key press would reach a document without the listener.
+#[dioxus_test::test]
+async fn a_listener_added_by_a_script_is_active_after_the_action_which_added_it()
+-> dioxus_test::Result<()> {
+    let tester = render(LateListener);
+    tester.query("#arm").click().await?;
+    tester.key_down(Key::Character("k".into()), Modifiers::empty())?;
+    tester
+        .query("#out")
+        .expect(inner_html(eq("k")))
+        .immediately()
 }
 
 fn focused_id() -> String {

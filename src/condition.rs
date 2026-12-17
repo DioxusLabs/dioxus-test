@@ -294,7 +294,9 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// It returns `Err` if the element does not appear.
     pub async fn click(&self) -> Result<(), TesterError> {
         let element = self.clone().into_future().await?;
-        element.click()
+        let result = element.click();
+        self.data.settle().await;
+        result
     }
 
     /// Simulates the user tapping or clicking on the element to which query resolves.
@@ -400,7 +402,9 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
         Q: Clone,
     {
         let element = self.clone().into_future().await?;
-        element.tap()
+        let result = element.tap();
+        self.data.settle().await;
+        result
     }
 
     /// Dispatches a double click, i.e., two `click` events followed by a `dblclick` event to the
@@ -453,7 +457,9 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// It returns `Err` if the element does not appear.
     pub async fn double_click(&self) -> Result<(), TesterError> {
         let element = self.clone().into_future().await?;
-        element.double_click()
+        let result = element.double_click();
+        self.data.settle().await;
+        result
     }
 
     /// Dispatches a double tap to the element to which this resolves.
@@ -500,7 +506,9 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// `double_tap()`.
     pub async fn double_tap(&self) -> Result<(), TesterError> {
         let element = self.clone().into_future().await?;
-        element.double_tap()
+        let result = element.double_tap();
+        self.data.settle().await;
+        result
     }
 
     /// Simulates the user clicking or pressing but not yet releasing on the element to which this
@@ -553,7 +561,9 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
         Q: Clone,
     {
         let element = self.clone().into_future().await?;
-        element.pointer_down()
+        let result = element.pointer_down();
+        self.data.settle().await;
+        result
     }
 
     /// Simulates the user releasing a previous click or press on the element to which this
@@ -600,7 +610,9 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
         Q: Clone,
     {
         let element = self.clone().into_future().await?;
-        element.pointer_up()
+        let result = element.pointer_up();
+        self.data.settle().await;
+        result
     }
 
     /// Simulates the user moving the pointer to the point given by the two parameters.
@@ -660,7 +672,9 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
         Q: Clone,
     {
         let element = self.clone().into_future().await?;
-        element.move_pointer_to(element.coordinates_of(x_destination, y_destination))
+        let result = element.move_pointer_to(element.coordinates_of(x_destination, y_destination));
+        self.data.settle().await;
+        result
     }
 
     /// Simulates the system cancelling a touch interaction on the element to which this query
@@ -716,7 +730,9 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
         Q: Clone,
     {
         let element = self.clone().into_future().await?;
-        element.pointer_cancel()
+        let result = element.pointer_cancel();
+        self.data.settle().await;
+        result
     }
 
     /// Simulates the user moving the mouse pointer out of the document.
@@ -773,7 +789,9 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
         Q: Clone,
     {
         let element = self.clone().into_future().await?;
-        element.pointer_leave()
+        let result = element.pointer_leave();
+        self.data.settle().await;
+        result
     }
 
     /// Simulates the user pressing but not yet releasing the primary mouse button on the element
@@ -837,7 +855,9 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
         Q: Clone,
     {
         let element = self.clone().into_future().await?;
-        element.mouse_down()
+        let result = element.mouse_down();
+        self.data.settle().await;
+        result
     }
 
     /// Simulates the user releasing the primary mouse button on the element to which this
@@ -896,7 +916,9 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
         Q: Clone,
     {
         let element = self.clone().into_future().await?;
-        element.mouse_up()
+        let result = element.mouse_up();
+        self.data.settle().await;
+        result
     }
 
     /// Simulates the user moving the mouse pointer to the point given by the two parameters.
@@ -959,7 +981,9 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
         Q: Clone,
     {
         let element = self.clone().into_future().await?;
-        element.move_mouse_to(element.coordinates_of(x_destination, y_destination))
+        let result = element.move_mouse_to(element.coordinates_of(x_destination, y_destination));
+        self.data.settle().await;
+        result
     }
 
     /// Simulates mouse wheel scrolling by the given numbers of horizontal and vertical lines on the
@@ -1036,7 +1060,9 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
         vertical_lines: f64,
     ) -> Result<(), TesterError> {
         let element = self.clone().into_future().await?;
-        element.wheel_lines(horizontal_lines, vertical_lines)
+        let result = element.wheel_lines(horizontal_lines, vertical_lines);
+        self.data.settle().await;
+        result
     }
 
     /// Simulates mouse wheel scrolling by the given numbers of horizontal and vertical pixels on
@@ -1110,7 +1136,9 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
         vertical_pixels: f64,
     ) -> Result<(), TesterError> {
         let element = self.clone().into_future().await?;
-        element.wheel_pixels(horizontal_pixels, vertical_pixels)
+        let result = element.wheel_pixels(horizontal_pixels, vertical_pixels);
+        self.data.settle().await;
+        result
     }
 
     /// Sets the keyboard focus to the element to which this query resolves.
@@ -1124,7 +1152,9 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// not found in the DOM.
     pub async fn focus(&self) -> crate::Result<()> {
         let element = self.clone().into_future().await?;
-        element.focus()
+        let result = element.focus();
+        self.data.settle().await;
+        result
     }
 
     /// Simulates the user hovering the mouse cursor over the element this instance represents.
@@ -1166,7 +1196,9 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// It returns `Err` if the element does not appear.
     pub async fn hover(&self) -> Result<(), TesterError> {
         let element = self.clone().into_future().await?;
-        element.hover()
+        let result = element.hover();
+        self.data.settle().await;
+        result
     }
 
     /// Inputs the given text on the element to which this query resolves.
@@ -1209,7 +1241,9 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// ```
     pub async fn input(&self, text: impl Into<String>) -> crate::Result<()> {
         let element = self.clone().into_future().await?;
-        element.input(text)
+        let result = element.input(text);
+        self.data.settle().await;
+        result
     }
 
     /// Asserts that the given [`Matcher`] matches this element, either immediately or in the

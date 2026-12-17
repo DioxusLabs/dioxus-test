@@ -139,6 +139,12 @@ impl DocumentTester {
         timeout(PUMP_TIMEOUT, self.backend.pump()).await
     }
 
+    /// Lets pending work outside the virtual DOM run after a simulated action. See
+    /// [Backend::settle].
+    pub(crate) async fn settle(&self) {
+        self.backend.settle().await;
+    }
+
     /// Advance the internal clock by the given [Duration].
     ///
     /// This advances any CSS animations which may be in progress and recalculates the layout.

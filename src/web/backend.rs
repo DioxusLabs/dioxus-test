@@ -283,6 +283,16 @@ impl Backend for WebBackend {
         Box::pin(self.driver.wait_and_render())
     }
 
+    fn settle(&self) -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + '_>> {
+        // A script started by an action, such as an event listener added through `eval`, only
+        // runs once the test yields to the browser's event loop. Whatever it did then has to be
+        // rendered.
+        Box::pin(async move {
+            gloo_timers::future::sleep(std::time::Duration::ZERO).await;
+            self.driver.drain();
+        })
+    }
+
     fn advance_time(&self, _duration: std::time::Duration) -> crate::Result<()> {
         Err(TesterError::Unsupported(
             "advance_time: the browser has no simulated clock",

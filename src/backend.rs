@@ -26,6 +26,13 @@ pub trait Backend {
     /// without losing work.
     fn pump(&self) -> Pin<Box<dyn Future<Output = ()> + '_>>;
 
+    /// Called after every simulated user action to let work the action started outside of the
+    /// virtual DOM, such as JavaScript run through `document::eval`, run before the next step of
+    /// the test. A backend whose environment has no such work needs nothing here.
+    fn settle(&self) -> Pin<Box<dyn Future<Output = ()> + '_>> {
+        Box::pin(std::future::ready(()))
+    }
+
     /// Advances the simulated clock by `duration`, including CSS animations and other
     /// time-dependent state.
     ///
