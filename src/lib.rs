@@ -146,6 +146,7 @@ mod timer;
 pub use accesskit::Role;
 pub use condition::{AllElementsCondition, ElementCondition, MAX_TRIES};
 pub use dioxus_html::{Modifiers, input_data::MouseButton};
+pub use dioxus_test_macros::test;
 pub use document::{DocumentTester, render};
 pub use element::ResolvedElement;
 pub use query::{QueryByAriaProperties, by_name, by_placeholder, by_role, by_testid, by_tooltip};

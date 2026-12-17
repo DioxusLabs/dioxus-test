@@ -9,7 +9,11 @@ repository = "https://github.com/DioxusLabs/dioxus-test/"
 homepage = "https://dioxuslabs.com/learn/0.7/getting_started"
 keywords = ["dom", "ui", "gui", "react", "testing"]
 
+[workspace]
+members = [".", "macros"]
+
 [dependencies]
+dioxus-test-macros = { path = "macros", version = "0.1.0" }
 accesskit = "0.25"
 blitz-dom = { version = "0.3.0-beta.6", default-features = false, features = ["accessibility"] }
 blitz-traits = { version = "0.3.0-beta.6", default-features = false }

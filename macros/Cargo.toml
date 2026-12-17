@@ -1,0 +1,16 @@
+[package]
+name = "dioxus-test-macros"
+version = "0.1.0"
+authors = ["Bradford Hovinen"]
+edition = "2024"
+description = "Macros for dioxus-test"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/DioxusLabs/dioxus-test/"
+
+[lib]
+proc-macro = true
+
+[dependencies]
+proc-macro2 = "1"
+quote = "1"
+syn = { version = "2", features = ["full"] }
