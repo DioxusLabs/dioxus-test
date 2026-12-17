@@ -112,6 +112,15 @@ fn Form() -> Element {
 }
 
 #[component]
+fn ValueEcho() -> Element {
+    let mut value = use_signal(String::new);
+    rsx! {
+        input { id: "i", oninput: move |e: Event<FormData>| value.set(e.value()) }
+        pre { id: "echo", "{value}" }
+    }
+}
+
+#[component]
 fn Scroller() -> Element {
     let mut log = use_signal(Vec::<String>::new);
     rsx! {
@@ -209,6 +218,14 @@ fn tap_is_hit_tested_and_click_is_not() {
     assert_eq!(log(&tester), "under");
     element(&tester, "#under").tap().unwrap();
     assert_eq!(log(&tester), "under,over");
+}
+
+/// Handlers which read the event, unlike the ones above, go through the global event converter.
+#[dioxus_test::test]
+async fn input_value_is_readable_in_a_handler() -> dioxus_test::Result<()> {
+    let tester = render(ValueEcho);
+    tester.query("#i").input("hello").await?;
+    tester.query("#echo").expect(inner_html(eq("hello"))).await
 }
 
 #[dioxus_test::test]

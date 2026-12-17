@@ -42,6 +42,9 @@ pub(super) struct Driver {
 
 impl Driver {
     pub(super) fn new(vdom: VirtualDom) -> Self {
+        // Handlers convert the payload of every event they receive through the global converter.
+        // Without one, reading an event in a handler panics.
+        dioxus_html::set_event_converter(Box::new(dioxus_html::SerializedHtmlEventConverter));
         Self {
             vdom: RefCell::new(vdom),
             mounted: OnceCell::new(),
