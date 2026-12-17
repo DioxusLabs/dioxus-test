@@ -6,12 +6,13 @@ use crate::{
 };
 use blitz_dom::{BaseDocument, Document as _, Node, Point};
 use blitz_traits::events::{
-    BlitzFocusEvent, BlitzPointerEvent, BlitzPointerId, BlitzWheelDelta, BlitzWheelEvent,
-    BlitzWheelPhase, BlitzWheelSource, MouseEventButton, MouseEventButtons, PointerCoords, UiEvent,
+    BlitzFocusEvent, BlitzKeyEvent, BlitzPointerEvent, BlitzPointerId, BlitzWheelDelta,
+    BlitzWheelEvent, BlitzWheelPhase, BlitzWheelSource, KeyState, MouseEventButton,
+    MouseEventButtons, PointerCoords, UiEvent,
 };
-use dioxus::core::{ElementId, Event};
+use dioxus::core::{ElementId, Event, VirtualDom};
 use dioxus_html::{
-    Modifiers, PlatformEventData,
+    Code, Key, Modifiers, PlatformEventData,
     geometry::{Coordinates, euclid::Point2D},
     input_data::MouseButton,
 };
@@ -19,8 +20,11 @@ use dioxus_native_dom::{DioxusDocument, synthetic_click_event, synthetic_form_ev
 use std::{
     cell::{Cell, Ref, RefCell, RefMut},
     collections::HashMap,
+    future::Future,
     ops::Deref,
+    pin::Pin,
     rc::Rc,
+    time::Duration,
 };
 
 /// A [Backend] on a [DioxusDocument].
@@ -55,6 +59,28 @@ impl NativeBackend {
 
     pub(crate) fn set_now(&self, now: f64) {
         self.now.set(now);
+    }
+
+    fn key_event(
+        &self,
+        ui_event: fn(BlitzKeyEvent) -> UiEvent,
+        key: Key,
+        modifiers: Modifiers,
+        state: KeyState,
+    ) {
+        let event = BlitzKeyEvent {
+            key,
+            code: Code::Unidentified,
+            modifiers,
+            location: dioxus_html::Location::Standard,
+            is_auto_repeating: false,
+            is_composing: false,
+            state,
+            text: None,
+        };
+        let mut document = self.document_mut();
+        document.handle_ui_event(ui_event(event));
+        resolve_effects_and_styles(document, self.now());
     }
 
     fn settle(&self, document: RefMut<'_, DioxusDocument>) {
@@ -108,6 +134,49 @@ pub(crate) fn resolve_effects_and_styles(mut document: RefMut<'_, DioxusDocument
 }
 
 impl Backend for NativeBackend {
+    fn build(&self, window_size: (u32, u32)) {
+        let mut document = self.document_mut();
+        document.inner_mut().viewport_mut().window_size = window_size;
+        document.initial_build();
+        document.inner_mut().resolve(self.now());
+        // Process any effects which were triggered but not executed immediately during rendering,
+        // and rerender the vdom to reflect any state changes they make.
+        while document.poll(None) {}
+    }
+
+    fn provide_root_context(&self, provide: &dyn Fn(&VirtualDom)) {
+        provide(&self.document().vdom);
+    }
+
+    // Carrying the exclusively borrowed reference to DioxusDocument through the await point is
+    // unavoidable. We need an exclusive reference to the VirtualDom to invoke wait_for_work(),
+    // which is precisely the async method. This should be no problem as long as the test doesn't
+    // try multiple concurrent invocations of pump().
+    #[allow(clippy::await_holding_refcell_ref)]
+    fn pump(&self) -> Pin<Box<dyn Future<Output = ()> + '_>> {
+        Box::pin(async move {
+            let mut document = self.document_mut();
+            document.vdom.wait_for_work().await;
+            resolve_effects_and_styles(document, self.now());
+        })
+    }
+
+    fn advance_time(&self, duration: Duration) {
+        let now = self.now() + duration.as_secs_f64();
+        self.set_now(now);
+        self.document_mut().inner_mut().resolve(now);
+    }
+
+    fn key_down(&self, key: Key, modifiers: Modifiers) -> crate::Result<()> {
+        self.key_event(UiEvent::KeyDown, key, modifiers, KeyState::Pressed);
+        Ok(())
+    }
+
+    fn key_up(&self, key: Key, modifiers: Modifiers) -> crate::Result<()> {
+        self.key_event(UiEvent::KeyUp, key, modifiers, KeyState::Released);
+        Ok(())
+    }
+
     fn root(&self) -> NodeHandle {
         NativeNode::Node(self.document().inner().root_node().id).into()
     }

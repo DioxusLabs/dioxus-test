@@ -1,7 +1,11 @@
 use crate::TesterError;
-use dioxus::core::Event;
-use dioxus_html::{Modifiers, PlatformEventData, geometry::Coordinates, input_data::MouseButton};
-use std::{any::Any, collections::HashMap, fmt::Debug, rc::Rc};
+use dioxus::core::{Event, VirtualDom};
+use dioxus_html::{
+    Key, Modifiers, PlatformEventData, geometry::Coordinates, input_data::MouseButton,
+};
+use std::{
+    any::Any, collections::HashMap, fmt::Debug, future::Future, pin::Pin, rc::Rc, time::Duration,
+};
 
 /// What a [Backend] stores behind a [NodeHandle]. It is implemented for every type which is
 /// `Any + Debug + PartialEq`, so a backend does not implement it itself.
@@ -111,6 +115,23 @@ pub struct WheelAction {
 /// The operations of a document which a `Query` or a
 /// [ResolvedElement](crate::ResolvedElement) needs.
 pub trait Backend {
+    // Lifecycle.
+    /// Lays out and builds the document for a window of the given size in pixels. The tester
+    /// calls this once, before any other method.
+    fn build(&self, window_size: (u32, u32));
+    /// Gives `provide` the [VirtualDom] of the app, so that it can provide root context.
+    fn provide_root_context(&self, provide: &dyn Fn(&VirtualDom));
+    /// Waits until the app has work to do, then does one round of it and applies the result to
+    /// the document.
+    ///
+    /// This may wait forever. The caller adds the timeout, and must be able to drop the future
+    /// without losing work.
+    fn pump(&self) -> Pin<Box<dyn Future<Output = ()> + '_>>;
+    /// Advances the simulated clock, and with it CSS animations.
+    fn advance_time(&self, duration: Duration);
+    fn key_down(&self, key: Key, modifiers: Modifiers) -> crate::Result<()>;
+    fn key_up(&self, key: Key, modifiers: Modifiers) -> crate::Result<()>;
+
     // Structure, for queries.
     fn root(&self) -> NodeHandle;
     fn root_element_html(&self) -> String;
