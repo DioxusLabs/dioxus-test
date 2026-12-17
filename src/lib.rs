@@ -142,6 +142,8 @@ mod native;
 mod query;
 mod result;
 mod timer;
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+mod web;
 
 pub use accesskit::Role;
 pub use condition::{AllElementsCondition, ElementCondition, MAX_TRIES};

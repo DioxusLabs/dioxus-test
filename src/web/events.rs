@@ -1,0 +1,91 @@
+//! Event payloads for the web backend.
+//!
+//! Handlers downcast the payload of an event to the type for that event, so the payload has to
+//! match the event name. `dioxus-web` converts events with an `EventConverter` which is private to
+//! that crate, so this builds the serialized form which `SerializedHtmlEventConverter` reads
+//! instead, filled with the fields which are cheap to read from the browser's event. Keyboard and
+//! the other event types are not converted yet.
+
+use dioxus_html::{PlatformEventData, SerializedMouseData};
+use wasm_bindgen::JsCast;
+
+/// The payload `SerializedHtmlEventConverter` expects for this event name. Handlers downcast to
+/// the type for their event, so a mismatch is a panic in the converter.
+pub(super) fn platform_data(name: &str, event: &web_sys::Event) -> PlatformEventData {
+    use dioxus_html::{
+        SerializedFocusData, SerializedFormData, SerializedPointerData, SerializedWheelData,
+    };
+    use serde_json::{Value, json};
+
+    let mut point = json!({
+        "alt_key": false, "button": 0, "buttons": 0, "client_x": 0, "client_y": 0,
+        "ctrl_key": false, "meta_key": false, "offset_x": 0, "offset_y": 0, "page_x": 0,
+        "page_y": 0, "screen_x": 0, "screen_y": 0, "shift_key": false,
+    });
+    if let Some(mouse) = event.dyn_ref::<web_sys::MouseEvent>() {
+        point = json!({
+            "alt_key": mouse.alt_key(), "button": mouse.button(), "buttons": mouse.buttons(),
+            "client_x": mouse.client_x(), "client_y": mouse.client_y(),
+            "ctrl_key": mouse.ctrl_key(), "meta_key": mouse.meta_key(),
+            "offset_x": mouse.offset_x(), "offset_y": mouse.offset_y(),
+            "page_x": mouse.page_x(), "page_y": mouse.page_y(),
+            "screen_x": mouse.screen_x(), "screen_y": mouse.screen_y(),
+            "shift_key": mouse.shift_key(),
+        });
+    }
+    let extend = |base: &Value, extra: Value| {
+        let mut merged = base.as_object().unwrap().clone();
+        merged.extend(extra.as_object().unwrap().clone());
+        Value::Object(merged)
+    };
+
+    if name.contains("pointer") {
+        let data = extend(
+            &point,
+            json!({
+                "pointer_id": 0, "width": 1.0, "height": 1.0, "pressure": 0.0,
+                "tangential_pressure": 0.0, "tilt_x": 0, "tilt_y": 0, "twist": 0,
+                "pointer_type": "mouse", "is_primary": true,
+            }),
+        );
+        let data: SerializedPointerData = serde_json::from_value(data).unwrap();
+        return PlatformEventData::new(Box::new(data));
+    }
+    if name == "wheel" {
+        let (mut dx, mut dy, mut dz, mut mode) = (0.0, 0.0, 0.0, 0);
+        if let Some(wheel) = event.dyn_ref::<web_sys::WheelEvent>() {
+            (dx, dy, dz, mode) = (
+                wheel.delta_x(),
+                wheel.delta_y(),
+                wheel.delta_z(),
+                wheel.delta_mode(),
+            );
+        }
+        let data = extend(
+            &point,
+            json!({"delta_mode": mode, "delta_x": dx, "delta_y": dy, "delta_z": dz}),
+        );
+        let data: SerializedWheelData = serde_json::from_value(data).unwrap();
+        return PlatformEventData::new(Box::new(data));
+    }
+    if matches!(name, "focus" | "blur" | "focusin" | "focusout") {
+        return PlatformEventData::new(Box::new(SerializedFocusData::default()));
+    }
+    if matches!(name, "input" | "change") {
+        let value = event
+            .target()
+            .and_then(|t| {
+                t.dyn_ref::<web_sys::HtmlInputElement>()
+                    .map(|i| i.value())
+                    .or_else(|| {
+                        t.dyn_ref::<web_sys::HtmlTextAreaElement>()
+                            .map(|a| a.value())
+                    })
+            })
+            .unwrap_or_default();
+        let data = SerializedFormData::new(value, Vec::new());
+        return PlatformEventData::new(Box::new(data));
+    }
+    let data: SerializedMouseData = serde_json::from_value(point).unwrap();
+    PlatformEventData::new(Box::new(data))
+}

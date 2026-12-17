@@ -1,0 +1,452 @@
+use super::driver::Driver;
+use crate::{
+    TesterError,
+    backend::{AriaTree, Backend, NodeHandle, PointerAction, PointerKind, WheelAction, WheelDelta},
+};
+use dioxus::core::{Event, VirtualDom};
+use dioxus_html::{
+    Modifiers, PlatformEventData,
+    geometry::{Coordinates, euclid::Point2D},
+    input_data::MouseButton,
+};
+use std::cell::{Cell, RefCell};
+use wasm_bindgen::JsCast;
+use web_sys::Element;
+
+/// A [Backend] which mounts the app in the page of the browser the test runs in.
+pub struct WebBackend {
+    driver: Driver,
+    /// The element under the (simulated) mouse pointer.
+    hovered: RefCell<Option<Element>>,
+    /// The `buttons` bit mask of the held buttons.
+    buttons: Cell<u16>,
+}
+
+impl WebBackend {
+    pub(crate) fn new(virtual_dom: VirtualDom) -> Self {
+        Self {
+            driver: Driver::new(virtual_dom),
+            hovered: RefCell::new(None),
+            buttons: Cell::new(0),
+        }
+    }
+
+    fn document(&self) -> web_sys::Document {
+        web_sys::window().unwrap().document().unwrap()
+    }
+
+    fn element<'a>(&self, node: &'a NodeHandle) -> &'a Element {
+        node.downcast_ref()
+            .expect("the handle comes from a different backend")
+    }
+
+    fn mods(modifiers: Modifiers, init: &web_sys::MouseEventInit) {
+        init.set_ctrl_key(modifiers.contains(Modifiers::CONTROL));
+        init.set_shift_key(modifiers.contains(Modifiers::SHIFT));
+        init.set_alt_key(modifiers.contains(Modifiers::ALT));
+        init.set_meta_key(modifiers.contains(Modifiers::META));
+    }
+
+    /// Dispatches a pointer event, or a plain mouse event, at `target`.
+    fn fire(&self, target: &Element, name: &str, action: &PointerAction, touch: bool, button: i16) {
+        let client = action.coords.client();
+        let bubbles = dioxus_html::event_bubbles(name);
+        let event: web_sys::Event = if name.starts_with("pointer") {
+            let init = web_sys::PointerEventInit::new();
+            init.set_bubbles(bubbles);
+            init.set_cancelable(true);
+            init.set_client_x(client.x as i32);
+            init.set_client_y(client.y as i32);
+            init.set_button(button);
+            init.set_buttons(self.buttons.get());
+            init.set_is_primary(true);
+            init.set_pointer_type(if touch { "touch" } else { "mouse" });
+            Self::mods(action.modifiers, init.unchecked_ref());
+            web_sys::PointerEvent::new_with_event_init_dict(name, &init)
+                .unwrap()
+                .into()
+        } else {
+            let init = web_sys::MouseEventInit::new();
+            init.set_bubbles(bubbles);
+            init.set_cancelable(true);
+            init.set_client_x(client.x as i32);
+            init.set_client_y(client.y as i32);
+            init.set_button(button);
+            init.set_buttons(self.buttons.get());
+            Self::mods(action.modifiers, &init);
+            web_sys::MouseEvent::new_with_mouse_event_init_dict(name, &init)
+                .unwrap()
+                .into()
+        };
+        target.dispatch_event(&event).unwrap();
+    }
+
+    /// The events a real pointer produces on entering `target`, and on leaving what it was over.
+    fn enter(&self, target: &Element, action: &PointerAction, touch: bool) {
+        let previous = self.hovered.borrow().clone();
+        if previous
+            .as_ref()
+            .is_some_and(|p| p.is_same_node(Some(target)))
+        {
+            return;
+        }
+        if let Some(previous) = &previous {
+            self.leave_events(previous, action, touch);
+        }
+        self.fire(target, "pointerover", action, touch, -1);
+        if !touch {
+            self.fire(target, "mouseover", action, touch, -1);
+        }
+        self.fire(target, "pointerenter", action, touch, -1);
+        if !touch {
+            self.fire(target, "mouseenter", action, touch, -1);
+        }
+        *self.hovered.borrow_mut() = Some(target.clone());
+    }
+
+    fn leave_events(&self, target: &Element, action: &PointerAction, touch: bool) {
+        self.fire(target, "pointerout", action, touch, -1);
+        if !touch {
+            self.fire(target, "mouseout", action, touch, -1);
+        }
+        self.fire(target, "pointerleave", action, touch, -1);
+        if !touch {
+            self.fire(target, "mouseleave", action, touch, -1);
+        }
+    }
+
+    /// The element under the given position. `elementFromPoint` only sees the viewport, so a
+    /// position outside it, for example of an element which has been scrolled out of view, has no
+    /// element. That is reported loudly: a silent no-op would hide the interaction never landing.
+    fn hit_test(&self, coords: &Coordinates) -> Element {
+        let client = coords.client();
+        self.document()
+            .element_from_point(client.x as f32, client.y as f32)
+            .unwrap_or_else(|| {
+                let window = web_sys::window().unwrap();
+                panic!(
+                    "no element at client ({}, {}); the viewport is {:?} x {:?}",
+                    client.x,
+                    client.y,
+                    window.inner_width().unwrap().as_f64(),
+                    window.inner_height().unwrap().as_f64(),
+                )
+            })
+    }
+
+    fn button_number(button: MouseButton) -> i16 {
+        match button {
+            MouseButton::Primary => 0,
+            MouseButton::Auxiliary => 1,
+            MouseButton::Secondary => 2,
+            MouseButton::Fourth => 3,
+            MouseButton::Fifth => 4,
+            MouseButton::Unknown => panic!("button must not be Unknown"),
+        }
+    }
+
+    fn button_bit(button: MouseButton) -> u16 {
+        match button {
+            MouseButton::Primary => 1,
+            MouseButton::Secondary => 2,
+            MouseButton::Auxiliary => 4,
+            MouseButton::Fourth => 8,
+            MouseButton::Fifth => 16,
+            MouseButton::Unknown => panic!("button must not be Unknown"),
+        }
+    }
+
+    fn click_event(&self, modifiers: Modifiers) -> web_sys::MouseEvent {
+        let init = web_sys::MouseEventInit::new();
+        init.set_bubbles(true);
+        init.set_cancelable(true);
+        Self::mods(modifiers, &init);
+        web_sys::MouseEvent::new_with_mouse_event_init_dict("click", &init).unwrap()
+    }
+}
+
+impl Backend for WebBackend {
+    fn build(&self, window_size: (u32, u32)) {
+        self.driver.build(window_size);
+    }
+
+    fn provide_root_context(&self, provide: &dyn Fn(&VirtualDom)) {
+        self.driver.with_vdom(provide);
+    }
+
+    fn pump(&self) -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + '_>> {
+        Box::pin(self.driver.wait_and_render())
+    }
+
+    fn advance_time(&self, _duration: std::time::Duration) -> crate::Result<()> {
+        Err(TesterError::Unsupported(
+            "advance_time: the browser has no simulated clock",
+        ))
+    }
+
+    fn key_down(&self, _key: dioxus_html::Key, _modifiers: Modifiers) -> crate::Result<()> {
+        Err(TesterError::Unsupported(
+            "key events: the web backend does not send keyboard events yet",
+        ))
+    }
+
+    fn key_up(&self, _key: dioxus_html::Key, _modifiers: Modifiers) -> crate::Result<()> {
+        Err(TesterError::Unsupported(
+            "key events: the web backend does not send keyboard events yet",
+        ))
+    }
+
+    fn root(&self) -> NodeHandle {
+        NodeHandle::new(self.driver.mount().clone())
+    }
+
+    fn root_element_html(&self) -> String {
+        self.driver.mount().outer_html()
+    }
+
+    fn validate_selector(&self, css: &str) -> Result<(), TesterError> {
+        // `querySelector` throws a SyntaxError for an invalid selector.
+        self.driver
+            .mount()
+            .query_selector(css)
+            .map(|_| ())
+            .map_err(|_| TesterError::InvalidCssSelector(format!("Invalid CSS selector `{css}`")))
+    }
+
+    fn select_first(&self, scope: &NodeHandle, css: &str) -> Option<NodeHandle> {
+        let found = self.element(scope).query_selector(css).ok().flatten();
+        found.map(NodeHandle::new)
+    }
+
+    fn select_all(&self, scope: &NodeHandle, css: &str) -> Vec<NodeHandle> {
+        let Ok(list) = self.element(scope).query_selector_all(css) else {
+            return Vec::new();
+        };
+        (0..list.length())
+            .filter_map(|i| list.item(i))
+            .filter_map(|node| node.dyn_into::<Element>().ok())
+            .map(NodeHandle::new)
+            .collect()
+    }
+
+    fn aria_tree(&self) -> crate::Result<AriaTree> {
+        Err(TesterError::Unsupported(
+            "accessibility queries (by_role, by_name, by_aria_properties) on the web backend",
+        ))
+    }
+
+    fn root_element(&self) -> NodeHandle {
+        self.root()
+    }
+
+    fn outer_html(&self, node: &NodeHandle) -> String {
+        self.element(node).outer_html()
+    }
+
+    fn inner_html(&self, node: &NodeHandle) -> String {
+        self.element(node).inner_html()
+    }
+
+    fn attribute(&self, node: &NodeHandle, name: &str) -> Option<String> {
+        self.element(node).get_attribute(name)
+    }
+
+    fn has_focus(&self, node: &NodeHandle) -> bool {
+        self.document()
+            .active_element()
+            .is_some_and(|active| active.is_same_node(Some(self.element(node))))
+    }
+
+    fn focus_node_html(&self) -> Option<String> {
+        let document = self.document();
+        let active = document.active_element()?;
+        // With nothing focused, the browser reports <body> as the active element.
+        let body = document.body();
+        let body: Option<&web_sys::Node> = body.as_ref().map(|body| body.unchecked_ref());
+        (!active.is_same_node(body)).then(|| active.outer_html())
+    }
+
+    fn is_hovered(&self, node: &NodeHandle) -> bool {
+        self.hovered
+            .borrow()
+            .as_ref()
+            .is_some_and(|hovered| self.element(node).contains(Some(hovered)))
+    }
+
+    fn size(&self, node: &NodeHandle) -> (f32, f32) {
+        let rect = self.element(node).get_bounding_client_rect();
+        (rect.width() as f32, rect.height() as f32)
+    }
+
+    fn coordinates_of(&self, node: &NodeHandle, x_relative: f32, y_relative: f32) -> Coordinates {
+        let rect = self.element(node).get_bounding_client_rect();
+        let client = Point2D::<f64, ()>::new(
+            rect.left() + x_relative as f64 * rect.width(),
+            rect.top() + y_relative as f64 * rect.height(),
+        );
+        let window = web_sys::window().unwrap();
+        let page = Point2D::<f64, ()>::new(
+            client.x + window.scroll_x().unwrap_or(0.0),
+            client.y + window.scroll_y().unwrap_or(0.0),
+        );
+        Coordinates::new(
+            client.cast_unit(),
+            client.cast_unit(),
+            client.cast_unit(),
+            page.cast_unit(),
+        )
+    }
+
+    fn click(&self, node: &NodeHandle, modifiers: Modifiers) -> crate::Result<()> {
+        self.element(node)
+            .dispatch_event(&self.click_event(modifiers))
+            .unwrap();
+        self.driver.drain();
+        Ok(())
+    }
+
+    fn double_click(&self, node: &NodeHandle, modifiers: Modifiers) -> crate::Result<()> {
+        let element = self.element(node);
+        element
+            .dispatch_event(&self.click_event(modifiers))
+            .unwrap();
+        element
+            .dispatch_event(&self.click_event(modifiers))
+            .unwrap();
+        let init = web_sys::MouseEventInit::new();
+        init.set_bubbles(true);
+        Self::mods(modifiers, &init);
+        let double =
+            web_sys::MouseEvent::new_with_mouse_event_init_dict("dblclick", &init).unwrap();
+        element.dispatch_event(&double).unwrap();
+        self.driver.drain();
+        Ok(())
+    }
+
+    fn send_pointer_event(&self, action: PointerAction) -> crate::Result<()> {
+        let target = self.hit_test(&action.coords);
+        let button = Self::button_number(action.button);
+        let bit = Self::button_bit(action.button);
+        match action.kind {
+            PointerKind::Tap => {
+                self.enter(&target, &action, true);
+                self.buttons.set(self.buttons.get() | bit);
+                self.fire(&target, "pointerdown", &action, true, button);
+                self.buttons.set(self.buttons.get() & !bit);
+                self.fire(&target, "pointerup", &action, true, button);
+                self.fire(&target, "click", &action, true, button);
+            }
+            PointerKind::FingerDown => {
+                self.enter(&target, &action, true);
+                self.buttons.set(self.buttons.get() | bit);
+                self.fire(&target, "pointerdown", &action, true, button);
+            }
+            PointerKind::FingerUp => {
+                self.buttons.set(self.buttons.get() & !bit);
+                self.fire(&target, "pointerup", &action, true, button);
+            }
+            PointerKind::FingerMove => self.fire(&target, "pointermove", &action, true, -1),
+            PointerKind::FingerCancel => {
+                self.buttons.set(self.buttons.get() & !bit);
+                self.fire(&target, "pointercancel", &action, true, -1);
+                self.leave_events(&target, &action, true);
+                *self.hovered.borrow_mut() = None;
+            }
+            PointerKind::MouseDown => {
+                self.enter(&target, &action, false);
+                self.buttons.set(self.buttons.get() | bit);
+                self.fire(&target, "pointerdown", &action, false, button);
+                self.fire(&target, "mousedown", &action, false, button);
+            }
+            PointerKind::MouseUp => {
+                self.buttons.set(self.buttons.get() & !bit);
+                self.fire(&target, "pointerup", &action, false, button);
+                self.fire(&target, "mouseup", &action, false, button);
+                if action.button == MouseButton::Primary {
+                    self.fire(&target, "click", &action, false, button);
+                }
+            }
+            PointerKind::MouseMove => {
+                self.enter(&target, &action, false);
+                self.fire(&target, "pointermove", &action, false, -1);
+                self.fire(&target, "mousemove", &action, false, -1);
+            }
+            PointerKind::MouseLeave => {
+                let hovered = self.hovered.borrow_mut().take();
+                if let Some(hovered) = hovered {
+                    self.leave_events(&hovered, &action, false);
+                }
+            }
+        }
+        self.driver.drain();
+        Ok(())
+    }
+
+    fn send_wheel_event(&self, action: WheelAction) -> crate::Result<()> {
+        let target = self.hit_test(&action.coords);
+        let (x, y, mode) = match action.delta {
+            WheelDelta::Lines(x, y) => (x, y, 1),
+            WheelDelta::Pixels(x, y) => (x, y, 0),
+        };
+        let init = web_sys::WheelEventInit::new();
+        init.set_bubbles(true);
+        init.set_cancelable(true);
+        init.set_delta_x(x);
+        init.set_delta_y(y);
+        init.set_delta_mode(mode);
+        init.set_ctrl_key(action.modifiers.contains(Modifiers::CONTROL));
+        let event = web_sys::WheelEvent::new_with_event_init_dict("wheel", &init).unwrap();
+        target.dispatch_event(&event).unwrap();
+        self.driver.drain();
+        Ok(())
+    }
+
+    fn focus(&self, node: &NodeHandle) -> crate::Result<()> {
+        if let Some(element) = self.element(node).dyn_ref::<web_sys::HtmlElement>() {
+            element.focus().unwrap();
+        }
+        self.driver.drain();
+        Ok(())
+    }
+
+    fn input(&self, node: &NodeHandle, text: String) -> crate::Result<()> {
+        let element = self.element(node);
+        if let Some(input) = element.dyn_ref::<web_sys::HtmlInputElement>() {
+            input.set_value(&text);
+        } else if let Some(area) = element.dyn_ref::<web_sys::HtmlTextAreaElement>() {
+            area.set_value(&text);
+        }
+        let init = web_sys::EventInit::new();
+        init.set_bubbles(true);
+        let event = web_sys::Event::new_with_event_init_dict("input", &init).unwrap();
+        element.dispatch_event(&event).unwrap();
+        self.driver.drain();
+        Ok(())
+    }
+
+    fn send_event(
+        &self,
+        node: &NodeHandle,
+        name: &str,
+        event: Event<PlatformEventData>,
+    ) -> crate::Result<()> {
+        let propagates = event.propagates();
+        let element = self.element(node);
+        let Some(id) = element
+            .get_attribute("data-dioxus-id")
+            .and_then(|id| id.parse().ok())
+        else {
+            return Err(TesterError::InteractionWithNonInteractiveElement(
+                name.to_string(),
+                element.outer_html(),
+            ));
+        };
+        self.driver.runtime().handle_event(
+            name,
+            Event::new(event.data, propagates),
+            dioxus::core::ElementId::from_raw(id),
+        );
+        self.driver.drain();
+        Ok(())
+    }
+}

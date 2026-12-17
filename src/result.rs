@@ -40,6 +40,9 @@ pub enum TesterError {
     /// Attempt to interact (e.g., click) with a non-interactive element.
     InteractionWithNonInteractiveElement(String, String),
 
+    /// The backend running the test does not support the requested operation.
+    Unsupported(&'static str),
+
     /// An assertion on a test element failed
     AssertionFailure {
         query: String,
@@ -98,6 +101,9 @@ impl std::fmt::Display for TesterError {
                     ))
                     .nested(Description::new().text(rendered.clone()));
                 write!(f, "{description}")
+            }
+            TesterError::Unsupported(what) => {
+                write!(f, "Not supported by this backend: {what}")
             }
             TesterError::AssertionFailure {
                 query,

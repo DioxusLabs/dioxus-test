@@ -161,10 +161,11 @@ impl Backend for NativeBackend {
         })
     }
 
-    fn advance_time(&self, duration: Duration) {
+    fn advance_time(&self, duration: Duration) -> crate::Result<()> {
         let now = self.now() + duration.as_secs_f64();
         self.set_now(now);
         self.document_mut().inner_mut().resolve(now);
+        Ok(())
     }
 
     fn key_down(&self, key: Key, modifiers: Modifiers) -> crate::Result<()> {
@@ -215,7 +216,7 @@ impl Backend for NativeBackend {
             .collect()
     }
 
-    fn aria_tree(&self) -> AriaTree {
+    fn aria_tree(&self) -> crate::Result<AriaTree> {
         let tree = self.document().inner().build_accessibility_tree();
         let nodes_by_node_id: HashMap<_, _> = tree.nodes.into_iter().collect();
         let handles = nodes_by_node_id
@@ -227,10 +228,10 @@ impl Backend for NativeBackend {
                 )
             })
             .collect();
-        AriaTree {
+        Ok(AriaTree {
             nodes_by_node_id,
             handles,
-        }
+        })
     }
 
     fn root_element(&self) -> NodeHandle {

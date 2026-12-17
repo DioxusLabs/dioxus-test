@@ -853,16 +853,20 @@ dependencies = [
  "blitz-traits",
  "dioxus",
  "dioxus-html",
+ "dioxus-interpreter-js",
  "dioxus-native-dom",
  "dioxus-test-macros",
  "futures-util",
  "gloo-timers",
  "indoc",
+ "serde_json",
  "smallvec",
  "test-that",
  "tokio",
  "tracing",
+ "wasm-bindgen",
  "wasm-bindgen-test",
+ "web-sys",
 ]
 
 [[package]]

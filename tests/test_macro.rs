@@ -3,7 +3,7 @@
 
 #[dioxus_test::test]
 fn runs_a_plain_function() {
-    assert_eq!(1 + 1, 2);
+    assert_eq!(std::hint::black_box(1) + 1, 2);
 }
 
 /// A native async test needs a runtime with timers enabled. A browser has its own.

@@ -1293,13 +1293,17 @@ impl<'parent> QueryByAriaProperties<'parent> {
 
 impl<'parent> Query for QueryByAriaProperties<'parent> {
     fn get_first_element(&self, document: &dyn Backend) -> Option<NodeHandle> {
-        let aria_tree = document.aria_tree();
+        let aria_tree = document
+            .aria_tree()
+            .unwrap_or_else(|error| panic!("{error}"));
         let starting_node_id = aria_tree.id_of(&self.get_starting_node_id(document)?)?;
         self.find_first_element_starting_at(starting_node_id, &aria_tree, false)
     }
 
     fn get_all_elements(&self, document: &dyn Backend) -> Vec<NodeHandle> {
-        let aria_tree = document.aria_tree();
+        let aria_tree = document
+            .aria_tree()
+            .unwrap_or_else(|error| panic!("{error}"));
         let Some(starting_node_id) = self
             .get_starting_node_id(document)
             .and_then(|handle| aria_tree.id_of(&handle))
