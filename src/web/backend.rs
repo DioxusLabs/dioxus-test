@@ -24,6 +24,10 @@ pub struct WebBackend {
 
 impl WebBackend {
     pub(crate) fn new(virtual_dom: VirtualDom) -> Self {
+        // `document::eval`, `document::Script` and friends need a document to talk to, which
+        // `dioxus-web` provides when it launches an app. Without one they do nothing.
+        virtual_dom.provide_root_context(std::rc::Rc::new(dioxus_web::WebDocument)
+            as std::rc::Rc<dyn dioxus::document::Document>);
         Self {
             driver: Driver::new(virtual_dom),
             hovered: RefCell::new(None),

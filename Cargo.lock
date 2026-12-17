@@ -856,6 +856,7 @@ dependencies = [
  "dioxus-interpreter-js",
  "dioxus-native-dom",
  "dioxus-test-macros",
+ "dioxus-web",
  "futures-util",
  "gloo-timers",
  "indoc",

@@ -347,6 +347,14 @@ fn Keys() -> Element {
 }
 
 #[component]
+fn Evaluator() -> Element {
+    use_effect(|| {
+        document::eval("document.getElementById('out').textContent = 'evaluated';");
+    });
+    rsx! { div { id: "out", "not yet" } }
+}
+
+#[component]
 fn TabOrder() -> Element {
     rsx! {
         input { id: "zero-a" }
@@ -355,6 +363,16 @@ fn TabOrder() -> Element {
         input { id: "one", tabindex: "1" }
         input { id: "never", tabindex: "-1" }
     }
+}
+
+/// Without a document provided to the app, `document::eval` silently does nothing.
+#[dioxus_test::test]
+async fn document_eval_runs_javascript_in_the_page() -> dioxus_test::Result<()> {
+    let tester = render(Evaluator);
+    tester
+        .query("#out")
+        .expect(inner_html(eq("evaluated")))
+        .await
 }
 
 fn focused_id() -> String {
