@@ -1,21 +1,53 @@
 use crate::TesterError;
 use dioxus::core::Event;
 use dioxus_html::{Modifiers, PlatformEventData, geometry::Coordinates, input_data::MouseButton};
-use std::collections::HashMap;
+use std::{any::Any, collections::HashMap, fmt::Debug, rc::Rc};
+
+/// What a [Backend] stores behind a [NodeHandle]. It is implemented for every type which is
+/// `Any + Debug + PartialEq`, so a backend does not implement it itself.
+pub trait NodeData: Any + Debug {
+    fn as_any(&self) -> &dyn Any;
+    fn eq_dyn(&self, other: &dyn NodeData) -> bool;
+}
+
+impl<T: Any + Debug + PartialEq> NodeData for T {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn eq_dyn(&self, other: &dyn NodeData) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<T>()
+            .is_some_and(|other| self == other)
+    }
+}
 
 /// An opaque reference to an element of a [Backend]'s document.
 ///
-/// This is an enum with one variant per backend, so that [Backend] stays dyn-compatible.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum NodeHandle {
-    /// A node of the native Blitz document, by its identifier.
-    Native(blitz_dom::NodeId),
-    /// The root element of the native document, as returned by [crate::DocumentTester::root].
-    NativeRoot,
-    /// An element of the browser's DOM.
-    #[cfg(target_arch = "wasm32")]
-    Web(web_sys::Element),
+/// The backend which created a handle is the only one that can read it. Handles of different
+/// backends are never equal.
+#[derive(Clone, Debug)]
+pub struct NodeHandle(Rc<dyn NodeData>);
+
+impl NodeHandle {
+    pub fn new<T: Any + Debug + PartialEq>(data: T) -> Self {
+        Self(Rc::new(data))
+    }
+
+    /// The data this handle was created from, if it is of type `T`.
+    pub fn downcast_ref<T: Any>(&self) -> Option<&T> {
+        self.0.as_any().downcast_ref()
+    }
 }
+
+impl PartialEq for NodeHandle {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.eq_dyn(&*other.0)
+    }
+}
+
+impl Eq for NodeHandle {}
 
 /// The accessibility tree of a document, with the element behind each entry.
 pub struct AriaTree {

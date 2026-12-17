@@ -109,7 +109,7 @@ pub(crate) fn resolve_effects_and_styles(mut document: RefMut<'_, DioxusDocument
 
 impl Backend for NativeBackend {
     fn root(&self) -> NodeHandle {
-        NodeHandle::Native(self.document().inner().root_node().id)
+        NativeNode::Node(self.document().inner().root_node().id).into()
     }
 
     fn root_element_html(&self) -> String {
@@ -130,7 +130,7 @@ impl Backend for NativeBackend {
         let selector_list = inner.try_parse_selector_list(css).ok()?;
         inner
             .query_selector_in_raw(raw_id(&inner, scope), &selector_list)
-            .map(NodeHandle::Native)
+            .map(|id| NativeNode::Node(id).into())
     }
 
     fn select_all(&self, scope: &NodeHandle, css: &str) -> Vec<NodeHandle> {
@@ -142,7 +142,7 @@ impl Backend for NativeBackend {
         inner
             .query_selector_all_in_raw(raw_id(&inner, scope), &selector_list)
             .into_iter()
-            .map(NodeHandle::Native)
+            .map(|id| NativeNode::Node(id).into())
             .collect()
     }
 
@@ -151,7 +151,12 @@ impl Backend for NativeBackend {
         let nodes_by_node_id: HashMap<_, _> = tree.nodes.into_iter().collect();
         let handles = nodes_by_node_id
             .keys()
-            .map(|id| (*id, NodeHandle::Native(blitz_dom::NodeId::from_u64(id.0))))
+            .map(|id| {
+                (
+                    *id,
+                    NativeNode::Node(blitz_dom::NodeId::from_u64(id.0)).into(),
+                )
+            })
             .collect();
         AriaTree {
             nodes_by_node_id,
@@ -160,7 +165,7 @@ impl Backend for NativeBackend {
     }
 
     fn root_element(&self) -> NodeHandle {
-        NodeHandle::NativeRoot
+        NativeNode::Root.into()
     }
 
     fn outer_html(&self, node: &NodeHandle) -> String {
@@ -392,14 +397,34 @@ impl NativeBackend {
     }
 }
 
+/// What a [NodeHandle] of the native backend refers to.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum NativeNode {
+    /// A node of the Blitz document, by its identifier.
+    Node(blitz_dom::NodeId),
+    /// The root element, as returned by [crate::DocumentTester::root]. This differs from the root
+    /// node, which is [Backend::root] and the scope of queries.
+    Root,
+}
+
+impl From<NativeNode> for NodeHandle {
+    fn from(node: NativeNode) -> Self {
+        NodeHandle::new(node)
+    }
+}
+
+fn native_node(handle: &NodeHandle) -> &NativeNode {
+    handle
+        .downcast_ref()
+        .expect("the handle comes from a different backend")
+}
+
 /// The identifier of the Blitz node which `handle` refers to, for the purposes of hit and focus
 /// state. The root element is represented by the root node.
 fn raw_id<T: Deref<Target = BaseDocument>>(document: &T, handle: &NodeHandle) -> blitz_dom::NodeId {
-    match handle {
-        NodeHandle::NativeRoot => document.root_node().id,
-        NodeHandle::Native(node_id) => *node_id,
-        #[cfg(target_arch = "wasm32")]
-        NodeHandle::Web(_) => unreachable!("the native backend was given a web node"),
+    match native_node(handle) {
+        NativeNode::Root => document.root_node().id,
+        NativeNode::Node(node_id) => *node_id,
     }
 }
 
@@ -407,13 +432,11 @@ fn resolve<'doc, T: Deref<Target = BaseDocument> + 'doc>(
     document: &'doc T,
     handle: &NodeHandle,
 ) -> &'doc Node {
-    match handle {
-        NodeHandle::NativeRoot => document.root_element(),
-        NodeHandle::Native(node_id) => document
+    match native_node(handle) {
+        NativeNode::Root => document.root_element(),
+        NativeNode::Node(node_id) => document
             .get_node(*node_id)
             .expect("Element must be attached"),
-        #[cfg(target_arch = "wasm32")]
-        NodeHandle::Web(_) => unreachable!("the native backend was given a web node"),
     }
 }
 
@@ -436,7 +459,8 @@ fn change_focus(mut guard: RefMut<DioxusDocument>, new_focus: &NodeHandle) {
     base_document.set_focus_to(new_focus_id);
     drop(base_document);
     if let Some(old_focus_id) = old_focus_id
-        && let Some(element_id) = get_element_id(&guard.inner(), &NodeHandle::Native(old_focus_id))
+        && let Some(element_id) =
+            get_element_id(&guard.inner(), &NativeNode::Node(old_focus_id).into())
     {
         guard.vdom.runtime().handle_event(
             "blur",

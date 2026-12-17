@@ -2,7 +2,7 @@ use crate::{
     backend::NodeHandle,
     condition::{AllElementsCondition, ElementCondition, ElementFraction},
     element::ResolvedElement,
-    native::{NativeBackend, resolve_effects_and_styles},
+    native::{NativeBackend, NativeNode, resolve_effects_and_styles},
     query::{IntoQuery, Query},
     timer::{Elapsed, timeout},
 };
@@ -164,7 +164,7 @@ impl DocumentTester {
         self.build();
         ResolvedElement::new(
             self.backend.clone(),
-            NodeHandle::NativeRoot,
+            NativeNode::Root.into(),
             None,
             None,
             Modifiers::empty(),
