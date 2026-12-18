@@ -6,7 +6,14 @@
 //! instead, filled with the fields which are cheap to read from the browser's event. Clipboard
 //! and the other event types are not converted yet.
 
-use dioxus_html::{PlatformEventData, SerializedMouseData};
+use dioxus_html::{
+    AnimationData, BeforeInputData, CancelData, ClipboardData, CompositionData, DragData,
+    FocusData, FormData, HtmlEventConverter, ImageData, KeyboardData, MediaData, MountedData,
+    MountedError, MountedResult, MouseData, PlatformEventData, PointerData, RenderedElementBacking,
+    ResizeData, ScrollData, SelectionData, SerializedHtmlEventConverter, SerializedMouseData,
+    ToggleData, TouchData, TransitionData, VisibleData, WheelData,
+};
+use std::{any::Any, future::Future, pin::Pin};
 use wasm_bindgen::JsCast;
 
 /// The payload `SerializedHtmlEventConverter` expects for this event name. Handlers downcast to
@@ -214,4 +221,90 @@ pub(super) fn platform_data(name: &str, event: &web_sys::Event) -> PlatformEvent
     }
     let data: SerializedMouseData = serde_json::from_value(point).unwrap();
     PlatformEventData::new(Box::new(data))
+}
+
+/// Converts ordinary events from their serialized payloads, but preserves the live browser
+/// element carried by a synthetic `mounted` event.
+pub(super) struct WebEventConverter;
+
+macro_rules! delegate_serialized {
+    ($($method:ident($data:ty)),* $(,)?) => {
+        $(
+            fn $method(&self, event: &PlatformEventData) -> $data {
+                let converter = SerializedHtmlEventConverter;
+                converter.$method(event)
+            }
+        )*
+    };
+}
+
+impl HtmlEventConverter for WebEventConverter {
+    delegate_serialized! {
+        convert_animation_data(AnimationData),
+        convert_before_input_data(BeforeInputData),
+        convert_cancel_data(CancelData),
+        convert_clipboard_data(ClipboardData),
+        convert_composition_data(CompositionData),
+        convert_drag_data(DragData),
+        convert_focus_data(FocusData),
+        convert_form_data(FormData),
+        convert_image_data(ImageData),
+        convert_keyboard_data(KeyboardData),
+        convert_media_data(MediaData),
+        convert_mouse_data(MouseData),
+        convert_pointer_data(PointerData),
+        convert_resize_data(ResizeData),
+        convert_scroll_data(ScrollData),
+        convert_selection_data(SelectionData),
+        convert_toggle_data(ToggleData),
+        convert_touch_data(TouchData),
+        convert_transition_data(TransitionData),
+        convert_visible_data(VisibleData),
+        convert_wheel_data(WheelData),
+    }
+
+    fn convert_mounted_data(&self, event: &PlatformEventData) -> MountedData {
+        let element = event
+            .downcast::<web_sys::Element>()
+            .expect("mounted event should contain a web_sys::Element")
+            .clone();
+        MountedData::new(WebMountedElement(element))
+    }
+}
+
+struct WebMountedElement(web_sys::Element);
+
+#[derive(Debug)]
+struct FocusError(wasm_bindgen::JsValue);
+
+impl std::fmt::Display for FocusError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "failed to change focus: {:?}", self.0)
+    }
+}
+
+impl std::error::Error for FocusError {}
+
+impl RenderedElementBacking for WebMountedElement {
+    fn as_any(&self) -> &dyn Any {
+        &self.0
+    }
+
+    fn set_focus(&self, focus: bool) -> Pin<Box<dyn Future<Output = MountedResult<()>>>> {
+        let result = self
+            .0
+            .dyn_ref::<web_sys::HtmlElement>()
+            .ok_or_else(|| {
+                MountedError::OperationFailed(Box::new(FocusError(self.0.clone().into())))
+            })
+            .and_then(|element| {
+                let result = if focus {
+                    element.focus()
+                } else {
+                    element.blur()
+                };
+                result.map_err(|error| MountedError::OperationFailed(Box::new(FocusError(error))))
+            });
+        Box::pin(async { result })
+    }
 }

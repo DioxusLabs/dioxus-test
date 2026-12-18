@@ -33,17 +33,19 @@ gloo-timers = { version = "0.4", features = ["futures"] }
 wasm-bindgen-test = "0.3"
 
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+html-aam = { path = "../blitz/packages/html-aam", version = "0.1.0" }
 dioxus-html = { version = "0.8.0-alpha.4", features = ["serialize"] }
 dioxus-web = { version = "0.8.0-alpha.4", default-features = false, features = ["document"] }
 dioxus-interpreter-js = { version = "0.8.0-alpha.4", default-features = false, features = ["minimal_bindings", "webonly"] }
 js-sys = "0.3"
+markup5ever = "0.40"
 serde_json = "1"
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
 web-sys = { version = "0.3", features = [
-    "CssStyleDeclaration", "Document", "DomRect", "Element", "Event", "EventInit", "EventTarget", "HtmlElement", "HtmlHeadElement",
-    "HtmlInputElement", "HtmlTextAreaElement", "KeyboardEvent", "KeyboardEventInit", "Location", "MouseEvent", "MouseEventInit", "Node", "NodeList",
-    "Performance", "PointerEvent", "PointerEventInit", "Touch", "TouchEvent", "TouchEventInit", "TouchInit", "TouchList", "Window", "WheelEvent", "WheelEventInit",
+    "Attr", "CssStyleDeclaration", "Document", "DomRect", "Element", "Event", "EventInit", "EventTarget", "HtmlElement", "HtmlHeadElement",
+    "HtmlInputElement", "HtmlOptionElement", "HtmlTextAreaElement", "KeyboardEvent", "KeyboardEventInit", "Location", "MouseEvent", "MouseEventInit", "NamedNodeMap", "Node", "NodeList",
+    "Performance", "PointerEvent", "PointerEventInit", "Touch", "TouchEvent", "TouchEventInit", "TouchInit", "TouchList", "Window", "WheelEvent", "WheelEventInit", "XmlSerializer",
 ] }
 
 [dev-dependencies]

@@ -859,8 +859,10 @@ dependencies = [
  "dioxus-web",
  "futures-util",
  "gloo-timers",
+ "html-aam",
  "indoc",
  "js-sys",
+ "markup5ever",
  "serde_json",
  "smallvec",
  "test-that",
@@ -1331,6 +1333,15 @@ name = "hermit-abi"
 version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e17592d60ebacc7d5e169f4663c5f84f9161cc90328abcfe8456f41e4dfcb284"
+
+[[package]]
+name = "html-aam"
+version = "0.1.0"
+dependencies = [
+ "accesskit",
+ "markup5ever",
+ "rustc-hash 2.1.3",
+]
 
 [[package]]
 name = "html-escape"

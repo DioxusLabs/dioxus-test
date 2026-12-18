@@ -137,6 +137,8 @@
 mod assets;
 mod backend;
 mod condition;
+#[cfg(any(test, all(target_arch = "wasm32", target_os = "unknown")))]
+mod css_content;
 mod document;
 mod element;
 pub mod matchers;

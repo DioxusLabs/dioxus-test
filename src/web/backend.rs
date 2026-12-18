@@ -1,6 +1,7 @@
 use super::{
     document::{Assets, TestDocument},
     driver::Driver,
+    element_handle,
 };
 use crate::{
     TesterError,
@@ -119,7 +120,7 @@ impl Backend for WebBackend {
     }
 
     fn root(&self) -> NodeHandle {
-        NodeHandle::new(self.driver.mount().clone())
+        element_handle(self.driver.mount().clone())
     }
 
     fn root_element_html(&self) -> String {
@@ -137,7 +138,7 @@ impl Backend for WebBackend {
 
     fn select_first(&self, scope: &NodeHandle, css: &str) -> Option<NodeHandle> {
         let found = self.element(scope).query_selector(css).ok().flatten();
-        found.map(NodeHandle::new)
+        found.map(element_handle)
     }
 
     fn select_all(&self, scope: &NodeHandle, css: &str) -> Vec<NodeHandle> {
@@ -147,13 +148,14 @@ impl Backend for WebBackend {
         (0..list.length())
             .filter_map(|i| list.item(i))
             .filter_map(|node| node.dyn_into::<Element>().ok())
-            .map(NodeHandle::new)
+            .map(element_handle)
             .collect()
     }
 
     fn aria_tree(&self) -> crate::Result<AriaTree> {
-        Err(TesterError::Unsupported(
-            "accessibility queries (by_role, by_name, by_aria_properties) on the web backend",
+        Ok(super::accessibility::build(
+            self.driver.mount(),
+            self.document().active_element(),
         ))
     }
 
@@ -162,15 +164,21 @@ impl Backend for WebBackend {
     }
 
     fn outer_html(&self, node: &NodeHandle) -> String {
-        self.element(node).outer_html()
+        node.downcast_ref::<super::WebNode>()
+            .expect("the handle comes from a different backend")
+            .outer_html()
     }
 
     fn inner_html(&self, node: &NodeHandle) -> String {
-        self.element(node).inner_html()
+        node.downcast_ref::<super::WebNode>()
+            .expect("the handle comes from a different backend")
+            .inner_html()
     }
 
     fn attribute(&self, node: &NodeHandle, name: &str) -> Option<String> {
-        self.element(node).get_attribute(name)
+        node.downcast_ref::<super::WebNode>()
+            .expect("the handle comes from a different backend")
+            .attribute(name)
     }
 
     fn has_focus(&self, node: &NodeHandle) -> bool {
@@ -404,8 +412,9 @@ impl WebBackend {
     }
 
     fn element<'a>(&self, node: &'a NodeHandle) -> &'a Element {
-        node.downcast_ref()
-            .expect("the handle comes from a different backend")
+        node.downcast_ref::<super::WebNode>()
+            .and_then(super::WebNode::element)
+            .expect("the handle comes from a different backend or is not an element")
     }
 
     fn mods(modifiers: Modifiers, init: &web_sys::MouseEventInit) {
