@@ -26,6 +26,11 @@ pub trait Backend {
     /// without losing work.
     fn pump(&self) -> Pin<Box<dyn Future<Output = ()> + '_>>;
 
+    /// Makes the script or stylesheet which the app asks for under `name` (see
+    /// [crate::DocumentTester::with_asset]) available with the given contents. A backend which
+    /// does not run scripts or load stylesheets from files has nothing to do.
+    fn register_asset(&self, _name: &str, _contents: &str) {}
+
     /// Called after every simulated user action to let work the action started outside of the
     /// virtual DOM, such as JavaScript run through `document::eval`, run before the next step of
     /// the test. A backend whose environment has no such work needs nothing here.

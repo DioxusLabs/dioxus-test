@@ -2,6 +2,7 @@
 //! `wasm32-unknown-unknown`.
 
 mod backend;
+mod document;
 mod driver;
 mod events;
 

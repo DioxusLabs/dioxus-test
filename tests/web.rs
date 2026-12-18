@@ -547,6 +547,33 @@ async fn awaiting_an_expectation_on_an_existing_element_finishes_at_once() {
         .unwrap();
 }
 
+#[dioxus_test::test]
+async fn a_registered_script_runs_when_the_component_loads_it() -> dioxus_test::Result<()> {
+    let tester = render(LoadsAScript).with_asset(
+        "probe-script.js",
+        "var p = document.createElement('p'); p.id = 'asset-probe'; document.body.appendChild(p);",
+    );
+
+    tester.query("#loads-a-script").immediately()?;
+
+    let document = web_sys::window().unwrap().document().unwrap();
+    assert!(document.get_element_by_id("asset-probe").is_some());
+    Ok(())
+}
+
+#[dioxus_test::test]
+async fn a_registered_stylesheet_becomes_a_style_element() -> dioxus_test::Result<()> {
+    let tester = render(LoadsAStylesheet).with_asset("probe-style.css", "#x { color: red }");
+
+    tester.query("#loads-a-stylesheet").immediately()?;
+
+    let document = web_sys::window().unwrap().document().unwrap();
+    let element = document.get_element_by_id("probe-style").unwrap();
+    assert_eq!(element.tag_name(), "STYLE");
+    assert_eq!(element.text_content().as_deref(), Some("#x { color: red }"));
+    Ok(())
+}
+
 fn element(tester: &DocumentTester, css: &str) -> dioxus_test::ResolvedElement {
     tester
         .query(css)
@@ -794,5 +821,25 @@ fn Delayed() -> Element {
             },
             "{state}"
         }
+    }
+}
+
+#[component]
+fn LoadsAScript() -> Element {
+    rsx! {
+        document::Script { src: "/assets/probe-script-dxh1a2b3c.js" }
+        div { id: "loads-a-script" }
+    }
+}
+
+#[component]
+fn LoadsAStylesheet() -> Element {
+    rsx! {
+        document::Link {
+            rel: "stylesheet",
+            href: "/assets/probe-style-dxhabc.css",
+            id: "probe-style",
+        }
+        div { id: "loads-a-stylesheet" }
     }
 }
