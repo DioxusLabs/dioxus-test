@@ -20,8 +20,6 @@ use dioxus_test::{
 use std::{rc::Rc, time::Duration};
 use wasm_bindgen::JsCast;
 
-wasm_bindgen_test::wasm_bindgen_test_configure!(run_in_browser);
-
 fn element(tester: &DocumentTester, css: &str) -> dioxus_test::ResolvedElement {
     tester
         .query(css)

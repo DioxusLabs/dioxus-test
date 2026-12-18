@@ -152,17 +152,16 @@ pub use dioxus_test_macros::test;
 
 // Lets `#[dioxus_test::test]` refer to this crate by name when it is used inside it.
 extern crate self as dioxus_test;
+
+/// What `#[dioxus_test::test]` expands to. Not part of the API.
+#[doc(hidden)]
+pub mod __private {
+    pub use tokio;
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    pub use wasm_bindgen_test;
+}
 pub use document::{DocumentTester, render};
 pub use element::ResolvedElement;
 pub use query::{QueryByAriaProperties, by_name, by_placeholder, by_role, by_testid, by_tooltip};
 pub use result::{Result, TesterError};
 pub use timer::Elapsed;
-
-#[doc(hidden)]
-pub mod __private {
-    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
-    pub use tokio;
-
-    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-    pub use wasm_bindgen_test;
-}
