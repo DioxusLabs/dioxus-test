@@ -89,14 +89,14 @@ impl DocumentTester {
     /// Makes a script or stylesheet which the app loads with `document::Script` or `document::Link`
     /// available to the test, with the given `contents`.
     ///
-    /// An `asset!` is normally served by the bundler of the Dioxus CLI. A test has none, and in a
-    /// browser the request for it fails, so the component's JavaScript never runs. This inserts
+    /// An `asset!` is normally processed and served by the Dioxus CLI. A test has neither, and in
+    /// a browser the request for it fails, so the component's JavaScript never runs. This inserts
     /// the contents into the page where the app asked for the file.
     ///
-    /// `name` is the file name of the asset, such as `"focus-trap.js"`. It matches the URL the app
-    /// asks for whatever its directory or content hash. The component is not changed, and
-    /// requests for files which were not registered go out as usual. The contents usually come
-    /// from `include_str!` of the file the `asset!` points at:
+    /// `name` is the file name of the asset, such as `"focus-trap.js"`, with or without its
+    /// directory. The contents usually come from `include_str!` of the file the `asset!` points
+    /// at. The component is not changed, and requests for files which were not registered go out
+    /// as usual:
     ///
     /// ```no_run
     /// # use dioxus::prelude::*;
@@ -105,6 +105,12 @@ impl DocumentTester {
     /// let tester = dioxus_test::render(Dialog)
     ///     .with_asset("focus-trap.js", "window.createFocusTrap = () => {};");
     /// ```
+    ///
+    /// Without the CLI, the URL of an `asset!` does not say which file it is, so the file name
+    /// cannot be matched. A request which does not name its file gets every registered file of
+    /// its kind: all `.js` files for a script, all `.css` files for a stylesheet. Dioxus loads a
+    /// `Script` only once per URL, so these requests count as one. The registered files are
+    /// still all inserted.
     ///
     /// A script runs as soon as the component loads it, and a stylesheet becomes a `<style>`
     /// element, not a `<link>`. Images and anything else which the app requests by URL are not

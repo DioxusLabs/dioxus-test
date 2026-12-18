@@ -549,10 +549,8 @@ async fn awaiting_an_expectation_on_an_existing_element_finishes_at_once() {
 
 #[dioxus_test::test]
 async fn a_registered_script_runs_when_the_component_loads_it() -> dioxus_test::Result<()> {
-    let tester = render(LoadsAScript).with_asset(
-        "probe-script.js",
-        "var p = document.createElement('p'); p.id = 'asset-probe'; document.body.appendChild(p);",
-    );
+    let tester =
+        render(LoadsAScript).with_asset("probe-script.js", include_str!("assets/probe-script.js"));
 
     tester.query("#loads-a-script").immediately()?;
 
@@ -563,14 +561,18 @@ async fn a_registered_script_runs_when_the_component_loads_it() -> dioxus_test::
 
 #[dioxus_test::test]
 async fn a_registered_stylesheet_becomes_a_style_element() -> dioxus_test::Result<()> {
-    let tester = render(LoadsAStylesheet).with_asset("probe-style.css", "#x { color: red }");
+    let tester = render(LoadsAStylesheet)
+        .with_asset("probe-style.css", include_str!("assets/probe-style.css"));
 
     tester.query("#loads-a-stylesheet").immediately()?;
 
     let document = web_sys::window().unwrap().document().unwrap();
     let element = document.get_element_by_id("probe-style").unwrap();
     assert_eq!(element.tag_name(), "STYLE");
-    assert_eq!(element.text_content().as_deref(), Some("#x { color: red }"));
+    assert_eq!(
+        element.text_content().as_deref(),
+        Some("#probe { color: red }\n")
+    );
     Ok(())
 }
 
@@ -824,10 +826,13 @@ fn Delayed() -> Element {
     }
 }
 
+const PROBE_SCRIPT: Asset = asset!("/tests/assets/probe-script.js");
+const PROBE_STYLE: Asset = asset!("/tests/assets/probe-style.css");
+
 #[component]
 fn LoadsAScript() -> Element {
     rsx! {
-        document::Script { src: "/assets/probe-script-dxh1a2b3c.js" }
+        document::Script { src: PROBE_SCRIPT }
         div { id: "loads-a-script" }
     }
 }
@@ -837,7 +842,7 @@ fn LoadsAStylesheet() -> Element {
     rsx! {
         document::Link {
             rel: "stylesheet",
-            href: "/assets/probe-style-dxhabc.css",
+            href: PROBE_STYLE,
             id: "probe-style",
         }
         div { id: "loads-a-stylesheet" }

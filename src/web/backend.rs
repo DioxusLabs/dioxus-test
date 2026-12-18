@@ -4,7 +4,6 @@ use super::{
 };
 use crate::{
     TesterError,
-    assets::asset_name,
     backend::{AriaTree, Backend, NodeHandle, PointerAction, PointerKind, WheelAction, WheelDelta},
 };
 use dioxus::core::{Event, VirtualDom};
@@ -22,7 +21,7 @@ pub struct WebBackend {
     driver: Driver,
     /// The element under the (simulated) mouse pointer.
     hovered: RefCell<Option<Element>>,
-    /// The scripts and stylesheets the test registered, by [asset_name].
+    /// The scripts and stylesheets the test registered.
     assets: Assets,
     /// The `buttons` bit mask of the held buttons.
     buttons: Cell<u16>,
@@ -61,9 +60,7 @@ impl Backend for WebBackend {
     }
 
     fn register_asset(&self, name: &str, contents: &str) {
-        self.assets
-            .borrow_mut()
-            .insert(asset_name(name), contents.to_string());
+        self.assets.borrow_mut().register(name, contents);
     }
 
     fn pump(&self) -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + '_>> {

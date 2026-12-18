@@ -1,15 +1,15 @@
-//! The document which the app sees on the web backend. It is `dioxus-web`'s document, except that
-//! scripts and stylesheets which the test registered are inserted with their contents instead of
-//! being requested by URL.
-//!
-//! An `asset!` resolves to `/assets/<name>-dxh<hash>.<ext>` when no bundler is involved, and the
-//! server of the test runner has no such file. See [crate::DocumentTester::with_asset].
-
-use crate::assets::asset_name;
+use crate::assets::AssetRegistry;
 use dioxus::document::{Document, Eval, LinkProps, MetaProps, ScriptProps, StyleProps};
 use dioxus_web::WebDocument;
-use std::{cell::RefCell, collections::HashMap, rc::Rc};
+use std::{cell::RefCell, rc::Rc};
 
+/// The document which the app sees on the web backend. It is `dioxus-web`'s document, except that
+/// scripts and stylesheets which the test registered are inserted with their contents instead of
+/// being requested by URL.
+///
+/// Without the Dioxus CLI, an `asset!` resolves to a URL which the server of the test runner does
+/// not serve, and which does not even say which file it is. See
+/// [crate::DocumentTester::with_asset].
 pub(super) struct TestDocument {
     inner: WebDocument,
     assets: Assets,
@@ -46,40 +46,43 @@ impl Document for TestDocument {
     }
 
     fn create_script(&self, props: ScriptProps) {
-        match props.src.as_deref().and_then(|src| self.registered(src)) {
-            Some(contents) => {
-                let attributes: Vec<_> = props
-                    .attributes()
-                    .into_iter()
-                    .filter(|(name, _)| *name != "src")
-                    .collect();
-                append_to_head("script", &attributes, &contents);
-            }
-            None => self.inner.create_script(props),
+        let contents = match props.src.as_deref() {
+            Some(src) => self.registered(src, "js"),
+            None => Vec::new(),
+        };
+        if contents.is_empty() {
+            return self.inner.create_script(props);
+        }
+        let attributes: Vec<_> = props
+            .attributes()
+            .into_iter()
+            .filter(|(name, _)| *name != "src")
+            .collect();
+        for contents in contents {
+            append_to_head("script", &attributes, &contents);
         }
     }
 
     fn create_link(&self, props: LinkProps) {
         let contents = match (props.rel.as_deref(), props.href.as_deref()) {
-            (Some("stylesheet"), Some(href)) => self.registered(href),
-            _ => None,
+            (Some("stylesheet"), Some(href)) => self.registered(href, "css"),
+            _ => Vec::new(),
         };
-        match contents {
-            Some(contents) => {
-                let attributes: Vec<_> = props
-                    .attributes()
-                    .into_iter()
-                    .filter(|(name, _)| !LINK_ONLY.contains(name))
-                    .collect();
-                append_to_head("style", &attributes, &contents);
-            }
-            None => self.inner.create_link(props),
+        if contents.is_empty() {
+            return self.inner.create_link(props);
+        }
+        let attributes: Vec<_> = props
+            .attributes()
+            .into_iter()
+            .filter(|(name, _)| !LINK_ONLY.contains(name))
+            .collect();
+        for contents in contents {
+            append_to_head("style", &attributes, &contents);
         }
     }
 }
 
-/// The contents of the registered assets by [asset_name].
-pub(super) type Assets = Rc<RefCell<HashMap<String, String>>>;
+pub(super) type Assets = Rc<RefCell<AssetRegistry>>;
 
 /// Attributes of a `<link>` which mean nothing on the `<style>` that replaces it.
 const LINK_ONLY: &[&str] = &[
@@ -98,8 +101,8 @@ const LINK_ONLY: &[&str] = &[
 ];
 
 impl TestDocument {
-    fn registered(&self, url: &str) -> Option<String> {
-        self.assets.borrow().get(&asset_name(url)).cloned()
+    fn registered(&self, url: &str, extension: &str) -> Vec<String> {
+        self.assets.borrow().find(url, extension)
     }
 }
 
