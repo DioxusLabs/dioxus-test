@@ -115,99 +115,119 @@ pub struct WheelAction {
 /// The operations of a document which a `Query` or a
 /// [ResolvedElement](crate::ResolvedElement) needs.
 pub trait Backend {
-    // Lifecycle.
     /// Lays out and builds the document for a window of the given size in pixels.
     ///
     /// The tester calls this once, before querying or interacting with the document. Root context
     /// may be provided before the build.
     fn build(&self, window_size: (u32, u32));
+
     /// Calls `provide` with the app's [VirtualDom], so the tester can provide root context.
     fn provide_root_context(&self, provide: &dyn Fn(&VirtualDom));
+
     /// Waits until the app has work to do, then does one round of it and applies the result to
     /// the document.
     ///
     /// This may wait forever. The caller adds the timeout, and must be able to drop the future
     /// without losing work.
     fn pump(&self) -> Pin<Box<dyn Future<Output = ()> + '_>>;
+
     /// Advances the simulated clock by `duration`, including CSS animations and other
     /// time-dependent state.
     fn advance_time(&self, duration: Duration);
+
     /// Dispatches a `keydown` event with `key` and `modifiers`, normally to the focused element.
     ///
     /// If the event is not prevented, the backend also applies the key's normal default action.
     fn key_down(&self, key: Key, modifiers: Modifiers) -> crate::Result<()>;
+
     /// Dispatches a `keyup` event with `key` and `modifiers`, normally to the focused element.
     ///
     /// If the event is not prevented, the backend also applies any default action associated with
     /// releasing the key.
     fn key_up(&self, key: Key, modifiers: Modifiers) -> crate::Result<()>;
 
-    // Structure, for queries.
     /// Returns the root node used as the scope for queries which have no parent.
     fn root(&self) -> NodeHandle;
+
     /// Returns the outer HTML of the root element, for diagnostics when a query has no parent.
     fn root_element_html(&self) -> String;
+
     /// Checks that `css` is a valid CSS selector list.
     ///
     /// Returns [TesterError::InvalidCssSelector] if it is not.
     fn validate_selector(&self, css: &str) -> Result<(), TesterError>;
+
     /// Returns the first descendant of `scope` matching `css` in document order, or `None` if
     /// there is no match.
     ///
     /// The selector must have been validated with [Backend::validate_selector]. An invalid
     /// selector returns `None`.
     fn select_first(&self, scope: &NodeHandle, css: &str) -> Option<NodeHandle>;
+
     /// Returns all descendants of `scope` matching `css` in document order.
     ///
     /// The selector must have been validated with [Backend::validate_selector]. An invalid
     /// selector returns an empty vector.
     fn select_all(&self, scope: &NodeHandle, css: &str) -> Vec<NodeHandle>;
+
     /// Builds the accessibility tree for the current document, associating each AccessKit node
     /// with its [NodeHandle].
     fn aria_tree(&self) -> AriaTree;
 
-    // Reads.
     /// Returns the root element used for root-level interactions and assertions.
     fn root_element(&self) -> NodeHandle;
+
     /// Returns the outer HTML of `node`, including the node itself.
     fn outer_html(&self, node: &NodeHandle) -> String;
+
     /// Returns the HTML contents of `node`, excluding the node itself.
     fn inner_html(&self, node: &NodeHandle) -> String;
+
     /// Returns the value of `name` on `node`, or `None` if it has no such value.
     ///
     /// A backend may expose a live DOM property as its corresponding logical attribute.
     fn attribute(&self, node: &NodeHandle, name: &str) -> Option<String>;
+
     /// Returns whether `node` has keyboard focus.
     fn has_focus(&self, node: &NodeHandle) -> bool;
+
     /// Returns the outer HTML of the focused element, or `None` if no element has keyboard focus.
     fn focus_node_html(&self) -> Option<String>;
+
     /// Returns whether the pointer is over `node` or one of its descendants.
     fn is_hovered(&self, node: &NodeHandle) -> bool;
+
     /// Returns the border-box width and height of `node` as `(width, height)`.
     fn size(&self, node: &NodeHandle) -> (f32, f32);
+
     /// Converts a fractional position within `node`'s border box to pointer coordinates.
     ///
     /// `(0.0, 0.0)` is the upper-left corner and `(1.0, 1.0)` is the lower-right corner.
     fn coordinates_of(&self, node: &NodeHandle, x_relative: f32, y_relative: f32) -> Coordinates;
 
-    // Interaction.
     /// Dispatches one `click` event directly to `node` with `modifiers`.
     ///
     /// This does not hit test or dispatch accompanying pointer down and up events.
     fn click(&self, node: &NodeHandle, modifiers: Modifiers) -> crate::Result<()>;
+
     /// Dispatches two `click` events followed by one `dblclick` event directly to `node`.
     fn double_click(&self, node: &NodeHandle, modifiers: Modifiers) -> crate::Result<()>;
+
     /// Hit-tests the action's coordinates and dispatches the event sequence for its kind,
     /// updating hover and button state.
     fn pointer(&self, action: PointerAction) -> crate::Result<()>;
+
     /// Hit-tests the action's coordinates and dispatches a `wheel` event with its delta and
     /// modifiers.
     fn wheel(&self, action: WheelAction) -> crate::Result<()>;
+
     /// Requests keyboard focus for `node`.
     fn focus(&self, node: &NodeHandle) -> crate::Result<()>;
+
     /// Sets a text control's value to `text`, where supported, and dispatches an `input` event
     /// directly to `node`.
     fn input(&self, node: &NodeHandle, text: String) -> crate::Result<()>;
+
     /// Delivers `event` to the Dioxus element represented by `node` under `name`.
     ///
     /// The event's propagation flag is preserved. Returns an error if the node has no Dioxus
