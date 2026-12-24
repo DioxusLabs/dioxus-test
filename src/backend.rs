@@ -7,111 +7,6 @@ use std::{
     any::Any, collections::HashMap, fmt::Debug, future::Future, pin::Pin, rc::Rc, time::Duration,
 };
 
-/// What a [Backend] stores behind a [NodeHandle]. It is implemented for every type which is
-/// `Any + Debug + PartialEq`, so a backend does not implement it itself.
-pub trait NodeData: Any + Debug {
-    fn as_any(&self) -> &dyn Any;
-    fn eq_dyn(&self, other: &dyn NodeData) -> bool;
-}
-
-impl<T: Any + Debug + PartialEq> NodeData for T {
-    fn as_any(&self) -> &dyn Any {
-        self
-    }
-
-    fn eq_dyn(&self, other: &dyn NodeData) -> bool {
-        other
-            .as_any()
-            .downcast_ref::<T>()
-            .is_some_and(|other| self == other)
-    }
-}
-
-/// An opaque reference to an element of a [Backend]'s document.
-///
-/// The backend which created a handle is the only one that can read it. Handles of different
-/// backends are never equal.
-#[derive(Clone, Debug)]
-pub struct NodeHandle(Rc<dyn NodeData>);
-
-impl NodeHandle {
-    pub fn new<T: Any + Debug + PartialEq>(data: T) -> Self {
-        Self(Rc::new(data))
-    }
-
-    /// The data this handle was created from, if it is of type `T`.
-    pub fn downcast_ref<T: Any>(&self) -> Option<&T> {
-        self.0.as_any().downcast_ref()
-    }
-}
-
-impl PartialEq for NodeHandle {
-    fn eq(&self, other: &Self) -> bool {
-        self.0.eq_dyn(&*other.0)
-    }
-}
-
-impl Eq for NodeHandle {}
-
-/// The accessibility tree of a document, with the element behind each entry.
-pub struct AriaTree {
-    pub(crate) nodes_by_node_id: HashMap<accesskit::NodeId, accesskit::Node>,
-    pub(crate) handles: HashMap<accesskit::NodeId, NodeHandle>,
-}
-
-impl AriaTree {
-    pub(crate) fn get_node(&self, node_id: accesskit::NodeId) -> Option<&accesskit::Node> {
-        self.nodes_by_node_id.get(&node_id)
-    }
-
-    pub(crate) fn handle_of(&self, node_id: accesskit::NodeId) -> NodeHandle {
-        self.handles[&node_id].clone()
-    }
-
-    pub(crate) fn id_of(&self, handle: &NodeHandle) -> Option<accesskit::NodeId> {
-        self.handles
-            .iter()
-            .find_map(|(id, candidate)| (candidate == handle).then_some(*id))
-    }
-}
-
-/// What a pointer interaction does. Each kind is dispatched as one unit by the backend.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PointerKind {
-    /// A finger going down and coming back up.
-    Tap,
-    FingerDown,
-    FingerUp,
-    FingerMove,
-    FingerCancel,
-    MouseDown,
-    MouseUp,
-    MouseMove,
-    MouseLeave,
-}
-
-/// A pointer interaction at a position. There is no node: the position is hit tested.
-pub struct PointerAction {
-    pub kind: PointerKind,
-    pub coords: Coordinates,
-    /// The button which is pressed or released. Not used by moves and leaves.
-    pub button: MouseButton,
-    pub modifiers: Modifiers,
-}
-
-/// A wheel delta in the DOM's convention: positive is right, respectively down.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum WheelDelta {
-    Lines(f64, f64),
-    Pixels(f64, f64),
-}
-
-pub struct WheelAction {
-    pub delta: WheelDelta,
-    pub coords: Coordinates,
-    pub modifiers: Modifiers,
-}
-
 /// The operations of a document which a `Query` or a
 /// [ResolvedElement](crate::ResolvedElement) needs.
 pub trait Backend {
@@ -238,4 +133,109 @@ pub trait Backend {
         name: &str,
         event: Event<PlatformEventData>,
     ) -> crate::Result<()>;
+}
+
+/// What a [Backend] stores behind a [NodeHandle]. It is implemented for every type which is
+/// `Any + Debug + PartialEq`, so a backend does not implement it itself.
+pub trait NodeData: Any + Debug {
+    fn as_any(&self) -> &dyn Any;
+    fn eq_dyn(&self, other: &dyn NodeData) -> bool;
+}
+
+impl<T: Any + Debug + PartialEq> NodeData for T {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn eq_dyn(&self, other: &dyn NodeData) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<T>()
+            .is_some_and(|other| self == other)
+    }
+}
+
+/// An opaque reference to an element of a [Backend]'s document.
+///
+/// The backend which created a handle is the only one that can read it. Handles of different
+/// backends are never equal.
+#[derive(Clone, Debug)]
+pub struct NodeHandle(Rc<dyn NodeData>);
+
+impl NodeHandle {
+    pub fn new<T: Any + Debug + PartialEq>(data: T) -> Self {
+        Self(Rc::new(data))
+    }
+
+    /// The data this handle was created from, if it is of type `T`.
+    pub fn downcast_ref<T: Any>(&self) -> Option<&T> {
+        self.0.as_any().downcast_ref()
+    }
+}
+
+impl PartialEq for NodeHandle {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.eq_dyn(&*other.0)
+    }
+}
+
+impl Eq for NodeHandle {}
+
+/// The accessibility tree of a document, with the element behind each entry.
+pub struct AriaTree {
+    pub(crate) nodes_by_node_id: HashMap<accesskit::NodeId, accesskit::Node>,
+    pub(crate) handles: HashMap<accesskit::NodeId, NodeHandle>,
+}
+
+impl AriaTree {
+    pub(crate) fn get_node(&self, node_id: accesskit::NodeId) -> Option<&accesskit::Node> {
+        self.nodes_by_node_id.get(&node_id)
+    }
+
+    pub(crate) fn handle_of(&self, node_id: accesskit::NodeId) -> NodeHandle {
+        self.handles[&node_id].clone()
+    }
+
+    pub(crate) fn id_of(&self, handle: &NodeHandle) -> Option<accesskit::NodeId> {
+        self.handles
+            .iter()
+            .find_map(|(id, candidate)| (candidate == handle).then_some(*id))
+    }
+}
+
+/// What a pointer interaction does. Each kind is dispatched as one unit by the backend.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PointerKind {
+    /// A finger going down and coming back up.
+    Tap,
+    FingerDown,
+    FingerUp,
+    FingerMove,
+    FingerCancel,
+    MouseDown,
+    MouseUp,
+    MouseMove,
+    MouseLeave,
+}
+
+/// A pointer interaction at a position. There is no node: the position is hit tested.
+pub struct PointerAction {
+    pub kind: PointerKind,
+    pub coords: Coordinates,
+    /// The button which is pressed or released. Not used by moves and leaves.
+    pub button: MouseButton,
+    pub modifiers: Modifiers,
+}
+
+/// A wheel delta in the DOM's convention: positive is right, respectively down.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum WheelDelta {
+    Lines(f64, f64),
+    Pixels(f64, f64),
+}
+
+pub struct WheelAction {
+    pub delta: WheelDelta,
+    pub coords: Coordinates,
+    pub modifiers: Modifiers,
 }
