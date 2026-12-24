@@ -1,59 +1,47 @@
-use crate::{DocumentTester, TesterError, condition::ElementFraction};
-use blitz_dom::{BaseDocument, Document as _, Node, Point};
-use blitz_traits::events::{
-    BlitzFocusEvent, BlitzPointerEvent, BlitzPointerId, BlitzWheelDelta, BlitzWheelEvent,
-    BlitzWheelPhase, BlitzWheelSource, MouseEventButton, MouseEventButtons, PointerCoords,
+use crate::{
+    TesterError,
+    backend::{Backend, NodeHandle, PointerAction, PointerKind, WheelAction, WheelDelta},
+    condition::ElementFraction,
 };
-use dioxus::core::{ElementId, Event};
+use dioxus::core::Event;
 use dioxus_html::{
     Modifiers, PlatformEventData,
     geometry::{Coordinates, euclid::Point2D},
     input_data::MouseButton,
 };
-use dioxus_native_dom::{DioxusDocument, synthetic_click_event, synthetic_form_event};
-use std::{
-    cell::{Cell, RefCell, RefMut},
-    ops::Deref,
-    rc::Rc,
-};
+use std::rc::Rc;
 
 /// A reference to DOM node managed by a [crate::DocumentTester].
 ///
 /// This provides facilities for interacting with the node, querying its layout properties, and
 /// obtaining its content.
 pub struct ResolvedElement {
-    document: Rc<RefCell<DioxusDocument>>,
-    button_state: Rc<Cell<MouseEventButtons>>,
-    node_id: NodeId,
-    now: f64,
+    backend: Rc<dyn Backend>,
+    node: NodeHandle,
     /// The coordinates at which a pointer action will take place on this element. If not present,
     /// then these are taken to be the centre of the element.
     action_coords: Option<Coordinates>,
     /// The button to be used for any pointer down/up events dispatched on this event.
-    trigger_button: MouseEventButton,
+    trigger_button: MouseButton,
     /// The keyboard modifiers to be used for any pointer down/up events dispatched on this event.
     modifiers: Modifiers,
 }
 
 impl ResolvedElement {
     pub(crate) fn new(
-        document: Rc<RefCell<DioxusDocument>>,
-        button_state: Rc<Cell<MouseEventButtons>>,
-        node_id: NodeId,
-        now: f64,
+        backend: Rc<dyn Backend>,
+        node: NodeHandle,
         action_position: Option<Point2D<f32, ElementFraction>>,
         trigger_button: Option<MouseButton>,
         modifiers: Modifiers,
     ) -> Self {
-        let action_coords = action_position
-            .map(|position| Self::to_coordinates(document.clone(), node_id, position));
+        let action_coords =
+            action_position.map(|position| backend.coordinates_of(&node, position.x, position.y));
         Self {
-            document,
-            button_state,
-            node_id,
-            now,
+            backend,
+            node,
             action_coords,
-            trigger_button: to_blitz_button(trigger_button.unwrap_or_default()),
+            trigger_button: trigger_button.unwrap_or_default(),
             modifiers,
         }
     }
@@ -76,16 +64,7 @@ impl ResolvedElement {
     /// associated with dispatching a click event, including `pointerdown` and `pointerup` are _not_
     /// dispatched. To dispatch all such events, use [`tap()`][ResolvedElement::tap].
     pub fn click(&self) -> crate::Result<()> {
-        let guard = self.document.borrow();
-        let event = Event::new(
-            Rc::new(PlatformEventData::new(synthetic_click_event(
-                self.node_id.resolve(&guard.inner()),
-                self.modifiers,
-            ))),
-            true,
-        );
-        drop(guard);
-        self.send_event("click", event)
+        self.backend.click(&self.node, self.modifiers)
     }
 
     /// Dispatches the events associated with tapping the element.
@@ -107,25 +86,7 @@ impl ResolvedElement {
     /// These are invoked at the next opportunity; see
     /// [`DocumentTester::crate`](crate::DocumentTester::pump).
     pub fn tap(&self) -> crate::Result<()> {
-        self.button_state.set(
-            self.button_state
-                .get()
-                .union(MouseEventButtons::from(self.trigger_button)),
-        );
-        let down_event =
-            self.create_pointer_event(BlitzPointerId::finger(0), Some(self.trigger_button));
-        self.button_state.set(
-            self.button_state
-                .get()
-                .difference(MouseEventButtons::from(self.trigger_button)),
-        );
-        let up_event =
-            self.create_pointer_event(BlitzPointerId::finger(0), Some(self.trigger_button));
-        let mut document = self.document.borrow_mut();
-        document.handle_ui_event(blitz_traits::events::UiEvent::PointerDown(down_event));
-        document.handle_ui_event(blitz_traits::events::UiEvent::PointerUp(up_event));
-        DocumentTester::resolve_effects_and_styles(document, self.now);
-        Ok(())
+        self.send_pointer_event(PointerKind::Tap, self.action_coords())
     }
 
     /// Dispatches a double click, i.e., two `click` events followed by a `dblclick` event on this
@@ -147,18 +108,7 @@ impl ResolvedElement {
     /// `pointerdown` and `pointerup` are _not_ dispatched. To dispatch all such events, use
     /// [`tap()`][ResolvedElement::tap].
     pub fn double_click(&self) -> crate::Result<()> {
-        let guard = self.document.borrow();
-        let event = Event::new(
-            Rc::new(PlatformEventData::new(synthetic_click_event(
-                self.node_id.resolve(&guard.inner()),
-                self.modifiers,
-            ))),
-            true,
-        );
-        drop(guard);
-        self.send_event("click", event.clone())?;
-        self.send_event("click", event.clone())?;
-        self.send_event("dblclick", event)
+        self.backend.double_click(&self.node, self.modifiers)
     }
 
     /// Dispatches a double tap on this element.
@@ -188,16 +138,7 @@ impl ResolvedElement {
     /// These are invoked at the next opportunity; see
     /// [`DocumentTester::crate`](crate::DocumentTester::pump).
     pub fn pointer_down(&self) -> crate::Result<()> {
-        self.button_state.set(
-            self.button_state
-                .get()
-                .union(MouseEventButtons::from(self.trigger_button)),
-        );
-        let event = self.create_pointer_event(BlitzPointerId::finger(0), Some(self.trigger_button));
-        let mut document = self.document.borrow_mut();
-        document.handle_ui_event(blitz_traits::events::UiEvent::PointerDown(event.clone()));
-        DocumentTester::resolve_effects_and_styles(document, self.now);
-        Ok(())
+        self.send_pointer_event(PointerKind::FingerDown, self.action_coords())
     }
 
     /// Dispatches a pointer up event on the element.
@@ -205,16 +146,7 @@ impl ResolvedElement {
     /// These are invoked at the next opportunity; see
     /// [`DocumentTester::crate`](crate::DocumentTester::pump).
     pub fn pointer_up(&self) -> crate::Result<()> {
-        self.button_state.set(
-            self.button_state
-                .get()
-                .difference(MouseEventButtons::from(self.trigger_button)),
-        );
-        let event = self.create_pointer_event(BlitzPointerId::finger(0), Some(self.trigger_button));
-        let mut document = self.document.borrow_mut();
-        document.handle_ui_event(blitz_traits::events::UiEvent::PointerUp(event));
-        DocumentTester::resolve_effects_and_styles(document, self.now);
-        Ok(())
+        self.send_pointer_event(PointerKind::FingerUp, self.action_coords())
     }
 
     /// Dispatches a pointer move event on the element.
@@ -226,11 +158,7 @@ impl ResolvedElement {
     /// These are invoked at the next opportunity; see
     /// [`DocumentTester::crate`](crate::DocumentTester::pump).
     pub fn move_pointer_to(&self, destination: Coordinates) -> crate::Result<()> {
-        let event = self.create_pointer_event_at(BlitzPointerId::finger(0), destination, None);
-        let mut document = self.document.borrow_mut();
-        document.handle_ui_event(blitz_traits::events::UiEvent::PointerMove(event));
-        DocumentTester::resolve_effects_and_styles(document, self.now);
-        Ok(())
+        self.send_pointer_event(PointerKind::FingerMove, destination)
     }
 
     /// Dispatches a pointer cancel event on the element.
@@ -246,16 +174,7 @@ impl ResolvedElement {
     /// These are invoked at the next opportunity; see
     /// [`DocumentTester::crate`](crate::DocumentTester::pump).
     pub fn pointer_cancel(&self) -> crate::Result<()> {
-        self.button_state.set(
-            self.button_state
-                .get()
-                .difference(MouseEventButtons::from(self.trigger_button)),
-        );
-        let event = self.create_pointer_event(BlitzPointerId::finger(0), None);
-        let mut document = self.document.borrow_mut();
-        document.handle_ui_event(blitz_traits::events::UiEvent::PointerCancel(event));
-        DocumentTester::resolve_effects_and_styles(document, self.now);
-        Ok(())
+        self.send_pointer_event(PointerKind::FingerCancel, self.action_coords())
     }
 
     /// Dispatches a pointer leave event, moving the mouse pointer out of the document.
@@ -276,11 +195,7 @@ impl ResolvedElement {
     /// These are invoked at the next opportunity; see
     /// [`DocumentTester::crate`](crate::DocumentTester::pump).
     pub fn pointer_leave(&self) -> crate::Result<()> {
-        let event = self.create_pointer_event(BlitzPointerId::mouse(), None);
-        let mut document = self.document.borrow_mut();
-        document.handle_ui_event(blitz_traits::events::UiEvent::PointerLeave(event));
-        DocumentTester::resolve_effects_and_styles(document, self.now);
-        Ok(())
+        self.send_pointer_event(PointerKind::MouseLeave, self.action_coords())
     }
 
     /// Dispatches a mouse down event on the element.
@@ -299,16 +214,7 @@ impl ResolvedElement {
     /// These are invoked at the next opportunity; see
     /// [`DocumentTester::crate`](crate::DocumentTester::pump).
     pub fn mouse_down(&self) -> crate::Result<()> {
-        self.button_state.set(
-            self.button_state
-                .get()
-                .union(MouseEventButtons::from(self.trigger_button)),
-        );
-        let event = self.create_pointer_event(BlitzPointerId::mouse(), Some(self.trigger_button));
-        let mut document = self.document.borrow_mut();
-        document.handle_ui_event(blitz_traits::events::UiEvent::PointerDown(event));
-        DocumentTester::resolve_effects_and_styles(document, self.now);
-        Ok(())
+        self.send_pointer_event(PointerKind::MouseDown, self.action_coords())
     }
 
     /// Dispatches a mouse up event on the element.
@@ -324,16 +230,7 @@ impl ResolvedElement {
     /// These are invoked at the next opportunity; see
     /// [`DocumentTester::crate`](crate::DocumentTester::pump).
     pub fn mouse_up(&self) -> crate::Result<()> {
-        self.button_state.set(
-            self.button_state
-                .get()
-                .difference(MouseEventButtons::from(self.trigger_button)),
-        );
-        let event = self.create_pointer_event(BlitzPointerId::mouse(), Some(self.trigger_button));
-        let mut document = self.document.borrow_mut();
-        document.handle_ui_event(blitz_traits::events::UiEvent::PointerUp(event));
-        DocumentTester::resolve_effects_and_styles(document, self.now);
-        Ok(())
+        self.send_pointer_event(PointerKind::MouseUp, self.action_coords())
     }
 
     /// Dispatches a mouse move event on the element.
@@ -346,11 +243,7 @@ impl ResolvedElement {
     /// events for entering the element if the pointer was not already over it. These are invoked
     /// at the next opportunity; see [`DocumentTester::crate`](crate::DocumentTester::pump).
     pub fn move_mouse_to(&self, destination: Coordinates) -> crate::Result<()> {
-        let event = self.create_pointer_event_at(BlitzPointerId::mouse(), destination, None);
-        let mut document = self.document.borrow_mut();
-        document.handle_ui_event(blitz_traits::events::UiEvent::PointerMove(event));
-        DocumentTester::resolve_effects_and_styles(document, self.now);
-        Ok(())
+        self.send_pointer_event(PointerKind::MouseMove, destination)
     }
 
     /// Dispatches an event to simulate the pointer moving over this element, to the position given
@@ -367,39 +260,16 @@ impl ResolvedElement {
     /// The runtime then invokes the associated event handlers, if present, on the next
     /// opportunity.
     pub fn hover(&self) -> crate::Result<()> {
-        let event = self.create_pointer_event(BlitzPointerId::mouse(), None);
-        let mut document = self.document.borrow_mut();
-        document.handle_ui_event(blitz_traits::events::UiEvent::PointerMove(event));
-        DocumentTester::resolve_effects_and_styles(document, self.now);
-        Ok(())
+        self.send_pointer_event(PointerKind::MouseMove, self.action_coords())
     }
 
-    fn create_pointer_event(
-        &self,
-        id: BlitzPointerId,
-        button: Option<MouseEventButton>,
-    ) -> BlitzPointerEvent {
-        let coords = self.action_coords();
-        self.create_pointer_event_at(id, coords, button)
-    }
-
-    fn create_pointer_event_at(
-        &self,
-        id: BlitzPointerId,
-        coords: Coordinates,
-        button: Option<MouseEventButton>,
-    ) -> BlitzPointerEvent {
-        BlitzPointerEvent {
-            id,
-            is_primary: true,
-            coords: Self::to_pointer_coords(coords),
-            mods: self.modifiers,
-            button: button.unwrap_or_default(),
-            buttons: self.button_state.get(),
-            details: Default::default(),
-            element: Default::default(),
-            active_pointers: Default::default(),
-        }
+    fn send_pointer_event(&self, kind: PointerKind, coords: Coordinates) -> crate::Result<()> {
+        self.backend.send_pointer_event(PointerAction {
+            kind,
+            coords,
+            button: self.trigger_button,
+            modifiers: self.modifiers,
+        })
     }
 
     /// Dispatches an event to simulate mouse wheel scrolling by the given numbers of horizontal and
@@ -431,9 +301,7 @@ impl ResolvedElement {
     /// Keyboard modifiers set by [`with_modifiers()`](Self::with_modifiers) are applied.
     /// [`with_button()`](Self::with_button) has no effect.
     pub fn wheel_lines(&self, horizontal_lines: f64, vertical_lines: f64) -> crate::Result<()> {
-        // Blitz's convention for the scroll direction is the inverse of the DOM's, which this
-        // crate uses. So we negate the input to build the delta.
-        self.send_wheel_event(BlitzWheelDelta::Lines(-horizontal_lines, -vertical_lines))
+        self.send_wheel_event(WheelDelta::Lines(horizontal_lines, vertical_lines))
     }
 
     /// Dispatches an event to simulate mouse wheel scrolling by the given numbers of horizontal and
@@ -462,57 +330,18 @@ impl ResolvedElement {
     /// Keyboard modifiers set by [`with_modifiers()`](Self::with_modifiers) are applied.
     /// [`with_button()`](Self::with_button) has no effect.
     pub fn wheel_pixels(&self, horizontal_pixels: f64, vertical_pixels: f64) -> crate::Result<()> {
-        // Blitz's convention for the scroll direction is the inverse of the DOM's, which this
-        // crate uses. So we negate the input to build the delta.
-        self.send_wheel_event(BlitzWheelDelta::Pixels(
-            -horizontal_pixels,
-            -vertical_pixels,
-        ))
+        self.send_wheel_event(WheelDelta::Pixels(horizontal_pixels, vertical_pixels))
     }
 
-    fn send_wheel_event(&self, delta: BlitzWheelDelta) -> crate::Result<()> {
-        if self.action_coords.is_some() || !self.is_hovered() {
-            self.hover()?; // Blitz sends the wheel event to the currently hovered element.
+    fn send_wheel_event(&self, delta: WheelDelta) -> crate::Result<()> {
+        if self.action_coords.is_some() || !self.backend.is_hovered(&self.node) {
+            self.hover()?; // The runtime sends the wheel event to the currently hovered element.
         }
-        let event = self.create_wheel_event(delta);
-        let mut document = self.document.borrow_mut();
-        document.handle_ui_event(blitz_traits::events::UiEvent::Wheel(event));
-        DocumentTester::resolve_effects_and_styles(document, self.now);
-        Ok(())
-    }
-
-    fn create_wheel_event(&self, delta: BlitzWheelDelta) -> BlitzWheelEvent {
-        BlitzWheelEvent {
+        self.backend.send_wheel_event(WheelAction {
             delta,
-            phase: BlitzWheelPhase::Moved,
-            source: BlitzWheelSource::Wheel,
-            coords: Self::to_pointer_coords(self.action_coords()),
-            buttons: self.button_state.get(),
-            mods: self.modifiers,
-            element: Default::default(),
-        }
-    }
-
-    fn is_hovered(&self) -> bool {
-        let guard = self.document.borrow();
-        let inner = guard.inner();
-        let hovered_id = inner.get_hover_node_id();
-        hovered_id.is_some_and(|hovered_id| {
-            inner
-                .node_chain(hovered_id)
-                .contains(&self.node_id.into_raw_id(&inner))
+            coords: self.action_coords(),
+            modifiers: self.modifiers,
         })
-    }
-
-    fn to_pointer_coords(coords: Coordinates) -> PointerCoords {
-        PointerCoords {
-            page_x: coords.page().x as f32,
-            page_y: coords.page().y as f32,
-            screen_x: coords.screen().x as f32,
-            screen_y: coords.screen().y as f32,
-            client_x: coords.client().x as f32,
-            client_y: coords.client().y as f32,
-        }
     }
 
     /// Dispatches an `input` event on this element with the given `text`.
@@ -522,13 +351,7 @@ impl ResolvedElement {
     ///
     /// This does not respect the keyboard focus.
     pub(crate) fn input(&self, text: impl Into<String>) -> Result<(), TesterError> {
-        let guard = self.document.borrow();
-        let event = Event::new(
-            Rc::new(PlatformEventData::new(synthetic_form_event(text, vec![]))),
-            true,
-        );
-        drop(guard);
-        self.send_event("input", event)
+        self.backend.input(&self.node, text.into())
     }
 
     /// Sets the keyboard focus to this element.
@@ -537,8 +360,7 @@ impl ResolvedElement {
     /// [DocumentTester::key_down][crate::DocumentTester::key_down] and
     /// [DocumentTester::key_up][crate::DocumentTester::key_up] will be routed through this element.
     pub fn focus(&self) -> crate::Result<()> {
-        change_focus(self.document.borrow_mut(), self.node_id);
-        Ok(())
+        self.backend.focus(&self.node)
     }
 
     /// Sends an event with the given `name` to this element.
@@ -557,45 +379,18 @@ impl ResolvedElement {
     /// The `event` parameter must contain a [PlatformEventData] with a payload corresponding to the
     /// specific event type. This method panics if the event payload has the wrong type.
     pub fn send_event(&self, name: &str, event: Event<PlatformEventData>) -> crate::Result<()> {
-        let propagates = event.propagates();
-        let Some(element_id) = self.get_element_id() else {
-            return Err(TesterError::InteractionWithNonInteractiveElement(
-                name.to_string(),
-                self.outer_html(),
-            ));
-        };
-        let document = self.document.borrow_mut();
-        document
-            .vdom
-            .runtime()
-            .handle_event(name, Event::new(event.data, propagates), element_id);
-        DocumentTester::resolve_effects_and_styles(document, self.now);
-        Ok(())
+        self.backend.send_event(&self.node, name, event)
     }
 
     /// Returns a `String` consisting of the HTML of this element and all of its children.
     pub fn outer_html(&self) -> String {
-        let guard = self.document.borrow();
-        self.node_id.resolve(&guard.inner()).outer_html_pretty()
+        self.backend.outer_html(&self.node)
     }
 
     /// Returns a `String` consisting of the HTML of this element's children, not including this
     /// element itself.
     pub fn inner_html(&self) -> String {
-        let guard = self.document.borrow();
-        let inner_html_parts: Vec<_> = self
-            .node_id
-            .resolve(&guard.inner())
-            .children
-            .iter()
-            .filter_map(|child_id| {
-                guard
-                    .inner()
-                    .get_node(*child_id)
-                    .map(|child| child.outer_html())
-            })
-            .collect();
-        inner_html_parts.join("")
+        self.backend.inner_html(&self.node)
     }
 
     /// Returns the calculated [Coordinates] of the centre of this element.
@@ -629,36 +424,8 @@ impl ResolvedElement {
     /// the element and (1.0, 1.0) at the lower right of the element. So, for example, (0.5, 0.5) is
     /// the centre and (0.1, 0.9) is near the lower left corner of the element.
     pub fn coordinates_of(&self, x_relative: f32, y_relative: f32) -> Coordinates {
-        Self::to_coordinates(
-            self.document.clone(),
-            self.node_id,
-            Point2D::new(x_relative, y_relative),
-        )
-    }
-
-    fn to_coordinates(
-        document: Rc<RefCell<DioxusDocument>>,
-        node_id: NodeId,
-        position: Point2D<f32, ElementFraction>,
-    ) -> Coordinates {
-        let guard = document.borrow();
-        let document = guard.inner();
-        let node = node_id.resolve(&document);
-        let final_layout = node.final_layout();
-        let resolved_point = node.absolute_position(
-            position.x * final_layout.size.width + node.scroll_offset().x as f32,
-            position.y * final_layout.size.height + node.scroll_offset().y as f32,
-        );
-        Coordinates::new(
-            Self::to_point2d(resolved_point),
-            Self::to_point2d(resolved_point),
-            Self::to_point2d(resolved_point),
-            Self::to_point2d(resolved_point),
-        )
-    }
-
-    fn to_point2d<Space>(point: Point<f32>) -> Point2D<f64, Space> {
-        Point2D::new(point.x as f64, point.y as f64)
+        self.backend
+            .coordinates_of(&self.node, x_relative, y_relative)
     }
 
     /// Returns the calculated size of the border box of this element as a tuple (width, height) in
@@ -667,43 +434,19 @@ impl ResolvedElement {
     /// The border box includes the element's padding and border. This is the same box which
     /// [`upper_left()`](Self::upper_left) and [`lower_right()`](Self::lower_right) span.
     pub fn size(&self) -> (f32, f32) {
-        let guard = self.document.borrow();
-        let document = guard.inner();
-        let node = self.node_id.resolve(&document);
-        let size = node.final_layout().size;
-        (size.width, size.height)
-    }
-
-    fn get_element_id(&self) -> Option<ElementId> {
-        let guard = self.document.borrow();
-        get_element_id(&guard.inner(), self.node_id)
+        self.backend.size(&self.node)
     }
 
     pub(crate) fn attribute(&self, arg: &str) -> Option<String> {
-        let guard = self.document.borrow();
-        self.node_id
-            .resolve(&guard.inner())
-            .element_data()?
-            .attrs
-            .iter()
-            .find(|attr| *attr.name.local == *arg)
-            .map(|attr| attr.value.clone())
+        self.backend.attribute(&self.node, arg)
     }
 
     pub(crate) fn has_focus(&self) -> bool {
-        let document = self.document.borrow();
-        let base_document = document.inner();
-        let focus_node_id = base_document.get_focussed_node_id();
-        let this_node_id = self.node_id.into_raw_id(&base_document);
-        focus_node_id == Some(this_node_id)
+        self.backend.has_focus(&self.node)
     }
 
     pub(crate) fn focus_node_html(&self) -> Option<String> {
-        let document = self.document.borrow();
-        let base_document = document.inner();
-        let focus_node_id = base_document.get_focussed_node_id()?;
-        let focus_node = base_document.get_node(focus_node_id)?;
-        Some(focus_node.outer_html_pretty())
+        self.backend.focus_node_html()
     }
 
     fn action_coords(&self) -> Coordinates {
@@ -744,7 +487,7 @@ impl ResolvedElement {
             "with_button: button must not be Unknown"
         );
         Self {
-            trigger_button: to_blitz_button(button),
+            trigger_button: button,
             ..self
         }
     }
@@ -762,117 +505,17 @@ impl ResolvedElement {
     }
 }
 
-/// Converts the given Dioxus [MouseButton] into the corresponding Blitz [MouseEventButton].
-///
-/// Blitz has no counterpart for [MouseButton::Unknown]. This maps it to
-/// [MouseEventButton::Auxiliary], as `blitz-shell` does for mouse buttons it does not recognise.
-pub(crate) fn to_blitz_button(button: MouseButton) -> MouseEventButton {
-    match button {
-        MouseButton::Primary => MouseEventButton::Main,
-        MouseButton::Secondary => MouseEventButton::Secondary,
-        MouseButton::Auxiliary => MouseEventButton::Auxiliary,
-        MouseButton::Fourth => MouseEventButton::Fourth,
-        MouseButton::Fifth => MouseEventButton::Fifth,
-        MouseButton::Unknown => panic!("to_blitz_button: button must not be Unknown"),
-    }
-}
-
 impl std::fmt::Debug for ResolvedElement {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("ResolvedElement")
-            .field("node_id", &self.node_id)
+            .field("node", &self.node)
             .finish()
     }
 }
 
-#[derive(Debug, Clone, Copy)]
-pub(crate) enum NodeId {
-    Root,
-    Node(blitz_dom::NodeId),
-}
-
-impl NodeId {
-    pub(crate) fn into_raw_id<T: Deref<Target = BaseDocument>>(
-        self,
-        document: &T,
-    ) -> blitz_dom::NodeId {
-        match self {
-            NodeId::Root => document.root_node().id,
-            NodeId::Node(node_id) => node_id,
-        }
-    }
-
-    fn resolve<'doc, T: Deref<Target = BaseDocument> + 'doc>(
-        self,
-        document: &'doc T,
-    ) -> &'doc Node {
-        match self {
-            NodeId::Root => document.root_element(),
-            NodeId::Node(node_id) => document
-                .get_node(node_id)
-                .expect("Element must be attached"),
-        }
-    }
-}
-
-fn change_focus(mut guard: RefMut<DioxusDocument>, new_focus_node_id: NodeId) {
-    let mut base_document = guard.inner_mut();
-    let new_focus_id = new_focus_node_id.into_raw_id(&base_document);
-    let old_focus_id = base_document.get_focussed_node_id();
-    base_document.set_focus_to(new_focus_id);
-    drop(base_document);
-    if let Some(old_focus_id) = old_focus_id
-        && let Some(element_id) = get_element_id(&guard.inner(), NodeId::Node(old_focus_id))
-    {
-        guard.vdom.runtime().handle_event(
-            "blur",
-            Event::new(
-                Rc::new(PlatformEventData::new(Box::new(BlitzFocusEvent))),
-                false,
-            ),
-            element_id,
-        );
-        guard.vdom.runtime().handle_event(
-            "focusout",
-            Event::new(
-                Rc::new(PlatformEventData::new(Box::new(BlitzFocusEvent))),
-                true,
-            ),
-            element_id,
-        );
-    }
-    if let Some(element_id) = get_element_id(&guard.inner(), new_focus_node_id) {
-        guard.vdom.runtime().handle_event(
-            "focus",
-            Event::new(
-                Rc::new(PlatformEventData::new(Box::new(BlitzFocusEvent))),
-                false,
-            ),
-            element_id,
-        );
-        guard.vdom.runtime().handle_event(
-            "focusin",
-            Event::new(
-                Rc::new(PlatformEventData::new(Box::new(BlitzFocusEvent))),
-                true,
-            ),
-            element_id,
-        );
-    }
-}
-
-fn get_element_id(guard: &impl Deref<Target = BaseDocument>, node_id: NodeId) -> Option<ElementId> {
-    let element_data = node_id.resolve(guard).element_data()?;
-    let attr = element_data
-        .attrs
-        .iter()
-        .find(|attr| *attr.name.local == *"data-dioxus-id")?;
-    Some(ElementId::from_raw(attr.value.parse::<usize>().ok()?))
-}
-
 #[cfg(test)]
 mod tests {
-    use super::to_blitz_button;
+    use crate::native::to_blitz_button;
     use crate::{
         MouseButton, Result, by_testid,
         matchers::{eq, inner_html},

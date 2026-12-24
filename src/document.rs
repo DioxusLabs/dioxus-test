@@ -1,19 +1,15 @@
 use crate::{
+    backend::{Backend, NodeHandle},
     condition::{AllElementsCondition, ElementCondition, ElementFraction},
-    element::{NodeId, ResolvedElement},
+    element::ResolvedElement,
+    native::NativeBackend,
     query::{IntoQuery, Query},
     timer::{Elapsed, timeout},
 };
-use blitz_dom::Document as _;
-use blitz_traits::events::{BlitzKeyEvent, KeyState, MouseEventButtons, UiEvent};
 use dioxus::core::{Element, VirtualDom};
-use dioxus_html::{Code, Key, Modifiers, geometry::euclid::Point2D, input_data::MouseButton};
+use dioxus_html::{Key, Modifiers, geometry::euclid::Point2D, input_data::MouseButton};
 use dioxus_native_dom::{DioxusDocument, DocumentConfig};
-use std::{
-    cell::{Cell, Ref, RefCell, RefMut},
-    rc::Rc,
-    time::Duration,
-};
+use std::{cell::Cell, rc::Rc, time::Duration};
 
 /// The maximum time [DocumentTester] will wait for new events when running [DocumentTester::pump]
 /// before concluding that no new events are forthcoming.
@@ -27,9 +23,7 @@ pub fn render(element: fn() -> Element) -> DocumentTester {
 
 /// A wrapper which allows querying and interacting with a DOM in Dioxus tests.
 pub struct DocumentTester {
-    document: Rc<RefCell<DioxusDocument>>,
-    button_state: Rc<Cell<MouseEventButtons>>,
-    now: f64,
+    backend: Rc<dyn Backend>,
     window_size: Option<(u32, u32)>,
     built: Cell<bool>,
 }
@@ -38,17 +32,15 @@ impl DocumentTester {
     /// Constructs a new instance by rendering the given `element`.
     pub fn from_element(element: fn() -> Element) -> Self {
         let virtual_dom = VirtualDom::new(element);
-        let document = Rc::new(RefCell::new(DioxusDocument::new(
+        let document = DioxusDocument::new(
             virtual_dom,
             DocumentConfig {
                 style_threading: blitz_dom::StyleThreading::Sequential,
                 ..Default::default()
             },
-        )));
+        );
         Self {
-            document,
-            button_state: Default::default(),
-            now: 0.0,
+            backend: Rc::new(NativeBackend::new(document)),
             window_size: None,
             built: Cell::new(false),
         }
@@ -56,17 +48,15 @@ impl DocumentTester {
 
     /// Constructs a new instance from the given [VirtualDom].
     pub fn from_virtual_dom(virtual_dom: VirtualDom) -> Self {
-        let document = Rc::new(RefCell::new(DioxusDocument::new(
+        let document = DioxusDocument::new(
             virtual_dom,
             DocumentConfig {
                 style_threading: blitz_dom::StyleThreading::Sequential,
                 ..Default::default()
             },
-        )));
+        );
         Self {
-            document,
-            button_state: Default::default(),
-            now: 0.0,
+            backend: Rc::new(NativeBackend::new(document)),
             window_size: None,
             built: Cell::new(false),
         }
@@ -79,7 +69,8 @@ impl DocumentTester {
     /// See [Dioxus documentation](https://dioxuslabs.com/learn/0.7/essentials/basics/context) for
     /// more information on context.
     pub fn with_root_context<T: Clone + 'static>(self, context: T) -> Self {
-        self.document.borrow().vdom.provide_root_context(context);
+        self.backend
+            .provide_root_context(&|virtual_dom| virtual_dom.provide_root_context(context.clone()));
         self
     }
 
@@ -96,14 +87,7 @@ impl DocumentTester {
         if self.built.get() {
             return;
         }
-        let mut document = self.document.borrow_mut();
-        document.inner_mut().viewport_mut().window_size = self.window_size.unwrap_or((500, 800));
-        document.initial_build();
-        document.inner_mut().resolve(self.now);
-        // Process any effects which were triggered but not executed immediately during rendering,
-        // and rerender the vdom to reflect any state changes they make.
-        while document.poll(None) {}
-        drop(document);
+        self.backend.build(self.window_size.unwrap_or((500, 800)));
         self.built.set(true);
     }
 
@@ -142,25 +126,15 @@ impl DocumentTester {
     ///
     /// If this method is invoked with no pending asynchronous operations, then it times out after
     /// one second and returns `Err(Elapsed)`.
-    // Carrying the exclusively borrowed reference to DioxusDocument through the await point is
-    // unavoidable. We need an exclusive reference to the VirtualDom to invoke wait_for_work(),
-    // which is precisely the async method. This should be no problem as long as the test doesn't
-    // try multiple concurrent invocations of pump().
-    #[allow(clippy::await_holding_refcell_ref)]
     pub async fn pump(&self) -> Result<(), Elapsed> {
-        let mut document = self.document.borrow_mut();
-        timeout(PUMP_TIMEOUT, document.vdom.wait_for_work()).await?;
-        Self::resolve_effects_and_styles(document, self.now);
-        Ok(())
+        timeout(PUMP_TIMEOUT, self.backend.pump()).await
     }
 
     /// Advance the internal clock by the given [Duration].
     ///
     /// This advances any CSS animations which may be in progress and recalculates the layout.
     pub async fn advance_time(&mut self, duration: Duration) {
-        self.now += duration.as_secs_f64();
-        let mut document = self.document.borrow_mut();
-        document.inner_mut().resolve(self.now);
+        self.backend.advance_time(duration);
     }
 
     /// Returns an element referencing the root DOM node managed by this tester.
@@ -171,10 +145,8 @@ impl DocumentTester {
     pub fn root(&self) -> ResolvedElement {
         self.build();
         ResolvedElement::new(
-            self.document.clone(),
-            self.button_state.clone(),
-            NodeId::Root,
-            self.now,
+            self.backend.clone(),
+            self.backend.root_element(),
             None,
             None,
             Modifiers::empty(),
@@ -290,20 +262,7 @@ impl DocumentTester {
     /// ```
     pub fn key_down(&self, key: Key, modifiers: Modifiers) -> crate::Result<()> {
         self.build();
-        let event = BlitzKeyEvent {
-            key,
-            code: Code::Unidentified,
-            modifiers,
-            location: dioxus_html::Location::Standard,
-            is_auto_repeating: false,
-            is_composing: false,
-            state: KeyState::Pressed,
-            text: None,
-        };
-        let mut document = self.document_mut();
-        document.handle_ui_event(UiEvent::KeyDown(event));
-        Self::resolve_effects_and_styles(document, self.now);
-        Ok(())
+        self.backend.key_down(key, modifiers)
     }
 
     /// Triggers an event that the given `key` with the given `modifiers` has been released.
@@ -346,56 +305,27 @@ impl DocumentTester {
     /// ```
     pub fn key_up(&self, key: Key, modifiers: Modifiers) -> crate::Result<()> {
         self.build();
-        let event = BlitzKeyEvent {
-            key,
-            code: Code::Unidentified,
-            modifiers,
-            location: dioxus_html::Location::Standard,
-            is_auto_repeating: false,
-            is_composing: false,
-            state: KeyState::Released,
-            text: None,
-        };
-        let mut document = self.document_mut();
-        document.handle_ui_event(UiEvent::KeyUp(event));
-        Self::resolve_effects_and_styles(document, self.now);
-        Ok(())
+        self.backend.key_up(key, modifiers)
     }
 
     pub(crate) fn build_resolved_element(
         &self,
-        id: blitz_dom::NodeId,
+        node: NodeHandle,
         action_coords: Option<Point2D<f32, ElementFraction>>,
         trigger_button: Option<MouseButton>,
         modifiers: Modifiers,
     ) -> ResolvedElement {
         ResolvedElement::new(
-            self.document.clone(),
-            self.button_state.clone(),
-            NodeId::Node(id),
-            self.now,
+            self.backend.clone(),
+            node,
             action_coords,
             trigger_button,
             modifiers,
         )
     }
 
-    pub(crate) fn document(&self) -> Ref<'_, DioxusDocument> {
-        self.document.borrow()
-    }
-
-    fn document_mut(&self) -> RefMut<'_, DioxusDocument> {
-        self.document.borrow_mut()
-    }
-
-    /// Processes any effects immediately triggered by an event handler and re-resolve stye and
-    /// layout.
-    ///
-    /// This must run at the end of any event handler to ensure that any immediate effects of that
-    /// handler are reflected in the DOM.
-    pub(crate) fn resolve_effects_and_styles(mut document: RefMut<'_, DioxusDocument>, now: f64) {
-        while document.poll(None) {}
-        document.inner_mut().resolve(now);
+    pub(crate) fn backend(&self) -> &dyn Backend {
+        &*self.backend
     }
 }
 
