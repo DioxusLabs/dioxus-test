@@ -86,7 +86,7 @@ impl ResolvedElement {
     /// These are invoked at the next opportunity; see
     /// [`DocumentTester::crate`](crate::DocumentTester::pump).
     pub fn tap(&self) -> crate::Result<()> {
-        self.pointer(PointerKind::Tap, self.action_coords())
+        self.send_pointer_event(PointerKind::Tap, self.action_coords())
     }
 
     /// Dispatches a double click, i.e., two `click` events followed by a `dblclick` event on this
@@ -138,7 +138,7 @@ impl ResolvedElement {
     /// These are invoked at the next opportunity; see
     /// [`DocumentTester::crate`](crate::DocumentTester::pump).
     pub fn pointer_down(&self) -> crate::Result<()> {
-        self.pointer(PointerKind::FingerDown, self.action_coords())
+        self.send_pointer_event(PointerKind::FingerDown, self.action_coords())
     }
 
     /// Dispatches a pointer up event on the element.
@@ -146,7 +146,7 @@ impl ResolvedElement {
     /// These are invoked at the next opportunity; see
     /// [`DocumentTester::crate`](crate::DocumentTester::pump).
     pub fn pointer_up(&self) -> crate::Result<()> {
-        self.pointer(PointerKind::FingerUp, self.action_coords())
+        self.send_pointer_event(PointerKind::FingerUp, self.action_coords())
     }
 
     /// Dispatches a pointer move event on the element.
@@ -158,7 +158,7 @@ impl ResolvedElement {
     /// These are invoked at the next opportunity; see
     /// [`DocumentTester::crate`](crate::DocumentTester::pump).
     pub fn move_pointer_to(&self, destination: Coordinates) -> crate::Result<()> {
-        self.pointer(PointerKind::FingerMove, destination)
+        self.send_pointer_event(PointerKind::FingerMove, destination)
     }
 
     /// Dispatches a pointer cancel event on the element.
@@ -174,7 +174,7 @@ impl ResolvedElement {
     /// These are invoked at the next opportunity; see
     /// [`DocumentTester::crate`](crate::DocumentTester::pump).
     pub fn pointer_cancel(&self) -> crate::Result<()> {
-        self.pointer(PointerKind::FingerCancel, self.action_coords())
+        self.send_pointer_event(PointerKind::FingerCancel, self.action_coords())
     }
 
     /// Dispatches a pointer leave event, moving the mouse pointer out of the document.
@@ -195,7 +195,7 @@ impl ResolvedElement {
     /// These are invoked at the next opportunity; see
     /// [`DocumentTester::crate`](crate::DocumentTester::pump).
     pub fn pointer_leave(&self) -> crate::Result<()> {
-        self.pointer(PointerKind::MouseLeave, self.action_coords())
+        self.send_pointer_event(PointerKind::MouseLeave, self.action_coords())
     }
 
     /// Dispatches a mouse down event on the element.
@@ -214,7 +214,7 @@ impl ResolvedElement {
     /// These are invoked at the next opportunity; see
     /// [`DocumentTester::crate`](crate::DocumentTester::pump).
     pub fn mouse_down(&self) -> crate::Result<()> {
-        self.pointer(PointerKind::MouseDown, self.action_coords())
+        self.send_pointer_event(PointerKind::MouseDown, self.action_coords())
     }
 
     /// Dispatches a mouse up event on the element.
@@ -230,7 +230,7 @@ impl ResolvedElement {
     /// These are invoked at the next opportunity; see
     /// [`DocumentTester::crate`](crate::DocumentTester::pump).
     pub fn mouse_up(&self) -> crate::Result<()> {
-        self.pointer(PointerKind::MouseUp, self.action_coords())
+        self.send_pointer_event(PointerKind::MouseUp, self.action_coords())
     }
 
     /// Dispatches a mouse move event on the element.
@@ -243,7 +243,7 @@ impl ResolvedElement {
     /// events for entering the element if the pointer was not already over it. These are invoked
     /// at the next opportunity; see [`DocumentTester::crate`](crate::DocumentTester::pump).
     pub fn move_mouse_to(&self, destination: Coordinates) -> crate::Result<()> {
-        self.pointer(PointerKind::MouseMove, destination)
+        self.send_pointer_event(PointerKind::MouseMove, destination)
     }
 
     /// Dispatches an event to simulate the pointer moving over this element, to the position given
@@ -260,11 +260,11 @@ impl ResolvedElement {
     /// The runtime then invokes the associated event handlers, if present, on the next
     /// opportunity.
     pub fn hover(&self) -> crate::Result<()> {
-        self.pointer(PointerKind::MouseMove, self.action_coords())
+        self.send_pointer_event(PointerKind::MouseMove, self.action_coords())
     }
 
-    fn pointer(&self, kind: PointerKind, coords: Coordinates) -> crate::Result<()> {
-        self.backend.pointer(PointerAction {
+    fn send_pointer_event(&self, kind: PointerKind, coords: Coordinates) -> crate::Result<()> {
+        self.backend.send_pointer_event(PointerAction {
             kind,
             coords,
             button: self.trigger_button,
@@ -337,7 +337,7 @@ impl ResolvedElement {
         if self.action_coords.is_some() || !self.backend.is_hovered(&self.node) {
             self.hover()?; // The runtime sends the wheel event to the currently hovered element.
         }
-        self.backend.wheel(WheelAction {
+        self.backend.send_wheel_event(WheelAction {
             delta,
             coords: self.action_coords(),
             modifiers: self.modifiers,

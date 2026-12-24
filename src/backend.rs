@@ -215,11 +215,11 @@ pub trait Backend {
 
     /// Hit-tests the action's coordinates and dispatches the event sequence for its kind,
     /// updating hover and button state.
-    fn pointer(&self, action: PointerAction) -> crate::Result<()>;
+    fn send_pointer_event(&self, action: PointerAction) -> crate::Result<()>;
 
     /// Hit-tests the action's coordinates and dispatches a `wheel` event with its delta and
     /// modifiers.
-    fn wheel(&self, action: WheelAction) -> crate::Result<()>;
+    fn send_wheel_event(&self, action: WheelAction) -> crate::Result<()>;
 
     /// Requests keyboard focus for `node`.
     fn focus(&self, node: &NodeHandle) -> crate::Result<()>;

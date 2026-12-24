@@ -319,7 +319,7 @@ impl Backend for NativeBackend {
         self.send_event(node, "dblclick", event)
     }
 
-    fn pointer(&self, action: PointerAction) -> crate::Result<()> {
+    fn send_pointer_event(&self, action: PointerAction) -> crate::Result<()> {
         let button = to_blitz_button(action.button);
         let finger = BlitzPointerId::finger(0);
         let mouse = BlitzPointerId::mouse();
@@ -395,7 +395,7 @@ impl Backend for NativeBackend {
         Ok(())
     }
 
-    fn wheel(&self, action: WheelAction) -> crate::Result<()> {
+    fn send_wheel_event(&self, action: WheelAction) -> crate::Result<()> {
         // Blitz's convention for the scroll direction is the inverse of the DOM's, which this
         // crate uses. So we negate the input to build the delta.
         let delta = match action.delta {
