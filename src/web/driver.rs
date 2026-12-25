@@ -18,23 +18,6 @@ use std::{
 use wasm_bindgen::{JsCast, closure::Closure};
 use web_sys::Element as DomElement;
 
-struct Writer {
-    interpreter: Interpreter,
-}
-
-/// What exists once the app is mounted in the page.
-struct Mounted {
-    mount: DomElement,
-    writer: RefCell<Writer>,
-    _handler: Closure<dyn Fn(&web_sys::Event)>,
-}
-
-impl Drop for Mounted {
-    fn drop(&mut self) {
-        self.mount.remove();
-    }
-}
-
 pub(super) struct Driver {
     vdom: RefCell<VirtualDom>,
     mounted: OnceCell<Mounted>,
@@ -104,12 +87,6 @@ impl Driver {
         self.drain();
     }
 
-    fn mounted(&self) -> &Mounted {
-        self.mounted
-            .get()
-            .expect("the document has not been built yet")
-    }
-
     pub(super) fn mount(&self) -> &DomElement {
         &self.mounted().mount
     }
@@ -140,6 +117,12 @@ impl Driver {
         }
     }
 
+    fn mounted(&self) -> &Mounted {
+        self.mounted
+            .get()
+            .expect("the document has not been built yet")
+    }
+
     fn render(&self, vdom: &mut VirtualDom) {
         let mut writer = self.mounted().writer.borrow_mut();
         vdom.render_immediate(&mut *writer);
@@ -157,6 +140,23 @@ fn walk_event_for_id(event: &web_sys::Event) -> Option<ElementId> {
         }
         current = current.parent_node()?;
     }
+}
+
+/// What exists once the app is mounted in the page.
+struct Mounted {
+    mount: DomElement,
+    writer: RefCell<Writer>,
+    _handler: Closure<dyn Fn(&web_sys::Event)>,
+}
+
+impl Drop for Mounted {
+    fn drop(&mut self) {
+        self.mount.remove();
+    }
+}
+
+struct Writer {
+    interpreter: Interpreter,
 }
 
 impl WriteMutations for Writer {
