@@ -4,14 +4,15 @@ use syn::{ItemFn, parse_macro_input};
 
 /// Marks a function as a test which runs on whichever platform it is compiled for.
 ///
-/// On `wasm32-unknown-unknown` it expands to `#[wasm_bindgen_test]`, so that the test runs in a
-/// browser. Everywhere else it expands to `#[tokio::test]` for an `async fn` and to `#[test]` for a
-/// plain `fn`. Other attributes on the function, such as `#[ignore]`, are left for the test
-/// attribute to handle.
+/// On `wasm32-unknown-unknown` it expands to `#[wasm_bindgen_test]` to register the function.
+/// Everywhere else it expands to `#[tokio::test]` for an `async fn` and to `#[test]` for a plain
+/// `fn`. Other attributes on the function, such as `#[ignore]`, are left for the test attribute to
+/// handle.
 ///
-/// The crate using the macro needs `tokio` (with the `rt` and `macros` features) as a
-/// dev-dependency for native targets, and `wasm-bindgen-test` as a dev-dependency for wasm. A test
-/// binary which runs in a browser also needs `wasm_bindgen_test_configure!(run_in_browser);` once.
+/// Runtime dependencies are re-exported by `dioxus-test`, so downstream crates do not need direct
+/// `tokio` or `wasm-bindgen-test` dependencies. Browser execution additionally requires
+/// `dioxus_test::wasm_bindgen_test_configure!(run_in_browser);` once per test binary; this attribute
+/// does not emit that configuration itself.
 #[proc_macro_attribute]
 pub fn test(args: TokenStream, item: TokenStream) -> TokenStream {
     let args = proc_macro2::TokenStream::from(args);
@@ -22,7 +23,9 @@ pub fn test(args: TokenStream, item: TokenStream) -> TokenStream {
     }
     let function = parse_macro_input!(item as ItemFn);
     let native = if function.sig.asyncness.is_some() {
-        quote!(::tokio::test)
+        quote!(::dioxus_test::__private::tokio::test(
+            crate = "::dioxus_test::__private::tokio"
+        ))
     } else {
         quote!(::core::prelude::v1::test)
     };
@@ -30,7 +33,9 @@ pub fn test(args: TokenStream, item: TokenStream) -> TokenStream {
         #[cfg_attr(not(all(target_arch = "wasm32", target_os = "unknown")), #native)]
         #[cfg_attr(
             all(target_arch = "wasm32", target_os = "unknown"),
-            ::wasm_bindgen_test::wasm_bindgen_test
+            ::dioxus_test::__private::wasm_bindgen_test::wasm_bindgen_test(
+                crate = ::dioxus_test::__private::wasm_bindgen_test
+            )
         )]
         #function
     }

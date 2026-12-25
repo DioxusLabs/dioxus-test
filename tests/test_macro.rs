@@ -2,7 +2,7 @@
 //! `cargo test` and in a browser with `cargo test --target wasm32-unknown-unknown`.
 
 #[cfg(target_arch = "wasm32")]
-wasm_bindgen_test::wasm_bindgen_test_configure!(run_in_browser);
+dioxus_test::wasm_bindgen_test_configure!(run_in_browser);
 
 #[dioxus_test::test]
 fn runs_a_plain_function() {
@@ -13,7 +13,7 @@ fn runs_a_plain_function() {
 #[dioxus_test::test]
 async fn runs_an_async_function_with_timers() {
     #[cfg(not(target_arch = "wasm32"))]
-    tokio::time::sleep(std::time::Duration::from_millis(1)).await;
+    dioxus_test::__private::tokio::time::sleep(std::time::Duration::from_millis(1)).await;
     #[cfg(target_arch = "wasm32")]
     gloo_timers::future::sleep(std::time::Duration::from_millis(1)).await;
 }

@@ -10,12 +10,12 @@
 #![cfg(target_arch = "wasm32")]
 
 use dioxus::prelude::*;
+use dioxus_test::wasm_bindgen_test_configure;
 use dioxus_test::{
     Elapsed,
     matchers::{eq, inner_html},
     render,
 };
-use wasm_bindgen_test::*;
 
 wasm_bindgen_test_configure!(run_in_browser);
 
