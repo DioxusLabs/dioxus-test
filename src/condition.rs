@@ -66,7 +66,7 @@ pub trait Waitable: EventLoopDriver {
 /// }
 ///
 /// # /* Make sure this also compiles as a doctest.
-/// #[tokio::test]
+/// #[dioxus_test::test]
 /// # */
 /// async fn my_component_renders_correctly() {
 ///     let tester = render(MyComponent);
@@ -96,7 +96,7 @@ pub trait Waitable: EventLoopDriver {
 /// }
 ///
 /// # /* Make sure this also compiles as a doctest.
-/// #[tokio::test]
+/// #[dioxus_test::test]
 /// # */
 /// async fn my_component_has_a_button() {
 ///     let tester = render(MyComponent);
@@ -123,7 +123,7 @@ pub trait Waitable: EventLoopDriver {
 /// }
 ///
 /// # /* Make sure this also compiles as a doctest.
-/// #[tokio::test]
+/// #[dioxus_test::test]
 /// # */
 /// async fn my_component_renders_correctly() {
 ///     let tester = render(MyComponent);
@@ -151,7 +151,7 @@ pub trait Waitable: EventLoopDriver {
 /// }
 ///
 /// # /* Make sure this also compiles as a doctest.
-/// #[tokio::test]
+/// #[dioxus_test::test]
 /// # */
 /// async fn should_fail() -> Result<(), Box<dyn std::error::Error>> {
 ///     let tester = render(MyComponent);
@@ -218,7 +218,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// async fn element_processes_click_event() {
     ///     let tester = render(MyComponent);
@@ -277,7 +277,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// async fn obscured_element_receives_click_event() {
     ///     let tester = render(MyComponent);
@@ -330,7 +330,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// async fn element_processes_tap_event() {
     ///     let tester = render(MyComponent);
@@ -382,7 +382,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// async fn obscured_element_does_not_receive_tap_event() {
     ///     let tester = render(MyComponent);
@@ -429,7 +429,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// async fn element_processes_double_click_event() {
     ///     let tester = render(MyComponent);
@@ -483,7 +483,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// async fn element_processes_double_tap_event() {
     ///     let tester = render(MyComponent);
@@ -538,7 +538,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// async fn input_element_processes_entered_text() {
     ///     let tester = render(MyComponent);
@@ -586,7 +586,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// async fn input_element_processes_entered_text() {
     ///     let tester = render(MyComponent);
@@ -641,7 +641,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// async fn input_element_processes_entered_text() {
     ///     let tester = render(MyComponent);
@@ -699,7 +699,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// async fn element_processes_pointer_cancel_event() {
     ///     let tester = render(MyComponent);
@@ -756,7 +756,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// async fn element_processes_pointer_leave_event() {
     ///     let tester = render(MyComponent);
@@ -823,7 +823,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// async fn element_processes_mouse_down_event() {
     ///     let tester = render(MyComponent);
@@ -882,7 +882,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// async fn element_processes_mouse_up_event() {
     ///     let tester = render(MyComponent);
@@ -945,7 +945,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// async fn element_processes_mouse_move_event() {
     ///     let tester = render(MyComponent);
@@ -1018,7 +1018,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// async fn element_processes_wheel_lines_event() {
     ///     let tester = render(MyComponent);
@@ -1093,7 +1093,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// async fn element_processes_wheel_pixels_event() {
     ///     let tester = render(MyComponent);
@@ -1164,7 +1164,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// async fn input_element_processes_entered_text() {
     ///     let tester = render(MyComponent);
@@ -1211,7 +1211,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// async fn input_element_processes_entered_text() {
     ///     let tester = render(MyComponent);
@@ -1222,8 +1222,8 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .await
     ///         .unwrap();
     /// }
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(input_element_processes_entered_text());
     /// ```
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(run_test());
     pub async fn input(&self, text: impl Into<String>) -> crate::Result<()> {
         let element = self.clone().into_future().await?;
         element.input(text)
@@ -1249,7 +1249,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[test]
+    /// #[dioxus_test::test]
     /// # */
     /// fn my_component_renders_correctly() {
     ///     let tester = render(MyComponent);
@@ -1280,7 +1280,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// async fn my_component_renders_correctly() {
     ///     let tester = render(MyComponent);
@@ -1319,7 +1319,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// > }
     /// >
     /// > # /* Make sure this also compiles as a doctest.
-    /// > #[tokio::test]
+    /// > #[dioxus_test::test]
     /// > # */
     /// > async fn my_component_does_not_change_label_on_click() {
     /// >     let tester = render(MyComponent);
@@ -1364,7 +1364,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// > }
     /// >
     /// > # /* Make sure this also compiles as a doctest.
-    /// > #[tokio::test]
+    /// > #[dioxus_test::test]
     /// > # */
     /// > async fn my_component_does_not_change_label_on_click() {
     /// >     let tester = render(MyComponent);
@@ -1412,7 +1412,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[test]
+    /// #[dioxus_test::test]
     /// # */
     /// fn should_pass() -> Result<()> {
     ///     let tester = render(MyComponent);
@@ -1422,7 +1422,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .immediately()
     /// }
     /// # /* Make sure this also compiles as a doctest.
-    /// #[test]
+    /// #[dioxus_test::test]
     /// # */
     /// fn should_fail() -> Result<()> {
     ///     let tester = render(MyComponent);
@@ -1452,7 +1452,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// async fn should_pass() -> Result<()> {
     ///     let tester = render(MyComponent);
@@ -1491,6 +1491,9 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///        }
     ///    }
     /// }
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[dioxus_test::test]
+    /// # */
     /// # async fn run_test() -> std::result::Result<(), Box<dyn std::error::Error>> {
     /// let tester = dioxus_test::render(AComponent);
     /// let query = tester.query("button");
@@ -1535,14 +1538,20 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         }
     ///     }
     /// }
-    /// let tester = render(MyComponent);
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[dioxus_test::test]
+    /// # */
+    /// fn run_test() {
+    ///     let tester = render(MyComponent);
     ///
-    /// tester
-    ///     .query(by_testid("some-testid"))
-    ///     .query(".some-class")
-    ///     .expect(inner_html(eq("Correct content")))
-    ///     .immediately()
-    ///     .unwrap();
+    ///     tester
+    ///         .query(by_testid("some-testid"))
+    ///         .query(".some-class")
+    ///         .expect(inner_html(eq("Correct content")))
+    ///         .immediately()
+    ///         .unwrap();
+    /// }
+    /// # run_test();
     /// ```
     ///
     /// This can be used to narrow down problems with CSS selectors on larger, more complex DOMs.
@@ -1588,14 +1597,20 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         }
     ///     }
     /// }
-    /// let tester = render(MyComponent);
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[dioxus_test::test]
+    /// # */
+    /// fn run_test() {
+    ///     let tester = render(MyComponent);
     ///
-    /// tester
-    ///     .query(by_testid("some-testid"))
-    ///     .query_all(".some-class")
-    ///     .expect(len(eq(2)))
-    ///     .immediately()
-    ///     .unwrap();
+    ///     tester
+    ///         .query(by_testid("some-testid"))
+    ///         .query_all(".some-class")
+    ///         .expect(len(eq(2)))
+    ///         .immediately()
+    ///         .unwrap();
+    /// }
+    /// # run_test();
     /// ```
     ///
     /// This can be used to narrow down problems with CSS selectors on larger, more complex DOMs.
@@ -1639,7 +1654,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// # async fn run_test() {
     /// let tester = render(MyComponent);
@@ -1683,7 +1698,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// # async fn run_test() {
     /// let tester = render(MyComponent);
@@ -1733,7 +1748,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// # async fn run_test() {
     /// let tester = render(MyComponent);
@@ -1853,7 +1868,7 @@ impl<'vdom, Q: Query + 'vdom> IntoFuture for ElementCondition<'vdom, Q> {
 /// }
 ///
 /// # /* Make sure this also compiles as a doctest.
-/// #[tokio::test]
+/// #[dioxus_test::test]
 /// # */
 /// async fn my_component_renders_correctly() {
 ///     let tester = render(MyComponent);
@@ -1883,7 +1898,7 @@ impl<'vdom, Q: Query + 'vdom> IntoFuture for ElementCondition<'vdom, Q> {
 /// }
 ///
 /// # /* Make sure this also compiles as a doctest.
-/// #[test]
+/// #[dioxus_test::test]
 /// # */
 /// fn my_component_renders_correctly() {
 ///     let tester = render(MyComponent);
@@ -1926,7 +1941,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[test]
+    /// #[dioxus_test::test]
     /// # */
     /// fn my_component_renders_correctly() {
     ///     let tester = render(MyComponent);
@@ -1956,7 +1971,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// async fn my_component_renders_correctly() {
     ///     let tester = render(MyComponent);
@@ -1999,6 +2014,9 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     ///        }
     ///    }
     /// }
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[dioxus_test::test]
+    /// # */
     /// # async fn run_test() -> std::result::Result<(), Box<dyn std::error::Error>> {
     /// let tester = dioxus_test::render(AComponent);
     /// let query = tester.query_all("button");
@@ -2039,6 +2057,9 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     ///        }
     ///    }
     /// }
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[dioxus_test::test]
+    /// # */
     /// # async fn run_test() -> dioxus_test::Result<()> {
     /// let tester = dioxus_test::render(AComponent);
     /// tester
@@ -2078,6 +2099,9 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     ///        }
     ///    }
     /// }
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[dioxus_test::test]
+    /// # */
     /// # async fn run_test() -> dioxus_test::Result<()> {
     /// let tester = dioxus_test::render(AComponent);
     /// tester
@@ -2119,6 +2143,9 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     ///        }
     ///    }
     /// }
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[dioxus_test::test]
+    /// # */
     /// # async fn run_test() -> dioxus_test::Result<()> {
     /// let tester = dioxus_test::render(AComponent);
     /// tester
@@ -2200,7 +2227,7 @@ where
 /// }
 ///
 /// # /* Make sure this also compiles as a doctest.
-/// #[tokio::test]
+/// #[dioxus_test::test]
 /// # */
 /// async fn my_component_renders_correctly() -> Result<(), TesterError> {
 ///     let tester = render(MyComponent);
@@ -2247,7 +2274,7 @@ where
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[test]
+    /// #[dioxus_test::test]
     /// # */
     /// fn my_component_renders_correctly() {
     ///     let tester = render(MyComponent);
@@ -2288,7 +2315,7 @@ where
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// async fn my_component_changes_button_text_on_click() {
     ///     let tester = render(MyComponent);
@@ -2328,7 +2355,7 @@ where
     /// }
     ///
     /// # /* Make sure this also compiles as a doctest.
-    /// #[tokio::test]
+    /// #[dioxus_test::test]
     /// # */
     /// async fn my_component_changes_button_text_on_click() -> Result<(), Box<dyn std::error::Error>> {
     ///     let tester = render(MyComponent);
@@ -2458,7 +2485,7 @@ mod tests {
     use dioxus::prelude::*;
     use test_that::prelude::*;
 
-    #[test]
+    #[dioxus_test::test]
     fn shows_correct_failure_message_when_nth_element_does_not_match() -> TestResult<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2487,7 +2514,7 @@ mod tests {
         )
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn shows_correct_failure_message_when_nth_element_does_not_exist() -> TestResult<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2513,7 +2540,7 @@ mod tests {
         )
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn shows_correct_failure_message_when_nth_element_unexpectedly_exists() -> TestResult<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2545,7 +2572,7 @@ mod tests {
         )
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn shows_correct_failure_message_when_last_element_does_not_exist() -> TestResult<()> {
         #[component]
         fn TestComponent() -> Element {

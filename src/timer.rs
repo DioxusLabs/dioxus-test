@@ -56,19 +56,19 @@ mod tests {
     use super::{Elapsed, timeout};
     use std::{future::pending, time::Duration};
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn returns_the_output_of_a_future_which_is_ready() {
         assert_eq!(timeout(Duration::from_secs(60), async { 42 }).await, Ok(42));
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn returns_elapsed_when_the_future_does_not_complete_in_time() {
         let result = timeout(Duration::from_millis(10), pending::<()>()).await;
 
         assert_eq!(result, Err(Elapsed));
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn prefers_a_ready_future_over_a_zero_length_deadline() {
         assert_eq!(timeout(Duration::ZERO, async { 42 }).await, Ok(42));
     }

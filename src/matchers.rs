@@ -47,11 +47,19 @@ pub fn inner_html(inner: impl Matcher<String>) -> impl Matcher<ResolvedElement> 
 ///         }
 ///     }
 /// }
-/// let tester = render(TestComponent);
-/// tester.query(by_testid("item"))
-///     .expect(attribute("my-attribute", some(eq("A value"))))
-///     .immediately()
-/// # .unwrap();
+/// # /* Make sure this also compiles as a doctest.
+/// #[dioxus_test::test]
+/// # */
+/// fn attribute_value_is_present() {
+///     let tester = render(TestComponent);
+///
+///     tester
+///         .query(by_testid("item"))
+///         .expect(attribute("my-attribute", some(eq("A value"))))
+///         .immediately()
+/// #       .unwrap();
+/// }
+/// # attribute_value_is_present();
 /// ```
 ///
 /// When assertings its absence, use `none()`:
@@ -67,11 +75,19 @@ pub fn inner_html(inner: impl Matcher<String>) -> impl Matcher<ResolvedElement> 
 ///         }
 ///     }
 /// }
-/// let tester = render(TestComponent);
-/// tester.query(by_testid("item"))
-///     .expect(attribute("my-attribute", none()))
-///     .immediately()
-/// # .unwrap();
+/// # /* Make sure this also compiles as a doctest.
+/// #[dioxus_test::test]
+/// # */
+/// fn attribute_value_is_absent() {
+///     let tester = render(TestComponent);
+///
+///     tester
+///         .query(by_testid("item"))
+///         .expect(attribute("my-attribute", none()))
+///         .immediately()
+/// #       .unwrap();
+/// }
+/// # attribute_value_is_absent();
 /// ```
 pub fn attribute(
     name: impl AsRef<str>,
@@ -113,6 +129,9 @@ pub fn attribute(
 ///         }
 ///     }
 /// }
+/// # /* Make sure this also compiles as a doctest.
+/// #[dioxus_test::test]
+/// # */
 /// # async fn run_test() {
 /// let tester = render(MyComponent);
 ///
@@ -169,7 +188,7 @@ mod tests {
     use dioxus::prelude::*;
     use test_that::prelude::*;
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn attribute_matches_when_asserting_async() -> Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -188,7 +207,7 @@ mod tests {
             .await
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn attribute_does_not_match_when_attribute_has_wrong_value() -> TestResult<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -209,7 +228,7 @@ mod tests {
         verify_that!(result, err(anything()))
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn attribute_does_not_match_when_attribute_is_missing() -> TestResult<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -229,7 +248,7 @@ mod tests {
         verify_that!(result, err(anything()))
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn attribute_does_not_match_when_attribute_is_present_but_asserting_absence() -> TestResult<()>
     {
         #[component]
@@ -251,7 +270,7 @@ mod tests {
         verify_that!(result, err(anything()))
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn attribute_mismatch_message_includes_name_of_attribute_and_failure_explanation()
     -> TestResult<()> {
         #[component]

@@ -526,7 +526,7 @@ mod tests {
     use dioxus::prelude::*;
     use test_that::{matchers::containers::container_eq, prelude::TestResult, verify_that};
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn tap_invokes_each_event_handler() -> Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -555,7 +555,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn tap_hits_element_offset_from_the_document_origin() -> Result<()> {
         // Regression test: pointer actions must hit-test at the element's absolute page
         // position (`Node::absolute_position`), not at its containing-block-relative
@@ -585,7 +585,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn tap_at_dispatches_pointer_event_at_the_given_fraction_of_the_element() -> Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -633,7 +633,7 @@ mod tests {
         }};
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn pointer_cancel_dispatches_pointercancel_then_touchcancel() -> Result<()> {
         let tester = render(recording_component!(
             onpointercancel => "pointercancel",
@@ -649,7 +649,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn pointer_cancel_ends_hover_of_the_touch() -> Result<()> {
         let tester = render(recording_component!(
             onpointerout => "pointerout",
@@ -665,7 +665,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn pointer_leave_dispatches_out_and_leave_events_after_hover() -> Result<()> {
         let tester = render(recording_component!(
             onpointerout => "pointerout",
@@ -685,7 +685,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn pointer_leave_without_prior_hover_dispatches_nothing() -> Result<()> {
         let tester = render(recording_component!(
             onpointerout => "pointerout",
@@ -700,7 +700,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn mouse_down_dispatches_pointerdown_then_mousedown() -> Result<()> {
         let tester = render(recording_component!(
             onpointerdown => "pointerdown",
@@ -715,7 +715,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn pointer_down_does_not_dispatch_mousedown() -> Result<()> {
         let tester = render(recording_component!(
             onpointerdown => "pointerdown",
@@ -731,7 +731,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn mouse_up_dispatches_pointerup_mouseup_then_click() -> Result<()> {
         let tester = render(recording_component!(
             onpointerup => "pointerup",
@@ -748,7 +748,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn double_click_dispatches_click_twice_then_dblclick_once() -> Result<()> {
         let tester = render(recording_component!(
             onclick => "click",
@@ -763,7 +763,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn double_tap_dispatches_two_full_taps_then_doubleclick() -> Result<()> {
         let tester = render(recording_component!(
             onpointerdown => "pointerdown",
@@ -782,7 +782,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn move_mouse_to_dispatches_mousemove_at_the_given_fraction_of_the_element() -> Result<()>
     {
         #[component]
@@ -837,7 +837,7 @@ mod tests {
         }};
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn mouse_down_reports_primary_button_held() -> Result<()> {
         let tester = render(held_buttons_component!(
             onpointerdown => "pointerdown",
@@ -852,7 +852,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn mouse_up_reports_no_button_held() -> Result<()> {
         let tester = render(held_buttons_component!(
             onpointerup => "pointerup",
@@ -868,7 +868,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn pointer_down_and_pointer_up_report_primary_button_held_then_released() -> Result<()> {
         let tester = render(held_buttons_component!(
             onpointerdown => "pointerdown",
@@ -884,7 +884,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn tap_reports_primary_button_held_on_down_and_none_on_up() -> Result<()> {
         let tester = render(held_buttons_component!(
             onpointerdown => "pointerdown",
@@ -899,7 +899,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn move_mouse_to_reports_primary_button_held_after_mouse_down() -> Result<()> {
         let tester = render(held_buttons_component!(onmousemove => "mousemove"));
         let element = tester.query(by_testid("element"));
@@ -910,7 +910,7 @@ mod tests {
         element.expect(inner_html(eq("mousemove:1"))).await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn move_mouse_to_reports_no_button_held_without_mouse_down() -> Result<()> {
         let tester = render(held_buttons_component!(onmousemove => "mousemove"));
 
@@ -925,7 +925,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn hover_reports_no_button_held_after_mouse_up() -> Result<()> {
         let tester = render(held_buttons_component!(onmousemove => "mousemove"));
         let element = tester.query(by_testid("element"));
@@ -937,7 +937,7 @@ mod tests {
         element.expect(inner_html(eq("mousemove:0"))).await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn button_state_is_shared_between_elements_of_the_same_document() -> Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -966,7 +966,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn finger_pointer_down_on_one_element_is_seen_by_pointer_move_on_another() -> Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -995,7 +995,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn pointer_up_on_one_element_releases_pointer_down_on_another() -> Result<()> {
         // The release on the target must clear the button pressed on the source: when the source
         // is next hovered, it must report no button held.
@@ -1034,7 +1034,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn pointer_cancel_reports_and_leaves_no_button_held() -> Result<()> {
         let tester = render(held_buttons_component!(
             onpointercancel => "pointercancel",
@@ -1051,7 +1051,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn trigger_button_can_be_set_for_pointer_down_using_with_button_method() -> Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -1081,7 +1081,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn trigger_button_can_be_set_for_pointer_up_using_with_button_method() -> Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -1111,7 +1111,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn contextmenu_should_fire_on_tap_with_secondary_button() -> Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -1141,7 +1141,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn mouse_down_with_secondary_button_reports_secondary_button_held() -> Result<()> {
         let tester = render(held_buttons_component!(
             onpointerdown => "pointerdown",
@@ -1161,7 +1161,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn move_mouse_to_after_secondary_mouse_down_reports_secondary_button_held() -> Result<()>
     {
         let tester = render(held_buttons_component!(onmousemove => "mousemove"));
@@ -1175,7 +1175,7 @@ mod tests {
         element.expect(inner_html(eq("mousemove:2"))).await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn releasing_secondary_button_keeps_primary_button_held() -> Result<()> {
         let tester = render(held_buttons_component!(
             onpointerdown => "pointerdown",
@@ -1224,7 +1224,7 @@ mod tests {
     // releases carry a non-primary button. Other events report `Primary`, the default, as the
     // pointer events from `blitz-shell` do.
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn hover_with_secondary_button_reports_primary_trigger_button() -> Result<()> {
         let tester = render(trigger_button_component!(onmousemove => "mousemove"));
 
@@ -1240,7 +1240,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn move_mouse_to_with_secondary_button_reports_primary_trigger_button_on_move()
     -> Result<()> {
         let tester = render(trigger_button_component!(
@@ -1261,7 +1261,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn move_pointer_to_with_secondary_button_reports_primary_trigger_button_on_move()
     -> Result<()> {
         let tester = render(trigger_button_component!(
@@ -1282,7 +1282,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn pointer_leave_with_secondary_button_reports_primary_trigger_button() -> Result<()> {
         let tester = render(trigger_button_component!(
             onpointerleave => "pointerleave",
@@ -1302,7 +1302,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn pointer_cancel_with_secondary_button_reports_primary_trigger_button() -> Result<()> {
         let tester = render(trigger_button_component!(onpointercancel => "pointercancel"));
         let element = tester
@@ -1317,7 +1317,7 @@ mod tests {
             .await
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn to_blitz_button_maps_each_dioxus_button_to_its_blitz_counterpart() -> TestResult<()> {
         let converted: Vec<_> = [
             MouseButton::Primary,
@@ -1342,13 +1342,13 @@ mod tests {
         )
     }
 
-    #[test]
+    #[dioxus_test::test]
     #[should_panic(expected = "to_blitz_button: button must not be Unknown")]
     fn to_blitz_button_panics_when_button_is_unknown() {
         to_blitz_button(MouseButton::Unknown);
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn modifiers_can_be_set_for_pointer_down_using_with_modifiers_method() -> Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -1380,7 +1380,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn modifiers_can_be_set_for_click_using_with_modifiers_method() -> Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -1412,7 +1412,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn modifiers_can_be_set_for_double_click_using_with_modifiers_method() -> Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -1480,7 +1480,7 @@ mod tests {
         }
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn wheel_lines_dispatches_wheel_then_scroll_events_scrolling_down_20px_per_line()
     -> Result<()> {
         let tester = render(Scroller);
@@ -1496,7 +1496,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn wheel_pixels_scrolls_down_by_the_given_number_of_pixels() -> Result<()> {
         let tester = render(Scroller);
 
@@ -1511,7 +1511,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn wheel_with_negative_y_scrolls_back_up() -> Result<()> {
         let tester = render(Scroller);
         let scroller = tester.query(by_testid("scroller"));
@@ -1527,7 +1527,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn wheel_with_positive_x_scrolls_right() -> Result<()> {
         let tester = render(Scroller);
 
@@ -1542,7 +1542,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn wheel_at_the_scroll_limit_dispatches_wheel_but_not_scroll() -> Result<()> {
         let tester = render(Scroller);
 
@@ -1558,7 +1558,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn wheel_on_non_scrollable_child_scrolls_scrollable_ancestor() -> Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -1586,7 +1586,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn wheel_moves_the_mouse_over_the_element_first() -> Result<()> {
         let tester = render(Scroller);
 
@@ -1601,7 +1601,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn wheel_does_not_move_the_mouse_again_when_it_is_already_over_the_element() -> Result<()>
     {
         let tester = render(Scroller);
@@ -1620,7 +1620,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn wheel_respects_modifiers_set_with_with_modifiers() -> Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -1653,7 +1653,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn coordinates_of_a_scrolled_element_do_not_depend_on_its_own_scroll_offset()
     -> TestResult<()> {
         let tester = render(Scroller);
@@ -1679,7 +1679,7 @@ mod tests {
         verify_that!(after, eq(before))
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn wheel_with_at_is_dispatched_to_the_element_at_that_position_when_a_descendant_is_hovered()
     -> Result<()> {
         #[component]
@@ -1719,7 +1719,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn wheel_reports_primary_button_held_after_mouse_down() -> Result<()> {
         let tester = render(held_buttons_component!(onwheel => "wheel"));
         let element = tester.query(by_testid("element"));
@@ -1730,7 +1730,7 @@ mod tests {
         element.expect(inner_html(eq("wheel:1"))).await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn wheel_reports_secondary_button_held_after_secondary_mouse_down() -> Result<()> {
         let tester = render(held_buttons_component!(onwheel => "wheel"));
         let element = tester
@@ -1743,7 +1743,7 @@ mod tests {
         element.expect(inner_html(eq("wheel:2"))).await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn size_of_element_with_padding_and_border_spans_from_upper_left_to_lower_right()
     -> TestResult<()> {
         // The border box is 160x160: 100 content + 2 * 20 padding + 2 * 10 border.
@@ -1774,7 +1774,7 @@ mod tests {
         verify_that!((width, height), eq((160.0, 160.0)))
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn center_and_lower_right_of_element_with_padding_and_border_span_the_border_box()
     -> TestResult<()> {
         // The border box is 160x160: 100 content + 2 * 20 padding + 2 * 10 border.

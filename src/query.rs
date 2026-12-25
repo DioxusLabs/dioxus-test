@@ -151,12 +151,18 @@ impl<'parent, T: AsRef<str> + std::fmt::Display + Clone> ParentableQuery
 ///     }
 /// }
 ///
-/// let tester = render(MyComponent);
-/// tester
-///     .query(by_testid("the-label"))
-///     .expect(inner_html(eq("Label content")))
-///     .immediately()
-///     .unwrap();
+/// # /* Make sure this also compiles as a doctest.
+/// #[dioxus_test::test]
+/// # */
+/// fn test_fn() {
+///     let tester = render(MyComponent);
+///     tester
+///         .query(by_testid("the-label"))
+///         .expect(inner_html(eq("Label content")))
+///         .immediately()
+///         .unwrap();
+/// }
+/// # test_fn();
 /// ```
 ///
 /// This attribute is a common convention for marking DOM components with which tests interact. Find
@@ -294,6 +300,9 @@ fn render_parent_dom(parent: Option<&dyn Query>, document: &dyn Backend) -> Stri
 ///     }
 /// }
 ///
+/// # /* Make sure this also compiles as a doctest.
+/// #[dioxus_test::test]
+/// # */
 /// # async fn test_fn() {
 /// let tester = render(MyComponent);
 /// tester
@@ -356,6 +365,9 @@ pub fn by_role(role: Role) -> QueryByAriaProperties<'static> {
 ///     }
 /// }
 ///
+/// # /* Make sure this also compiles as a doctest.
+/// #[dioxus_test::test]
+/// # */
 /// # async fn test_fn() {
 /// let tester = render(MyComponent);
 /// tester
@@ -410,6 +422,9 @@ pub fn by_role(role: Role) -> QueryByAriaProperties<'static> {
 ///     }
 /// }
 ///
+/// # /* Make sure this also compiles as a doctest.
+/// #[dioxus_test::test]
+/// # */
 /// # async fn test_fn() {
 /// let tester = render(MyComponent);
 /// tester
@@ -461,6 +476,9 @@ pub fn by_name(label: impl for<'a> Matcher<&'a str> + 'static) -> QueryByAriaPro
 ///     }
 /// }
 ///
+/// # /* Make sure this also compiles as a doctest.
+/// #[dioxus_test::test]
+/// # */
 /// # async fn test_fn() {
 /// let tester = render(MyComponent);
 /// tester
@@ -521,6 +539,9 @@ pub fn by_placeholder(
 ///     }
 /// }
 ///
+/// # /* Make sure this also compiles as a doctest.
+/// #[dioxus_test::test]
+/// # */
 /// # async fn test_fn() {
 /// let tester = render(MyComponent);
 /// tester
@@ -602,6 +623,9 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[dioxus_test::test]
+    /// # */
     /// # async fn test_fn() {
     /// let tester = render(MyComponent);
     /// tester
@@ -648,6 +672,9 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[dioxus_test::test]
+    /// # */
     /// # async fn test_fn() {
     /// let tester = render(MyComponent);
     /// tester
@@ -700,6 +727,9 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[dioxus_test::test]
+    /// # */
     /// # async fn test_fn() {
     /// let tester = render(MyComponent);
     /// tester
@@ -742,6 +772,9 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[dioxus_test::test]
+    /// # */
     /// # async fn test_fn() {
     /// let tester = render(MyComponent);
     /// tester
@@ -786,6 +819,9 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[dioxus_test::test]
+    /// # */
     /// # async fn test_fn() {
     /// let tester = render(MyComponent);
     /// tester
@@ -826,6 +862,9 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[dioxus_test::test]
+    /// # */
     /// # async fn test_fn() {
     /// let tester = render(MyComponent);
     /// tester
@@ -874,6 +913,9 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[dioxus_test::test]
+    /// # */
     /// # async fn test_fn() {
     /// let tester = render(MyComponent);
     /// tester
@@ -914,6 +956,9 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[dioxus_test::test]
+    /// # */
     /// # async fn test_fn() {
     /// let tester = render(MyComponent);
     /// tester
@@ -950,17 +995,23 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
-    /// let tester = render(MyComponent);
-    /// tester
-    ///     .query(by_role(Role::Heading).having_level(eq(2)))
-    ///     .expect(inner_html(eq("Section")))
-    ///     .immediately()
-    ///     .unwrap();
-    /// tester
-    ///     .query(by_role(Role::Heading).having_level(eq(3)))
-    ///     .expect(inner_html(eq("Subsection")))
-    ///     .immediately()
-    ///     .unwrap();
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[dioxus_test::test]
+    /// # */
+    /// fn test_fn() {
+    ///     let tester = render(MyComponent);
+    ///     tester
+    ///         .query(by_role(Role::Heading).having_level(eq(2)))
+    ///         .expect(inner_html(eq("Section")))
+    ///         .immediately()
+    ///         .unwrap();
+    ///     tester
+    ///         .query(by_role(Role::Heading).having_level(eq(3)))
+    ///         .expect(inner_html(eq("Subsection")))
+    ///         .immediately()
+    ///         .unwrap();
+    /// }
+    /// # test_fn();
     /// ```
     ///
     /// You can use the following matchers:
@@ -988,15 +1039,21 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
-    /// let tester = render(MyComponent);
-    /// assert_eq!(
-    ///     tester.query_all(by_role(Role::Heading).having_level(in_range(2..=4))).immediately().len(),
-    ///     3
-    /// );
-    /// assert_eq!(
-    ///     tester.query_all(by_role(Role::Heading).having_level(le(2))).immediately().len(),
-    ///     2
-    /// );
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[dioxus_test::test]
+    /// # */
+    /// fn test_fn() {
+    ///     let tester = render(MyComponent);
+    ///     assert_eq!(
+    ///         tester.query_all(by_role(Role::Heading).having_level(in_range(2..=4))).immediately().len(),
+    ///         3
+    ///     );
+    ///     assert_eq!(
+    ///         tester.query_all(by_role(Role::Heading).having_level(le(2))).immediately().len(),
+    ///         2
+    ///     );
+    /// }
+    /// # test_fn();
     /// ```
     pub fn having_level(self, level: impl Matcher<usize> + 'static) -> Self {
         Self {
@@ -1020,12 +1077,18 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
-    /// let tester = render(MyComponent);
-    /// tester
-    ///     .query(by_role(Role::Button).only_hidden())
-    ///     .expect(inner_html(eq("Hidden button")))
-    ///     .immediately()
-    ///     .unwrap();
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[dioxus_test::test]
+    /// # */
+    /// fn test_fn() {
+    ///     let tester = render(MyComponent);
+    ///     tester
+    ///         .query(by_role(Role::Button).only_hidden())
+    ///         .expect(inner_html(eq("Hidden button")))
+    ///         .immediately()
+    ///         .unwrap();
+    /// }
+    /// # test_fn();
     /// ```
     ///
     /// An element with `aria-hidden="false"` is not hidden. Elements hidden through CSS, such as
@@ -1060,12 +1123,18 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
-    /// let tester = render(MyComponent);
-    /// tester
-    ///     .query_all(by_role(Role::Button).include_hidden())
-    ///     .expect(len(eq(2)))
-    ///     .immediately()
-    ///     .unwrap();
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[dioxus_test::test]
+    /// # */
+    /// fn test_fn() {
+    ///     let tester = render(MyComponent);
+    ///     tester
+    ///         .query_all(by_role(Role::Button).include_hidden())
+    ///         .expect(len(eq(2)))
+    ///         .immediately()
+    ///         .unwrap();
+    /// }
+    /// # test_fn();
     /// ```
     ///
     /// An element with `aria-hidden="false"` is not hidden. Elements hidden through CSS, such as
@@ -1087,12 +1156,18 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
-    /// let tester = render(MyComponent);
-    /// tester
-    ///     .query(by_role(Role::Button).having_name(eq("Hidden button")).include_hidden())
-    ///     .expect_no_matching_element()
-    ///     .immediately()
-    ///     .unwrap();
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[dioxus_test::test]
+    /// # */
+    /// fn test_fn() {
+    ///     let tester = render(MyComponent);
+    ///     tester
+    ///         .query(by_role(Role::Button).having_name(eq("Hidden button")).include_hidden())
+    ///         .expect_no_matching_element()
+    ///         .immediately()
+    ///         .unwrap();
+    /// }
+    /// # test_fn();
     /// ```
     ///
     /// Child elements of an element with `aria-hidden="true"` are also hidden.
@@ -1124,17 +1199,23 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
-    /// let tester = render(MyComponent);
-    /// tester
-    ///     .query(by_role(Role::Button).expanded(true))
-    ///     .expect(inner_html(eq("Expanded button")))
-    ///     .immediately()
-    ///     .unwrap();
-    /// tester
-    ///     .query(by_role(Role::Button).expanded(false))
-    ///     .expect(inner_html(eq("Collapsed button")))
-    ///     .immediately()
-    ///     .unwrap();
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[dioxus_test::test]
+    /// # */
+    /// fn test_fn() {
+    ///     let tester = render(MyComponent);
+    ///     tester
+    ///         .query(by_role(Role::Button).expanded(true))
+    ///         .expect(inner_html(eq("Expanded button")))
+    ///         .immediately()
+    ///         .unwrap();
+    ///     tester
+    ///         .query(by_role(Role::Button).expanded(false))
+    ///         .expect(inner_html(eq("Collapsed button")))
+    ///         .immediately()
+    ///         .unwrap();
+    /// }
+    /// # test_fn();
     /// ```
     ///
     /// An element without an `aria-expanded` attribute is neither expanded nor collapsed, so it
@@ -1168,17 +1249,23 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
-    /// let tester = render(MyComponent);
-    /// tester
-    ///     .query(by_role(Role::Button).disabled(true))
-    ///     .expect(inner_html(eq("Disabled button")))
-    ///     .immediately()
-    ///     .unwrap();
-    /// tester
-    ///     .query(by_role(Role::Button).disabled(false))
-    ///     .expect(inner_html(eq("Enabled button")))
-    ///     .immediately()
-    ///     .unwrap();
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[dioxus_test::test]
+    /// # */
+    /// fn test_fn() {
+    ///     let tester = render(MyComponent);
+    ///     tester
+    ///         .query(by_role(Role::Button).disabled(true))
+    ///         .expect(inner_html(eq("Disabled button")))
+    ///         .immediately()
+    ///         .unwrap();
+    ///     tester
+    ///         .query(by_role(Role::Button).disabled(false))
+    ///         .expect(inner_html(eq("Enabled button")))
+    ///         .immediately()
+    ///         .unwrap();
+    /// }
+    /// # test_fn();
     /// ```
     pub fn disabled(self, disabled: bool) -> Self {
         Self {
@@ -1208,17 +1295,23 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
-    /// let tester = render(MyComponent);
-    /// tester
-    ///     .query(by_role(Role::Tab).selected(true))
-    ///     .expect(inner_html(eq("Selected tab")))
-    ///     .immediately()
-    ///     .unwrap();
-    /// tester
-    ///     .query(by_role(Role::Tab).selected(false))
-    ///     .expect(inner_html(eq("Unselected tab")))
-    ///     .immediately()
-    ///     .unwrap();
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[dioxus_test::test]
+    /// # */
+    /// fn test_fn() {
+    ///     let tester = render(MyComponent);
+    ///     tester
+    ///         .query(by_role(Role::Tab).selected(true))
+    ///         .expect(inner_html(eq("Selected tab")))
+    ///         .immediately()
+    ///         .unwrap();
+    ///     tester
+    ///         .query(by_role(Role::Tab).selected(false))
+    ///         .expect(inner_html(eq("Unselected tab")))
+    ///         .immediately()
+    ///         .unwrap();
+    /// }
+    /// # test_fn();
     /// ```
     ///
     /// An element without an `aria-selected` attribute is neither selected nor unselected, so it
@@ -1560,21 +1653,21 @@ mod tests {
     use dioxus::prelude::*;
     use test_that::prelude::*;
 
-    #[test]
+    #[dioxus_test::test]
     fn by_role_display_format_contains_name() -> TestResult<()> {
         let query = by_role(Role::Button).having_name(eq("A button"));
 
         verify_that!(format!("{query}"), contains_substring("A button"))
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn by_role_display_format_contains_description() -> TestResult<()> {
         let query = by_role(Role::Button).having_description(eq("A button"));
 
         verify_that!(format!("{query}"), contains_substring("A button"))
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn failure_message_for_query_by_role_includes_name() -> TestResult<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -1589,7 +1682,7 @@ mod tests {
         verify_that!(result, err(displays_as(contains_substring("A button"))))
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn failure_message_for_query_by_role_includes_description() -> TestResult<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -1604,7 +1697,7 @@ mod tests {
         verify_that!(result, err(displays_as(contains_substring("A button"))))
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn failure_message_for_query_by_role_includes_placeholder() -> TestResult<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -1622,7 +1715,7 @@ mod tests {
         )
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn failure_message_for_query_by_role_includes_tooltip() -> TestResult<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -1637,7 +1730,7 @@ mod tests {
         verify_that!(result, err(displays_as(contains_substring("Some tooltip"))))
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn by_role_display_format_contains_level() -> TestResult<()> {
         let query = by_role(Role::Heading).having_level(eq(3));
 
@@ -1647,7 +1740,7 @@ mod tests {
         )
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn having_name_with_empty_string_does_not_match_unnamed_element() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -1663,7 +1756,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn having_name_with_only_hidden_matches_no_elements() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -1683,7 +1776,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn having_no_name_does_not_match_named_element() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -1699,7 +1792,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn having_name_gets_name_from_aria_label() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -1715,7 +1808,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     #[ignore = "requires Blitz support for describing elements via aria-describedby (not in 0.3.0-beta.6)"]
     fn having_description_gets_description_from_aria_describedby_target() -> crate::Result<()> {
         #[component]
@@ -1733,7 +1826,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn having_description_gets_description_from_aria_description() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -1749,7 +1842,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn having_description_selects_element_by_its_own_description() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -1766,7 +1859,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn having_description_with_empty_string_does_not_match_undescribed_element() -> crate::Result<()>
     {
         #[component]
@@ -1783,7 +1876,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn having_no_description_matches_undescribed_element() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -1804,7 +1897,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     #[ignore = "requires Blitz support for describing elements via aria-describedby (not in 0.3.0-beta.6)"]
     fn having_no_description_does_not_match_element_described_by_aria_describedby()
     -> crate::Result<()> {
@@ -1823,7 +1916,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn having_description_combines_with_name() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -1844,7 +1937,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn failure_message_for_query_by_role_includes_level() -> TestResult<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -1864,7 +1957,7 @@ mod tests {
         )
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn having_level_matches_heading_by_tag() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -1881,7 +1974,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn having_level_matches_explicit_aria_level_over_tag() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -1898,7 +1991,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn having_level_does_not_match_element_without_level() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -1914,7 +2007,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn having_level_combines_with_name() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -1935,21 +2028,21 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn by_role_display_format_contains_only_hidden() -> TestResult<()> {
         let query = by_role(Role::Button).only_hidden();
 
         verify_that!(format!("{query}"), eq(r#"role="Button", only hidden"#))
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn by_role_display_format_contains_include_hidden() -> TestResult<()> {
         let query = by_role(Role::Button).include_hidden();
 
         verify_that!(format!("{query}"), eq(r#"role="Button", including hidden"#))
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn failure_message_for_query_by_role_includes_only_hidden() -> TestResult<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -1971,7 +2064,7 @@ mod tests {
         )
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn failure_message_for_query_by_role_includes_including_hidden() -> TestResult<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -1991,7 +2084,7 @@ mod tests {
         )
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn by_role_matches_only_element_with_aria_hidden_true_when_only_hidden_called()
     -> crate::Result<()> {
         #[component]
@@ -2014,7 +2107,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn by_role_matches_hidden_and_non_hidden_elements_when_include_hidden_called()
     -> crate::Result<()> {
         #[component]
@@ -2033,7 +2126,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn by_role_does_not_match_descendant_of_element_with_aria_hidden_true_by_default()
     -> crate::Result<()> {
         #[component]
@@ -2054,7 +2147,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn by_role_matches_descendant_of_element_with_aria_hidden_true_when_only_hidden_called()
     -> crate::Result<()> {
         #[component]
@@ -2075,7 +2168,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn hidden_elements_have_no_accessible_name_whatever_its_source() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2097,7 +2190,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn having_name_does_not_match_hidden_element_with_aria_label() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2117,7 +2210,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn having_name_does_not_match_element_hidden_by_ancestor() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2140,21 +2233,21 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn by_role_display_format_contains_expanded_true() -> TestResult<()> {
         let query = by_role(Role::Button).expanded(true);
 
         verify_that!(format!("{query}"), eq(r#"role="Button", expanded"#))
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn by_role_display_format_contains_expanded_false() -> TestResult<()> {
         let query = by_role(Role::Button).expanded(false);
 
         verify_that!(format!("{query}"), eq(r#"role="Button", collapsed"#))
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn failure_message_for_query_by_role_includes_expanded_true() -> TestResult<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2176,7 +2269,7 @@ mod tests {
         )
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn failure_message_for_query_by_role_includes_expanded_false() -> TestResult<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2198,7 +2291,7 @@ mod tests {
         )
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn expanded_true_matches_only_element_with_aria_expanded_true() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2220,7 +2313,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn expanded_false_matches_only_element_with_aria_expanded_false() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2242,7 +2335,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn by_role_matches_regardless_of_expanded_by_default() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2260,7 +2353,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn expanded_combines_with_only_hidden() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2277,21 +2370,21 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn by_role_display_format_contains_disabled_true() -> TestResult<()> {
         let query = by_role(Role::Button).disabled(true);
 
         verify_that!(format!("{query}"), eq(r#"role="Button", disabled"#))
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn by_role_display_format_contains_disabled_false() -> TestResult<()> {
         let query = by_role(Role::Button).disabled(false);
 
         verify_that!(format!("{query}"), eq(r#"role="Button", not disabled"#))
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn failure_message_for_query_by_role_includes_disabled_true() -> TestResult<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2313,7 +2406,7 @@ mod tests {
         )
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn failure_message_for_query_by_role_includes_disabled_false() -> TestResult<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2335,7 +2428,7 @@ mod tests {
         )
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn disabled_true_matches_only_element_with_aria_disabled_true() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2357,7 +2450,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn disabled_false_matches_elements_without_aria_disabled_true() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2375,7 +2468,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn by_role_matches_regardless_of_disabled_by_default() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2393,7 +2486,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn disabled_combines_with_name() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2415,21 +2508,21 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn by_role_display_format_contains_selected_true() -> TestResult<()> {
         let query = by_role(Role::Tab).selected(true);
 
         verify_that!(format!("{query}"), eq(r#"role="Tab", selected"#))
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn by_role_display_format_contains_selected_false() -> TestResult<()> {
         let query = by_role(Role::Tab).selected(false);
 
         verify_that!(format!("{query}"), eq(r#"role="Tab", unselected"#))
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn failure_message_for_query_by_role_includes_selected_true() -> TestResult<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2451,7 +2544,7 @@ mod tests {
         )
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn failure_message_for_query_by_role_includes_selected_false() -> TestResult<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2473,7 +2566,7 @@ mod tests {
         )
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn selected_true_matches_only_element_with_aria_selected_true() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2495,7 +2588,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn selected_false_matches_only_element_with_aria_selected_false() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2517,7 +2610,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn by_role_matches_regardless_of_selected_by_default() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2535,7 +2628,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn selected_combines_with_name() -> crate::Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2557,7 +2650,7 @@ mod tests {
             .immediately()
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn failure_message_for_query_by_name_includes_just_name() -> TestResult<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2575,7 +2668,7 @@ mod tests {
         )
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn failure_message_for_unexpected_element_query_by_name_includes_just_name() -> TestResult<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -2601,7 +2694,7 @@ mod tests {
         )
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn by_name_display_format_contains_name() -> TestResult<()> {
         let query = by_name(eq("A button"));
 
