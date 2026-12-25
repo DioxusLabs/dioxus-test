@@ -60,8 +60,8 @@ impl WebBackend {
             let init = web_sys::PointerEventInit::new();
             init.set_bubbles(bubbles);
             init.set_cancelable(true);
-            init.set_client_x(client.x as i32);
-            init.set_client_y(client.y as i32);
+            init.set_client_x(client.x.round() as i32);
+            init.set_client_y(client.y.round() as i32);
             init.set_button(button);
             init.set_buttons(self.buttons.get());
             init.set_is_primary(true);
@@ -74,8 +74,8 @@ impl WebBackend {
             let init = web_sys::MouseEventInit::new();
             init.set_bubbles(bubbles);
             init.set_cancelable(true);
-            init.set_client_x(client.x as i32);
-            init.set_client_y(client.y as i32);
+            init.set_client_x(client.x.round() as i32);
+            init.set_client_y(client.y.round() as i32);
             init.set_button(button);
             init.set_buttons(self.buttons.get());
             Self::mods(action.modifiers, &init);
@@ -98,25 +98,25 @@ impl WebBackend {
         if let Some(previous) = &previous {
             self.leave_events(previous, action, touch);
         }
-        self.fire(target, "pointerover", action, touch, -1);
+        self.fire(target, "pointerover", action, touch, 0);
         if !touch {
-            self.fire(target, "mouseover", action, touch, -1);
+            self.fire(target, "mouseover", action, touch, 0);
         }
-        self.fire(target, "pointerenter", action, touch, -1);
+        self.fire(target, "pointerenter", action, touch, 0);
         if !touch {
-            self.fire(target, "mouseenter", action, touch, -1);
+            self.fire(target, "mouseenter", action, touch, 0);
         }
         *self.hovered.borrow_mut() = Some(target.clone());
     }
 
     fn leave_events(&self, target: &Element, action: &PointerAction, touch: bool) {
-        self.fire(target, "pointerout", action, touch, -1);
+        self.fire(target, "pointerout", action, touch, 0);
         if !touch {
-            self.fire(target, "mouseout", action, touch, -1);
+            self.fire(target, "mouseout", action, touch, 0);
         }
-        self.fire(target, "pointerleave", action, touch, -1);
+        self.fire(target, "pointerleave", action, touch, 0);
         if !touch {
-            self.fire(target, "mouseleave", action, touch, -1);
+            self.fire(target, "mouseleave", action, touch, 0);
         }
     }
 
@@ -542,10 +542,10 @@ impl Backend for WebBackend {
                 self.buttons.set(self.buttons.get() & !bit);
                 self.fire(&target, "pointerup", &action, true, button);
             }
-            PointerKind::FingerMove => self.fire(&target, "pointermove", &action, true, -1),
+            PointerKind::FingerMove => self.fire(&target, "pointermove", &action, true, 0),
             PointerKind::FingerCancel => {
                 self.buttons.set(self.buttons.get() & !bit);
-                self.fire(&target, "pointercancel", &action, true, -1);
+                self.fire(&target, "pointercancel", &action, true, 0);
                 self.leave_events(&target, &action, true);
                 *self.hovered.borrow_mut() = None;
             }
@@ -565,8 +565,8 @@ impl Backend for WebBackend {
             }
             PointerKind::MouseMove => {
                 self.enter(&target, &action, false);
-                self.fire(&target, "pointermove", &action, false, -1);
-                self.fire(&target, "mousemove", &action, false, -1);
+                self.fire(&target, "pointermove", &action, false, 0);
+                self.fire(&target, "mousemove", &action, false, 0);
             }
             PointerKind::MouseLeave => {
                 let hovered = self.hovered.borrow_mut().take();
@@ -589,8 +589,8 @@ impl Backend for WebBackend {
         let init = web_sys::WheelEventInit::new();
         init.set_bubbles(true);
         init.set_cancelable(true);
-        init.set_client_x(client.x as i32);
-        init.set_client_y(client.y as i32);
+        init.set_client_x(client.x.round() as i32);
+        init.set_client_y(client.y.round() as i32);
         init.set_buttons(self.buttons.get());
         init.set_delta_x(-x);
         init.set_delta_y(-y);

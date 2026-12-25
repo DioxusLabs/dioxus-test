@@ -41,12 +41,28 @@ pub(super) fn platform_data(name: &str, event: &web_sys::Event) -> PlatformEvent
     };
 
     if name.contains("pointer") {
+        let pointer = event.dyn_ref::<web_sys::PointerEvent>().map(|pointer| {
+            json!({
+                "pointer_id": pointer.pointer_id(),
+                "width": pointer.width() as f64,
+                "height": pointer.height() as f64,
+                "pressure": pointer.pressure(),
+                "tangential_pressure": pointer.tangential_pressure(),
+                "tilt_x": pointer.tilt_x(),
+                "tilt_y": pointer.tilt_y(),
+                "twist": pointer.twist(),
+                "pointer_type": pointer.pointer_type(),
+                "is_primary": pointer.is_primary(),
+            })
+        });
         let data = extend(
             &point,
-            json!({
-                "pointer_id": 0, "width": 1.0, "height": 1.0, "pressure": 0.0,
-                "tangential_pressure": 0.0, "tilt_x": 0, "tilt_y": 0, "twist": 0,
-                "pointer_type": "mouse", "is_primary": true,
+            pointer.unwrap_or_else(|| {
+                json!({
+                    "pointer_id": 0, "width": 1.0, "height": 1.0, "pressure": 0.0,
+                    "tangential_pressure": 0.0, "tilt_x": 0, "tilt_y": 0, "twist": 0,
+                    "pointer_type": "mouse", "is_primary": true,
+                })
             }),
         );
         let data: SerializedPointerData = serde_json::from_value(data).unwrap();
