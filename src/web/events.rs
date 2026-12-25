@@ -3,8 +3,8 @@
 //! Handlers downcast the payload of an event to the type for that event, so the payload has to
 //! match the event name. `dioxus-web` converts events with an `EventConverter` which is private to
 //! that crate, so this builds the serialized form which `SerializedHtmlEventConverter` reads
-//! instead, filled with the fields which are cheap to read from the browser's event. Touch,
-//! clipboard and the other event types are not converted yet.
+//! instead, filled with the fields which are cheap to read from the browser's event. Clipboard
+//! and the other event types are not converted yet.
 
 use dioxus_html::{PlatformEventData, SerializedMouseData};
 use wasm_bindgen::JsCast;
@@ -14,7 +14,7 @@ use wasm_bindgen::JsCast;
 pub(super) fn platform_data(name: &str, event: &web_sys::Event) -> PlatformEventData {
     use dioxus_html::{
         SerializedFocusData, SerializedFormData, SerializedPointerData, SerializedScrollData,
-        SerializedWheelData,
+        SerializedTouchData, SerializedWheelData,
     };
     use serde_json::{Value, json};
 
@@ -40,6 +40,67 @@ pub(super) fn platform_data(name: &str, event: &web_sys::Event) -> PlatformEvent
         Value::Object(merged)
     };
 
+    if matches!(
+        name,
+        "touchstart" | "touchmove" | "touchend" | "touchcancel"
+    ) {
+        fn point(touch: &web_sys::Touch) -> Value {
+            json!({
+                "identifier": touch.identifier(),
+                "client_x": touch.client_x(), "client_y": touch.client_y(),
+                "page_x": touch.page_x(), "page_y": touch.page_y(),
+                "screen_x": touch.screen_x(), "screen_y": touch.screen_y(),
+                "force": touch.force(), "radius_x": touch.radius_x(),
+                "radius_y": touch.radius_y(), "rotation_angle": touch.rotation_angle(),
+            })
+        }
+        fn points(list: &web_sys::TouchList) -> Vec<Value> {
+            (0..list.length())
+                .filter_map(|index| list.item(index))
+                .map(|touch| point(&touch))
+                .collect()
+        }
+        if event.dyn_ref::<web_sys::TouchEvent>().is_none() {
+            // Firefox desktop has no Touch constructor. `fire_touch` falls back to a
+            // MouseEvent with the touch name, so reconstruct the serialized touch payload.
+            let mouse = event.dyn_ref::<web_sys::MouseEvent>();
+            let point = json!({
+                "identifier": 0,
+                "client_x": mouse.map_or(0, |event| event.client_x()),
+                "client_y": mouse.map_or(0, |event| event.client_y()),
+                "page_x": mouse.map_or(0, |event| event.page_x()),
+                "page_y": mouse.map_or(0, |event| event.page_y()),
+                "screen_x": mouse.map_or(0, |event| event.screen_x()),
+                "screen_y": mouse.map_or(0, |event| event.screen_y()),
+                "force": if matches!(name, "touchstart" | "touchmove") { 1.0 } else { 0.0 },
+                "radius_x": 1.0, "radius_y": 1.0, "rotation_angle": 0.0,
+            });
+            let active = matches!(name, "touchstart" | "touchmove");
+            let data: SerializedTouchData = serde_json::from_value(json!({
+                "alt_key": mouse.is_some_and(|event| event.alt_key()),
+                "ctrl_key": mouse.is_some_and(|event| event.ctrl_key()),
+                "meta_key": mouse.is_some_and(|event| event.meta_key()),
+                "shift_key": mouse.is_some_and(|event| event.shift_key()),
+                "touches": if active { vec![point.clone()] } else { Vec::new() },
+                "changed_touches": vec![point.clone()],
+                "target_touches": if active { vec![point] } else { Vec::new() },
+            }))
+            .unwrap();
+            return PlatformEventData::new(Box::new(data));
+        }
+        let touch_event = event.dyn_ref::<web_sys::TouchEvent>();
+        let data: SerializedTouchData = serde_json::from_value(json!({
+            "alt_key": touch_event.is_some_and(|event| event.alt_key()),
+            "ctrl_key": touch_event.is_some_and(|event| event.ctrl_key()),
+            "meta_key": touch_event.is_some_and(|event| event.meta_key()),
+            "shift_key": touch_event.is_some_and(|event| event.shift_key()),
+            "touches": touch_event.map_or_else(Vec::new, |event| points(&event.touches())),
+            "changed_touches": touch_event.map_or_else(Vec::new, |event| points(&event.changed_touches())),
+            "target_touches": touch_event.map_or_else(Vec::new, |event| points(&event.target_touches())),
+        }))
+        .unwrap();
+        return PlatformEventData::new(Box::new(data));
+    }
     if name.contains("pointer") {
         let pointer = event.dyn_ref::<web_sys::PointerEvent>().map(|pointer| {
             json!({

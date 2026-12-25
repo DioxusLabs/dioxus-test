@@ -20,6 +20,10 @@ pub struct WebBackend {
     hovered: RefCell<Option<Element>>,
     /// The `buttons` bit mask of the held buttons.
     buttons: Cell<u16>,
+    /// The time and client position of the previous primary pointer down.
+    last_pointer_down: Cell<Option<(f64, f64, f64)>>,
+    /// The consecutive primary click count, using Blitz's 500ms/2px rule.
+    click_count: Cell<u32>,
 }
 
 impl WebBackend {
@@ -33,6 +37,8 @@ impl WebBackend {
             driver: Driver::new(virtual_dom),
             hovered: RefCell::new(None),
             buttons: Cell::new(0),
+            last_pointer_down: Cell::new(None),
+            click_count: Cell::new(0),
         }
     }
 
@@ -53,7 +59,15 @@ impl WebBackend {
     }
 
     /// Dispatches a pointer event, or a plain mouse event, at `target`.
-    fn fire(&self, target: &Element, name: &str, action: &PointerAction, touch: bool, button: i16) {
+    /// Returns false when a handler prevented the event's default action.
+    fn fire(
+        &self,
+        target: &Element,
+        name: &str,
+        action: &PointerAction,
+        touch: bool,
+        button: i16,
+    ) -> bool {
         let client = action.coords.client();
         let bubbles = dioxus_html::event_bubbles(name);
         let event: web_sys::Event = if name.starts_with("pointer") {
@@ -83,7 +97,97 @@ impl WebBackend {
                 .unwrap()
                 .into()
         };
-        target.dispatch_event(&event).unwrap();
+        target.dispatch_event(&event).unwrap()
+    }
+
+    /// Dispatches the touch compatibility event corresponding to a finger pointer event.
+    fn fire_touch(&self, target: &Element, name: &str, action: &PointerAction) -> bool {
+        let init = web_sys::TouchEventInit::new();
+        init.set_bubbles(dioxus_html::event_bubbles(name));
+        init.set_cancelable(true);
+        init.set_ctrl_key(action.modifiers.contains(Modifiers::CONTROL));
+        init.set_shift_key(action.modifiers.contains(Modifiers::SHIFT));
+        init.set_alt_key(action.modifiers.contains(Modifiers::ALT));
+        init.set_meta_key(action.modifiers.contains(Modifiers::META));
+
+        let touch_init = web_sys::TouchInit::new(0, target.unchecked_ref());
+        let client = action.coords.client();
+        let page = action.coords.page();
+        let screen = action.coords.screen();
+        touch_init.set_client_x(client.x.round() as i32);
+        touch_init.set_client_y(client.y.round() as i32);
+        touch_init.set_page_x(page.x.round() as i32);
+        touch_init.set_page_y(page.y.round() as i32);
+        touch_init.set_screen_x(screen.x.round() as i32);
+        touch_init.set_screen_y(screen.y.round() as i32);
+        touch_init.set_force(if name == "touchstart" || name == "touchmove" {
+            1.0
+        } else {
+            0.0
+        });
+        touch_init.set_radius_x(1.0);
+        touch_init.set_radius_y(1.0);
+        touch_init.set_rotation_angle(0.0);
+        let Ok(touch) = web_sys::Touch::new(&touch_init) else {
+            // Desktop Firefox does not expose the Touch constructor. A mouse event with
+            // the touch event's name still reaches Dioxus through the serialized fallback.
+            return self.fire(target, name, action, true, 0);
+        };
+        let changed = js_sys::Array::new();
+        changed.push(&touch);
+        init.set_changed_touches(&changed);
+        if name == "touchstart" || name == "touchmove" {
+            init.set_touches(&changed);
+            init.set_target_touches(&changed);
+        } else {
+            init.set_touches(&js_sys::Array::new());
+            init.set_target_touches(&js_sys::Array::new());
+        }
+        let Ok(event) = web_sys::TouchEvent::new_with_event_init_dict(name, &init) else {
+            return self.fire(target, name, action, true, 0);
+        };
+        target.dispatch_event(&event.into()).unwrap()
+    }
+
+    fn record_pointer_down(&self, action: &PointerAction) {
+        if action.button != MouseButton::Primary {
+            return;
+        }
+        let now = web_sys::window().unwrap().performance().unwrap().now();
+        let client = action.coords.client();
+        let count = match self.last_pointer_down.get() {
+            Some((last, x, y))
+                if now >= last
+                    && now - last < 500.0
+                    && (client.x - x).abs() <= 2.0
+                    && (client.y - y).abs() <= 2.0 =>
+            {
+                self.click_count.get() + 1
+            }
+            _ => 1,
+        };
+        self.click_count.set(count);
+        self.last_pointer_down.set(Some((now, client.x, client.y)));
+    }
+
+    /// Fires the click-like default action for a pointer up, including double-click detection.
+    fn fire_click(&self, target: &Element, action: &PointerAction, touch: bool, button: i16) {
+        match action.button {
+            MouseButton::Primary => {
+                self.fire(target, "click", action, touch, button);
+                if self.click_count.get() == 2 {
+                    self.fire(target, "dblclick", action, touch, button);
+                }
+            }
+            MouseButton::Secondary => {
+                self.fire(target, "auxclick", action, touch, button);
+                self.fire(target, "contextmenu", action, touch, button);
+            }
+            MouseButton::Auxiliary | MouseButton::Fourth | MouseButton::Fifth => {
+                self.fire(target, "auxclick", action, touch, button);
+            }
+            MouseButton::Unknown => panic!("button must not be Unknown"),
+        }
     }
 
     /// The events a real pointer produces on entering `target`, and on leaving what it was over.
@@ -527,30 +631,47 @@ impl Backend for WebBackend {
         match action.kind {
             PointerKind::Tap => {
                 self.enter(&target, &action, true);
+                self.record_pointer_down(&action);
                 self.buttons.set(self.buttons.get() | bit);
-                self.fire(&target, "pointerdown", &action, true, button);
+                if self.fire(&target, "pointerdown", &action, true, button) {
+                    self.fire_touch(&target, "touchstart", &action);
+                }
                 self.buttons.set(self.buttons.get() & !bit);
-                self.fire(&target, "pointerup", &action, true, button);
-                self.fire(&target, "click", &action, true, button);
+                if self.fire(&target, "pointerup", &action, true, button) {
+                    self.fire_touch(&target, "touchend", &action);
+                }
+                self.fire_click(&target, &action, true, button);
             }
             PointerKind::FingerDown => {
                 self.enter(&target, &action, true);
+                self.record_pointer_down(&action);
                 self.buttons.set(self.buttons.get() | bit);
-                self.fire(&target, "pointerdown", &action, true, button);
+                if self.fire(&target, "pointerdown", &action, true, button) {
+                    self.fire_touch(&target, "touchstart", &action);
+                }
             }
             PointerKind::FingerUp => {
                 self.buttons.set(self.buttons.get() & !bit);
-                self.fire(&target, "pointerup", &action, true, button);
+                if self.fire(&target, "pointerup", &action, true, button) {
+                    self.fire_touch(&target, "touchend", &action);
+                }
             }
-            PointerKind::FingerMove => self.fire(&target, "pointermove", &action, true, 0),
+            PointerKind::FingerMove => {
+                if self.fire(&target, "pointermove", &action, true, 0) {
+                    self.fire_touch(&target, "touchmove", &action);
+                }
+            }
             PointerKind::FingerCancel => {
                 self.buttons.set(self.buttons.get() & !bit);
-                self.fire(&target, "pointercancel", &action, true, 0);
+                if self.fire(&target, "pointercancel", &action, true, 0) {
+                    self.fire_touch(&target, "touchcancel", &action);
+                }
                 self.leave_events(&target, &action, true);
                 *self.hovered.borrow_mut() = None;
             }
             PointerKind::MouseDown => {
                 self.enter(&target, &action, false);
+                self.record_pointer_down(&action);
                 self.buttons.set(self.buttons.get() | bit);
                 self.fire(&target, "pointerdown", &action, false, button);
                 self.fire(&target, "mousedown", &action, false, button);
@@ -559,9 +680,7 @@ impl Backend for WebBackend {
                 self.buttons.set(self.buttons.get() & !bit);
                 self.fire(&target, "pointerup", &action, false, button);
                 self.fire(&target, "mouseup", &action, false, button);
-                if action.button == MouseButton::Primary {
-                    self.fire(&target, "click", &action, false, button);
-                }
+                self.fire_click(&target, &action, false, button);
             }
             PointerKind::MouseMove => {
                 self.enter(&target, &action, false);

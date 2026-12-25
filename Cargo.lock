@@ -860,6 +860,7 @@ dependencies = [
  "futures-util",
  "gloo-timers",
  "indoc",
+ "js-sys",
  "serde_json",
  "smallvec",
  "test-that",
