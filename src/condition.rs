@@ -153,7 +153,7 @@ pub trait Waitable: EventLoopDriver {
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
-/// async fn should_fail() -> Result<(), Box<dyn std::error::Error>> {
+/// async fn awaiting_nonexistent_element_returns_error() -> Result<(), Box<dyn std::error::Error>> {
 ///     let tester = render(MyComponent);
 ///     let element = tester.query(".nonexistent-component");
 ///
@@ -161,7 +161,7 @@ pub trait Waitable: EventLoopDriver {
 ///     assert_eq!(content, "Hello, world!");
 ///     Ok(())
 /// }
-/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(should_fail()).err().unwrap();
+/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(awaiting_nonexistent_element_returns_error()).err().unwrap();
 /// ```
 pub struct ElementCondition<'vdom, Q> {
     data: &'vdom DocumentTester,
@@ -1414,7 +1414,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// fn should_pass() -> Result<()> {
+    /// fn immediate_no_match_succeeds_when_element_is_absent() -> Result<()> {
     ///     let tester = render(MyComponent);
     ///     tester
     ///         .query(".nonexistent-component")
@@ -1424,15 +1424,15 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// fn should_fail() -> Result<()> {
+    /// fn immediate_no_match_fails_when_element_exists() -> Result<()> {
     ///     let tester = render(MyComponent);
     ///     tester
     ///         .query(".test-component")
     ///         .expect_no_matching_element() // Fails because there exists such an element
     ///         .immediately()
     /// }
-    /// # should_pass().unwrap();
-    /// # should_fail().unwrap_err();
+    /// # immediate_no_match_succeeds_when_element_is_absent().unwrap();
+    /// # immediate_no_match_fails_when_element_exists().unwrap_err();
     /// ```
     ///
     /// On can also wait for the assertion with `await`:
@@ -1454,14 +1454,14 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// async fn should_pass() -> Result<()> {
+    /// async fn awaited_no_match_succeeds_when_element_is_absent() -> Result<()> {
     ///     let tester = render(MyComponent);
     ///     tester
     ///         .query(".nonexistent-component")
     ///         .expect_no_matching_element() // No such element exists, so passes
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(should_pass()).unwrap();
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(awaited_no_match_succeeds_when_element_is_absent()).unwrap();
     /// ```
     ///
     /// > Warning! The same warning applies as with [`expect`][Self::expect]: the assertion passes
@@ -1494,13 +1494,13 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn run_test() -> std::result::Result<(), Box<dyn std::error::Error>> {
+    /// # async fn immediately_resolved_element_can_be_clicked() -> std::result::Result<(), Box<dyn std::error::Error>> {
     /// let tester = dioxus_test::render(AComponent);
     /// let query = tester.query("button");
     /// query.immediately()?.click();
     /// # Ok(())
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(run_test()).unwrap();
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(immediately_resolved_element_can_be_clicked()).unwrap();
     /// ```
     pub fn immediately(&self) -> Result<ResolvedElement, TesterError> {
         match self.check() {
@@ -1541,7 +1541,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// fn run_test() {
+    /// fn scoped_query_matches_only_descendants() {
     ///     let tester = render(MyComponent);
     ///
     ///     tester
@@ -1551,7 +1551,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .immediately()
     ///         .unwrap();
     /// }
-    /// # run_test();
+    /// # scoped_query_matches_only_descendants();
     /// ```
     ///
     /// This can be used to narrow down problems with CSS selectors on larger, more complex DOMs.
@@ -1600,7 +1600,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// fn run_test() {
+    /// fn scoped_query_all_counts_only_descendants() {
     ///     let tester = render(MyComponent);
     ///
     ///     tester
@@ -1610,7 +1610,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .immediately()
     ///         .unwrap();
     /// }
-    /// # run_test();
+    /// # scoped_query_all_counts_only_descendants();
     /// ```
     ///
     /// This can be used to narrow down problems with CSS selectors on larger, more complex DOMs.
@@ -1656,7 +1656,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn run_test() {
+    /// # async fn tap_uses_relative_element_coordinates() {
     /// let tester = render(MyComponent);
     /// tester.query(by_testid("element"))
     ///     .at(0.9, 0.1)
@@ -1664,7 +1664,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     .await
     ///     .unwrap();
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(run_test());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(tap_uses_relative_element_coordinates());
     /// ```
     pub fn at(self, x: f32, y: f32) -> Self {
         Self {
@@ -1700,7 +1700,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn run_test() {
+    /// # async fn tap_uses_secondary_mouse_button() {
     /// let tester = render(MyComponent);
     /// tester.query(by_testid("element"))
     ///     .with_button(MouseButton::Secondary)
@@ -1708,7 +1708,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     .await
     ///     .unwrap();
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(run_test());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(tap_uses_secondary_mouse_button());
     /// ```
     pub fn with_button(self, button: MouseButton) -> Self {
         assert_ne!(
@@ -1750,7 +1750,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn run_test() {
+    /// # async fn tap_applies_shift_modifier() {
     /// let tester = render(MyComponent);
     /// tester.query(by_testid("element"))
     ///     .with_modifiers(Modifiers::SHIFT)
@@ -1758,7 +1758,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     .await
     ///     .unwrap();
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(run_test());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(tap_applies_shift_modifier());
     /// ```
     pub fn with_modifiers(self, modifiers: Modifiers) -> Self {
         Self { modifiers, ..self }
@@ -2017,13 +2017,13 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn run_test() -> std::result::Result<(), Box<dyn std::error::Error>> {
+    /// # async fn immediately_resolves_all_matching_elements() -> std::result::Result<(), Box<dyn std::error::Error>> {
     /// let tester = dioxus_test::render(AComponent);
     /// let query = tester.query_all("button");
     /// assert_eq!(query.immediately().len(), 1);
     /// # Ok(())
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(run_test()).unwrap();
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(immediately_resolves_all_matching_elements()).unwrap();
     /// ```
     pub fn immediately(&self) -> Vec<ResolvedElement> {
         let node_ids = self.query.get_all_elements(self.data.backend());
@@ -2060,7 +2060,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn run_test() -> dioxus_test::Result<()> {
+    /// # async fn nth_selects_second_matching_element() -> dioxus_test::Result<()> {
     /// let tester = dioxus_test::render(AComponent);
     /// tester
     ///     .query_all("div")
@@ -2068,7 +2068,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     ///     .expect(inner_html(eq("Second matching div")))
     ///     .immediately()
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(run_test()).unwrap();
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(nth_selects_second_matching_element()).unwrap();
     /// ```
     pub fn nth(&self, n: usize) -> ElementCondition<'vdom, NthElementQuery<Q>> {
         ElementCondition {
@@ -2102,7 +2102,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn run_test() -> dioxus_test::Result<()> {
+    /// # async fn first_selects_first_matching_element() -> dioxus_test::Result<()> {
     /// let tester = dioxus_test::render(AComponent);
     /// tester
     ///     .query_all("div")
@@ -2110,7 +2110,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     ///     .expect(inner_html(eq("First matching div")))
     ///     .immediately()
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(run_test()).unwrap();
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(first_selects_first_matching_element()).unwrap();
     /// ```
     ///
     /// This method is a synonym for [`nth(0)`][Self::nth].
@@ -2146,7 +2146,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn run_test() -> dioxus_test::Result<()> {
+    /// # async fn last_selects_last_matching_element() -> dioxus_test::Result<()> {
     /// let tester = dioxus_test::render(AComponent);
     /// tester
     ///     .query_all("div")
@@ -2154,7 +2154,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     ///     .expect(inner_html(eq("Third matching div")))
     ///     .immediately()
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(run_test()).unwrap();
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(last_selects_last_matching_element()).unwrap();
     /// ```
     pub fn last(&self) -> ElementCondition<'vdom, LastElementQuery<Q>> {
         ElementCondition {

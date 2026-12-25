@@ -132,7 +132,7 @@ pub fn attribute(
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
-/// # async fn run_test() {
+/// # async fn focus_gives_input_keyboard_focus() {
 /// let tester = render(MyComponent);
 ///
 /// tester.query(by_testid("input")).focus().await.unwrap();
@@ -143,7 +143,7 @@ pub fn attribute(
 ///     .await
 ///     .unwrap();
 /// # }
-/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(run_test());
+/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(focus_gives_input_keyboard_focus());
 /// ```
 pub fn has_focus() -> impl Matcher<ResolvedElement> {
     struct HasFocusMatcher;

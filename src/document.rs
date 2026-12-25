@@ -113,7 +113,7 @@ impl DocumentTester {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn run_test() -> Result<(), Box<dyn std::error::Error>> {
+    /// # async fn pump_click_and_network_request() -> Result<(), Box<dyn std::error::Error>> {
     /// # let tester = dioxus_test::render(AComponent);
     /// tester.query("make-request-button").click().await;
     ///
@@ -125,7 +125,7 @@ impl DocumentTester {
     /// // rerendered.
     /// # Ok(())
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(run_test()).unwrap();
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(pump_click_and_network_request()).unwrap();
     /// ```
     ///
     /// If this method is invoked with no pending asynchronous operations, then it times out after
@@ -191,14 +191,14 @@ impl DocumentTester {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn run_test() -> std::result::Result<(), Box<dyn std::error::Error>> {
+    /// # async fn query_click_count_before_and_after_click() -> std::result::Result<(), Box<dyn std::error::Error>> {
     /// let tester = dioxus_test::render(AComponent);
     /// tester.query("#click-count").expect(inner_html(contains_substring("Click count: 0"))).await?;
     /// tester.query("button").click().await?;
     /// tester.query("#click-count").expect(inner_html(contains_substring("Click count: 1"))).await?;
     /// # Ok(())
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(run_test()).unwrap();
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(query_click_count_before_and_after_click()).unwrap();
     /// ```
     ///
     /// Panics if the query contains a syntactically invalid CSS selector.
@@ -257,7 +257,7 @@ impl DocumentTester {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn run_test() {
+    /// # async fn key_down_updates_output() {
     /// let tester = render(MyComponent);
     ///
     /// tester.query(by_testid("input")).focus().await.unwrap();
@@ -268,7 +268,7 @@ impl DocumentTester {
     ///     .await
     ///     .unwrap();
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(run_test());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(key_down_updates_output());
     /// ```
     pub fn key_down(&self, key: Key, modifiers: Modifiers) -> crate::Result<()> {
         self.build();
@@ -303,7 +303,7 @@ impl DocumentTester {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn run_test() {
+    /// # async fn key_up_updates_output() {
     /// let tester = render(MyComponent);
     ///
     /// tester.query(by_testid("input")).focus().await.unwrap();
@@ -314,7 +314,7 @@ impl DocumentTester {
     ///     .await
     ///     .unwrap();
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(run_test());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(key_up_updates_output());
     /// ```
     pub fn key_up(&self, key: Key, modifiers: Modifiers) -> crate::Result<()> {
         self.build();

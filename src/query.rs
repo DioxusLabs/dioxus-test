@@ -154,7 +154,7 @@ impl<'parent, T: AsRef<str> + std::fmt::Display + Clone> ParentableQuery
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
-/// fn test_fn() {
+/// fn finds_element_by_test_id() {
 ///     let tester = render(MyComponent);
 ///     tester
 ///         .query(by_testid("the-label"))
@@ -162,7 +162,7 @@ impl<'parent, T: AsRef<str> + std::fmt::Display + Clone> ParentableQuery
 ///         .immediately()
 ///         .unwrap();
 /// }
-/// # test_fn();
+/// # finds_element_by_test_id();
 /// ```
 ///
 /// This attribute is a common convention for marking DOM components with which tests interact. Find
@@ -303,7 +303,7 @@ fn render_parent_dom(parent: Option<&dyn Query>, document: &dyn Backend) -> Stri
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
-/// # async fn test_fn() {
+/// # async fn clicks_button_by_role() {
 /// let tester = render(MyComponent);
 /// tester
 ///     .query(by_role(Role::Button))
@@ -311,7 +311,7 @@ fn render_parent_dom(parent: Option<&dyn Query>, document: &dyn Backend) -> Stri
 ///     .await
 ///     .unwrap();
 /// # }
-/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(test_fn());
+/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(clicks_button_by_role());
 /// ```
 ///
 /// Only elements which ae not hidden from assistive technology are matched by default. To include
@@ -368,7 +368,7 @@ pub fn by_role(role: Role) -> QueryByAriaProperties<'static> {
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
-/// # async fn test_fn() {
+/// # async fn clicks_button_by_accessible_name() {
 /// let tester = render(MyComponent);
 /// tester
 ///     .query(by_name(eq("Click me!")))
@@ -382,7 +382,7 @@ pub fn by_role(role: Role) -> QueryByAriaProperties<'static> {
 ///     .immediately()
 ///     .unwrap();
 /// # }
-/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(test_fn());
+/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(clicks_button_by_accessible_name());
 /// ```
 ///
 /// You can use the following matchers:
@@ -425,7 +425,7 @@ pub fn by_role(role: Role) -> QueryByAriaProperties<'static> {
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
-/// # async fn test_fn() {
+/// # async fn matches_accessible_name_ignoring_ascii_case() {
 /// let tester = render(MyComponent);
 /// tester
 ///     .query(by_name(eq("click ME!").ignoring_ascii_case()))
@@ -439,7 +439,7 @@ pub fn by_role(role: Role) -> QueryByAriaProperties<'static> {
 ///     .immediately()
 ///     .unwrap();
 /// # }
-/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(test_fn());
+/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(matches_accessible_name_ignoring_ascii_case());
 /// ```
 pub fn by_name(label: impl for<'a> Matcher<&'a str> + 'static) -> QueryByAriaProperties<'static> {
     QueryByAriaProperties {
@@ -479,7 +479,7 @@ pub fn by_name(label: impl for<'a> Matcher<&'a str> + 'static) -> QueryByAriaPro
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
-/// # async fn test_fn() {
+/// # async fn inputs_text_by_placeholder() {
 /// let tester = render(MyComponent);
 /// tester
 ///     .query(by_placeholder(eq("Correct placeholder")))
@@ -493,7 +493,7 @@ pub fn by_name(label: impl for<'a> Matcher<&'a str> + 'static) -> QueryByAriaPro
 ///     .await
 ///     .unwrap();
 /// # }
-/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(test_fn());
+/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(inputs_text_by_placeholder());
 /// ```
 ///
 /// See [`by_name`] for more information on the matchers one can use with this query function.
@@ -542,7 +542,7 @@ pub fn by_placeholder(
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
-/// # async fn test_fn() {
+/// # async fn inputs_text_by_tooltip() {
 /// let tester = render(MyComponent);
 /// tester
 ///     .query(by_tooltip(eq("Correct tooltip")))
@@ -556,7 +556,7 @@ pub fn by_placeholder(
 ///     .await
 ///     .unwrap();
 /// # }
-/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(test_fn());
+/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(inputs_text_by_tooltip());
 /// ```
 ///
 /// See [`by_name`] for more information on the matchers one can use with this query function.
@@ -626,7 +626,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn test_fn() {
+    /// # async fn clicks_button_by_role_and_accessible_name() {
     /// let tester = render(MyComponent);
     /// tester
     ///     .query(by_role(Role::Button).having_name(eq("Click me!")))
@@ -640,7 +640,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     .immediately()
     ///     .unwrap();
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(test_fn());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(clicks_button_by_role_and_accessible_name());
     /// ```
     ///
     /// See [`by_name`] for more information about the matchers one can use with this method.
@@ -675,7 +675,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn test_fn() {
+    /// # async fn finds_button_with_no_accessible_name() {
     /// let tester = render(MyComponent);
     /// tester
     ///     .query_all(by_role(Role::Button).having_no_name())
@@ -683,7 +683,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     .await
     ///     .unwrap();
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(test_fn());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(finds_button_with_no_accessible_name());
     /// ```
     pub fn having_no_name(self) -> Self {
         Self {
@@ -730,7 +730,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn test_fn() {
+    /// # async fn clicks_button_by_accessible_description() {
     /// let tester = render(MyComponent);
     /// tester
     ///     .query(by_role(Role::Button).having_description(eq("Click me!")))
@@ -744,7 +744,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     .immediately()
     ///     .unwrap();
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(test_fn());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(clicks_button_by_accessible_description());
     /// ```
     ///
     /// See [`by_name`] for more information about the matchers one can use with this method.
@@ -775,7 +775,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn test_fn() {
+    /// # async fn finds_container_with_no_accessible_description() {
     /// let tester = render(MyComponent);
     /// tester
     ///     .query_all(by_role(Role::GenericContainer).having_no_description())
@@ -783,7 +783,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     .await
     ///     .unwrap();
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(test_fn());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(finds_container_with_no_accessible_description());
     /// ```
     pub fn having_no_description(self) -> Self {
         Self {
@@ -822,7 +822,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn test_fn() {
+    /// # async fn inputs_text_into_input_with_placeholder() {
     /// let tester = render(MyComponent);
     /// tester
     ///     .query(by_role(Role::TextInput).having_placeholder(eq("Correct placeholder")))
@@ -836,7 +836,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     .await
     ///     .unwrap();
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(test_fn());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(inputs_text_into_input_with_placeholder());
     /// ```
     ///
     /// See [`by_name`] for more information about the matchers one can use with this method.
@@ -865,7 +865,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn test_fn() {
+    /// # async fn finds_input_with_no_placeholder() {
     /// let tester = render(MyComponent);
     /// tester
     ///     .query_all(by_role(Role::TextInput).having_no_placeholder())
@@ -873,7 +873,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     .await
     ///     .unwrap();
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(test_fn());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(finds_input_with_no_placeholder());
     /// ```
     pub fn having_no_placeholder(self) -> Self {
         Self {
@@ -916,7 +916,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn test_fn() {
+    /// # async fn inputs_text_into_input_with_tooltip() {
     /// let tester = render(MyComponent);
     /// tester
     ///     .query(by_role(Role::TextInput).having_tooltip(eq("Correct tooltip")))
@@ -930,7 +930,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     .await
     ///     .unwrap();
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(test_fn());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(inputs_text_into_input_with_tooltip());
     /// ```
     ///
     /// See [`by_name`] for more information about the matchers one can use with this method.
@@ -959,7 +959,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn test_fn() {
+    /// # async fn finds_input_with_no_tooltip() {
     /// let tester = render(MyComponent);
     /// tester
     ///     .query_all(by_role(Role::TextInput).having_no_tooltip())
@@ -967,7 +967,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     .await
     ///     .unwrap();
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(test_fn());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(finds_input_with_no_tooltip());
     /// ```
     pub fn having_no_tooltip(self) -> Self {
         Self {
@@ -998,7 +998,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// fn test_fn() {
+    /// fn finds_headings_by_exact_level() {
     ///     let tester = render(MyComponent);
     ///     tester
     ///         .query(by_role(Role::Heading).having_level(eq(2)))
@@ -1011,7 +1011,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///         .immediately()
     ///         .unwrap();
     /// }
-    /// # test_fn();
+    /// # finds_headings_by_exact_level();
     /// ```
     ///
     /// You can use the following matchers:
@@ -1042,7 +1042,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// fn test_fn() {
+    /// fn filters_headings_by_level_matchers() {
     ///     let tester = render(MyComponent);
     ///     assert_eq!(
     ///         tester.query_all(by_role(Role::Heading).having_level(in_range(2..=4))).immediately().len(),
@@ -1053,7 +1053,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///         2
     ///     );
     /// }
-    /// # test_fn();
+    /// # filters_headings_by_level_matchers();
     /// ```
     pub fn having_level(self, level: impl Matcher<usize> + 'static) -> Self {
         Self {
@@ -1080,7 +1080,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// fn test_fn() {
+    /// fn finds_only_hidden_button() {
     ///     let tester = render(MyComponent);
     ///     tester
     ///         .query(by_role(Role::Button).only_hidden())
@@ -1088,7 +1088,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///         .immediately()
     ///         .unwrap();
     /// }
-    /// # test_fn();
+    /// # finds_only_hidden_button();
     /// ```
     ///
     /// An element with `aria-hidden="false"` is not hidden. Elements hidden through CSS, such as
@@ -1126,7 +1126,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// fn test_fn() {
+    /// fn includes_hidden_buttons_in_query() {
     ///     let tester = render(MyComponent);
     ///     tester
     ///         .query_all(by_role(Role::Button).include_hidden())
@@ -1134,7 +1134,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///         .immediately()
     ///         .unwrap();
     /// }
-    /// # test_fn();
+    /// # includes_hidden_buttons_in_query();
     /// ```
     ///
     /// An element with `aria-hidden="false"` is not hidden. Elements hidden through CSS, such as
@@ -1159,7 +1159,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// fn test_fn() {
+    /// fn hidden_button_has_no_accessible_name() {
     ///     let tester = render(MyComponent);
     ///     tester
     ///         .query(by_role(Role::Button).having_name(eq("Hidden button")).include_hidden())
@@ -1167,7 +1167,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///         .immediately()
     ///         .unwrap();
     /// }
-    /// # test_fn();
+    /// # hidden_button_has_no_accessible_name();
     /// ```
     ///
     /// Child elements of an element with `aria-hidden="true"` are also hidden.
@@ -1202,7 +1202,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// fn test_fn() {
+    /// fn finds_buttons_by_expanded_state() {
     ///     let tester = render(MyComponent);
     ///     tester
     ///         .query(by_role(Role::Button).expanded(true))
@@ -1215,7 +1215,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///         .immediately()
     ///         .unwrap();
     /// }
-    /// # test_fn();
+    /// # finds_buttons_by_expanded_state();
     /// ```
     ///
     /// An element without an `aria-expanded` attribute is neither expanded nor collapsed, so it
@@ -1252,7 +1252,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// fn test_fn() {
+    /// fn finds_buttons_by_disabled_state() {
     ///     let tester = render(MyComponent);
     ///     tester
     ///         .query(by_role(Role::Button).disabled(true))
@@ -1265,7 +1265,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///         .immediately()
     ///         .unwrap();
     /// }
-    /// # test_fn();
+    /// # finds_buttons_by_disabled_state();
     /// ```
     pub fn disabled(self, disabled: bool) -> Self {
         Self {
@@ -1298,7 +1298,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// fn test_fn() {
+    /// fn finds_tabs_by_selected_state() {
     ///     let tester = render(MyComponent);
     ///     tester
     ///         .query(by_role(Role::Tab).selected(true))
@@ -1311,7 +1311,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///         .immediately()
     ///         .unwrap();
     /// }
-    /// # test_fn();
+    /// # finds_tabs_by_selected_state();
     /// ```
     ///
     /// An element without an `aria-selected` attribute is neither selected nor unselected, so it
