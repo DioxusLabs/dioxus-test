@@ -738,6 +738,8 @@ mod tests {
             .unwrap();
     }
 
+    // This asserts Blitz's synthetic document root, not the browser test page's root.
+    #[cfg(not(target_arch = "wasm32"))]
     #[dioxus_test::test]
     fn assertion_failure_message_includes_dom_when_no_element_matches_css_query() -> TestResult<()>
     {
@@ -775,6 +777,8 @@ mod tests {
         )
     }
 
+    // This asserts Blitz's synthetic document root, not the browser test page's root.
+    #[cfg(not(target_arch = "wasm32"))]
     #[dioxus_test::test]
     fn assertion_failure_message_includes_dom_when_no_element_has_testid() -> TestResult<()> {
         #[component]
@@ -811,6 +815,8 @@ mod tests {
         )
     }
 
+    // This asserts Blitz's synthetic document root, not the browser test page's root.
+    #[cfg(not(target_arch = "wasm32"))]
     #[dioxus_test::test]
     async fn assertion_failure_message_includes_dom_when_element_was_awaited() -> TestResult<()> {
         #[component]
@@ -990,6 +996,8 @@ mod tests {
         )
     }
 
+    // This asserts Blitz's synthetic document root, not the browser test page's root.
+    #[cfg(not(target_arch = "wasm32"))]
     #[dioxus_test::test]
     fn assertion_failure_when_outer_node_not_matched_references_outer_node() -> TestResult<()> {
         #[component]
@@ -1031,6 +1039,8 @@ mod tests {
         )
     }
 
+    // This asserts Blitz's synthetic document root, not the browser test page's root.
+    #[cfg(not(target_arch = "wasm32"))]
     #[dioxus_test::test]
     async fn assertion_failure_when_outer_node_not_matched_references_outer_node_in_async_mode()
     -> TestResult<()> {
@@ -1072,6 +1082,8 @@ mod tests {
         )
     }
 
+    // This asserts Blitz's synthetic document root, not the browser test page's root.
+    #[cfg(not(target_arch = "wasm32"))]
     #[dioxus_test::test]
     fn assertion_failure_when_outer_node_not_matched_references_outer_node_in_immediate_mode()
     -> TestResult<()> {

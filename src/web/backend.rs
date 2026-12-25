@@ -124,7 +124,7 @@ impl Backend for WebBackend {
     }
 
     fn root_element_html(&self) -> String {
-        self.driver.mount().outer_html()
+        super::WebNode::Element(self.driver.mount().clone()).outer_html_pretty()
     }
 
     fn validate_selector(&self, css: &str) -> Result<(), TesterError> {
@@ -166,7 +166,7 @@ impl Backend for WebBackend {
     fn outer_html(&self, node: &NodeHandle) -> String {
         node.downcast_ref::<super::WebNode>()
             .expect("the handle comes from a different backend")
-            .outer_html()
+            .outer_html_pretty()
     }
 
     fn inner_html(&self, node: &NodeHandle) -> String {
@@ -193,7 +193,7 @@ impl Backend for WebBackend {
         // With nothing focused, the browser reports <body> as the active element.
         let body = document.body();
         let body: Option<&web_sys::Node> = body.as_ref().map(|body| body.unchecked_ref());
-        (!active.is_same_node(body)).then(|| active.outer_html())
+        (!active.is_same_node(body)).then(|| super::WebNode::Element(active).outer_html_pretty())
     }
 
     fn is_hovered(&self, node: &NodeHandle) -> bool {
@@ -228,6 +228,7 @@ impl Backend for WebBackend {
     }
 
     fn click(&self, node: &NodeHandle, modifiers: Modifiers) -> crate::Result<()> {
+        self.interactive_id(node, "click")?;
         self.element(node)
             .dispatch_event(&self.click_event(modifiers))
             .unwrap();
@@ -236,6 +237,7 @@ impl Backend for WebBackend {
     }
 
     fn double_click(&self, node: &NodeHandle, modifiers: Modifiers) -> crate::Result<()> {
+        self.interactive_id(node, "click")?;
         let element = self.element(node);
         element
             .dispatch_event(&self.click_event(modifiers))
@@ -386,16 +388,7 @@ impl Backend for WebBackend {
         event: Event<PlatformEventData>,
     ) -> crate::Result<()> {
         let propagates = event.propagates();
-        let element = self.element(node);
-        let Some(id) = element
-            .get_attribute("data-dioxus-id")
-            .and_then(|id| id.parse().ok())
-        else {
-            return Err(TesterError::InteractionWithNonInteractiveElement(
-                name.to_string(),
-                element.outer_html(),
-            ));
-        };
+        let id = self.interactive_id(node, name)?;
         self.driver.runtime().handle_event(
             name,
             Event::new(event.data, propagates),
@@ -415,6 +408,19 @@ impl WebBackend {
         node.downcast_ref::<super::WebNode>()
             .and_then(super::WebNode::element)
             .expect("the handle comes from a different backend or is not an element")
+    }
+
+    fn interactive_id(&self, node: &NodeHandle, name: &str) -> crate::Result<usize> {
+        let element = self.element(node);
+        element
+            .get_attribute("data-dioxus-id")
+            .and_then(|id| id.parse().ok())
+            .ok_or_else(|| {
+                TesterError::InteractionWithNonInteractiveElement(
+                    name.to_string(),
+                    super::WebNode::Element(element.clone()).outer_html_pretty(),
+                )
+            })
     }
 
     fn mods(modifiers: Modifiers, init: &web_sys::MouseEventInit) {
