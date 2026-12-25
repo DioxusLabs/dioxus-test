@@ -52,12 +52,15 @@ impl Driver {
     }
 
     /// Mounts the app in an element of the given size at the top left of the page, so that the
-    /// coordinates of the page and of the app agree, and builds it.
+    /// coordinates of the page and of the app agree, and builds it. The browser page is shared
+    /// between tests, so reset any scroll left by the previous test first.
     pub(super) fn build(&self, window_size: (u32, u32)) {
         if self.mounted.get().is_some() {
             return;
         }
-        let document = web_sys::window().unwrap().document().unwrap();
+        let window = web_sys::window().unwrap();
+        window.scroll_to_with_x_and_y(0.0, 0.0);
+        let document = window.document().unwrap();
         let mount = document.create_element("div").unwrap();
         let style = mount.unchecked_ref::<web_sys::HtmlElement>().style();
         for (property, value) in [

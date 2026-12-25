@@ -269,6 +269,72 @@ impl WebBackend {
                 .unwrap();
         }
     }
+
+    /// Scrolls one axis by `delta`, returning the amount consumed by this element.
+    fn scroll_axis(element: &Element, delta: f64, horizontal: bool) -> f64 {
+        if delta == 0.0 {
+            return 0.0;
+        }
+        let document = web_sys::window().unwrap().document().unwrap();
+        let is_document_scroller = document
+            .scrolling_element()
+            .is_some_and(|scrolling| element.is_same_node(Some(&scrolling)));
+        let property = if horizontal {
+            "overflow-x"
+        } else {
+            "overflow-y"
+        };
+        let overflow = web_sys::window()
+            .unwrap()
+            .get_computed_style(element)
+            .unwrap()
+            .and_then(|style| style.get_property_value(property).ok())
+            .unwrap_or_default();
+        if !is_document_scroller && !matches!(overflow.as_str(), "auto" | "scroll") {
+            return 0.0;
+        }
+
+        let (old, maximum) = if horizontal {
+            (
+                element.scroll_left(),
+                (element.scroll_width() - element.client_width()).max(0),
+            )
+        } else {
+            (
+                element.scroll_top(),
+                (element.scroll_height() - element.client_height()).max(0),
+            )
+        };
+        let new = (old as f64 + delta).clamp(0.0, maximum as f64) as i32;
+        if horizontal {
+            element.set_scroll_left(new);
+        } else {
+            element.set_scroll_top(new);
+        }
+        let actual = if horizontal {
+            element.scroll_left()
+        } else {
+            element.scroll_top()
+        };
+        (actual - old) as f64
+    }
+
+    /// Performs the default scrolling which untrusted wheel events do not trigger themselves.
+    fn scroll_by(target: &Element, delta: WheelDelta) {
+        let (mut x, mut y) = match delta {
+            WheelDelta::Lines(x, y) => (x * 20.0, y * 20.0),
+            WheelDelta::Pixels(x, y) => (x, y),
+        };
+        let mut current = Some(target.clone());
+        while let Some(element) = current {
+            x -= Self::scroll_axis(&element, x, true);
+            y -= Self::scroll_axis(&element, y, false);
+            if x == 0.0 && y == 0.0 {
+                break;
+            }
+            current = element.parent_element();
+        }
+    }
 }
 
 impl Backend for WebBackend {
@@ -519,16 +585,26 @@ impl Backend for WebBackend {
             WheelDelta::Lines(x, y) => (x, y, 1),
             WheelDelta::Pixels(x, y) => (x, y, 0),
         };
+        let client = action.coords.client();
         let init = web_sys::WheelEventInit::new();
         init.set_bubbles(true);
         init.set_cancelable(true);
-        init.set_delta_x(x);
-        init.set_delta_y(y);
+        init.set_client_x(client.x as i32);
+        init.set_client_y(client.y as i32);
+        init.set_buttons(self.buttons.get());
+        init.set_delta_x(-x);
+        init.set_delta_y(-y);
         init.set_delta_mode(mode);
         init.set_ctrl_key(action.modifiers.contains(Modifiers::CONTROL));
+        init.set_shift_key(action.modifiers.contains(Modifiers::SHIFT));
+        init.set_alt_key(action.modifiers.contains(Modifiers::ALT));
+        init.set_meta_key(action.modifiers.contains(Modifiers::META));
         let event = web_sys::WheelEvent::new_with_event_init_dict("wheel", &init).unwrap();
-        target.dispatch_event(&event).unwrap();
+        let not_prevented = target.dispatch_event(&event).unwrap();
         self.driver.drain();
+        if not_prevented {
+            Self::scroll_by(&target, action.delta);
+        }
         Ok(())
     }
 

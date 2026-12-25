@@ -312,14 +312,14 @@ fn wheel_dispatches_the_event() -> TestResult<()> {
     verify_that!(log(&tester), contains_substring("wheel"))
 }
 
-/// Untrusted wheel events do not scroll.
+/// Simulated wheel actions perform the browser's default scrolling.
 #[dioxus_test::test]
-fn wheel_does_not_scroll() -> TestResult<()> {
+fn wheel_scrolls_the_element() -> TestResult<()> {
     let tester = render(Scroller);
 
     element(&tester, "#sc").wheel_pixels(0.0, 30.0).unwrap();
 
-    verify_that!(browser_element("#sc").scroll_top(), eq(0))
+    verify_that!(browser_element("#sc").scroll_top(), eq(30))
 }
 
 #[component]

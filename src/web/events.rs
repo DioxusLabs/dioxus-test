@@ -13,7 +13,8 @@ use wasm_bindgen::JsCast;
 /// the type for their event, so a mismatch is a panic in the converter.
 pub(super) fn platform_data(name: &str, event: &web_sys::Event) -> PlatformEventData {
     use dioxus_html::{
-        SerializedFocusData, SerializedFormData, SerializedPointerData, SerializedWheelData,
+        SerializedFocusData, SerializedFormData, SerializedPointerData, SerializedScrollData,
+        SerializedWheelData,
     };
     use serde_json::{Value, json};
 
@@ -110,6 +111,28 @@ pub(super) fn platform_data(name: &str, event: &web_sys::Event) -> PlatformEvent
             })
             .unwrap_or_default();
         let data = SerializedFormData::new(value, Vec::new());
+        return PlatformEventData::new(Box::new(data));
+    }
+    if name == "scroll" {
+        let element = event
+            .target()
+            .and_then(|target| target.dyn_into::<web_sys::Element>().ok());
+        let data = SerializedScrollData {
+            scroll_top: element
+                .as_ref()
+                .map_or(0.0, |element| element.scroll_top() as f64),
+            scroll_left: element
+                .as_ref()
+                .map_or(0.0, |element| element.scroll_left() as f64),
+            scroll_width: element.as_ref().map_or(0, |element| element.scroll_width()),
+            scroll_height: element
+                .as_ref()
+                .map_or(0, |element| element.scroll_height()),
+            client_width: element.as_ref().map_or(0, |element| element.client_width()),
+            client_height: element
+                .as_ref()
+                .map_or(0, |element| element.client_height()),
+        };
         return PlatformEventData::new(Box::new(data));
     }
     let data: SerializedMouseData = serde_json::from_value(point).unwrap();
