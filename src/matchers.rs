@@ -136,7 +136,7 @@ pub fn attribute(
 /// async fn focus_gives_input_keyboard_focus() -> dioxus_test::Result<()> {
 ///     let tester = render(MyComponent);
 ///
-///     tester.query(by_testid("input")).focus().await.unwrap();
+///     tester.query(by_testid("input")).focus().await?;
 ///
 ///     tester
 ///         .query(by_testid("input"))

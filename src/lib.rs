@@ -37,15 +37,14 @@
 //! # /* Make sure this also compiles as a doctest.
 //! #[dioxus_test::test]
 //! # */
-//! fn my_component_renders_correctly() {
+//! fn my_component_renders_correctly() -> dioxus_test::Result<()> {
 //!     let tester = render(MyComponent);
 //!     tester
 //!         .query(".test-component")
 //!         .expect(inner_html(eq("Hello, world!")))
 //!         .immediately()
-//!         .unwrap();
 //! }
-//! # my_component_renders_correctly();
+//! # my_component_renders_correctly().unwrap();
 //! ```
 //!
 //! Assertions can be awaited asynchronously, allowing asynchronous operations to run and the DOM to
@@ -73,16 +72,15 @@
 //! # /* Make sure this also compiles as a doctest.
 //! #[dioxus_test::test]
 //! # */
-//! async fn my_component_changes_button_text_on_click() {
+//! async fn my_component_changes_button_text_on_click() -> dioxus_test::Result<()> {
 //!     let tester = render(MyComponent);
-//!     tester.query(".test-button").click().await;
+//!     tester.query(".test-button").click().await?;
 //!     tester
 //!         .query(".test-button")
 //!         .expect(inner_html(eq("Don't click any more!")))
 //!         .await
-//!         .unwrap();
 //! }
-//! # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_changes_button_text_on_click());
+//! # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_changes_button_text_on_click()).unwrap();
 //! ```
 //!
 //! ## Asynchronous operations
@@ -112,17 +110,16 @@
 //! # /* Make sure this also compiles as a doctest.
 //! #[dioxus_test::test]
 //! # */
-//! async fn my_component_changes_button_text_on_click() {
+//! async fn my_component_changes_button_text_on_click() -> dioxus_test::Result<()> {
 //!     let tester = render(MyComponent);
-//!     tester.query(".test-button").click().await;
+//!     tester.query(".test-button").click().await?;
 //!     tester.pump().await;
 //!     tester
 //!         .query(".test-button")
 //!         .expect(inner_html(eq("Don't click any more!")))
 //!         .immediately()
-//!         .unwrap();
 //! }
-//! # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_changes_button_text_on_click());
+//! # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_changes_button_text_on_click()).unwrap();
 //! ```
 //!
 //! For example, a test can assert on the state of the DOM while backend requests are in flight.
