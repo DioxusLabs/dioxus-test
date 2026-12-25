@@ -61,13 +61,6 @@ impl WebDocument {
         }
     }
 
-    fn allocate_id(&self) -> NodeId {
-        NodeId(
-            u64::try_from(self.entries.len())
-                .expect("browser accessibility node ID space exhausted"),
-        )
-    }
-
     fn append_children(&mut self, parent: NodeId, node: &web_sys::Node) {
         let children = node.child_nodes();
         for index in 0..children.length() {
@@ -90,6 +83,23 @@ impl WebDocument {
                 }
                 _ => {}
             }
+        }
+    }
+
+    fn finish(self, tree: TreeUpdate) -> AriaTree {
+        let nodes_by_node_id: HashMap<_, _> = tree.nodes.into_iter().collect();
+        let handles = self
+            .entries
+            .iter()
+            .filter_map(|entry| {
+                let id = accesskit::NodeId(entry.id.0);
+                let handle = entry.handle.clone()?;
+                nodes_by_node_id.contains_key(&id).then_some((id, handle))
+            })
+            .collect();
+        AriaTree {
+            nodes_by_node_id,
+            handles,
         }
     }
 
@@ -137,34 +147,6 @@ impl WebDocument {
         self.append_children(id, element.as_ref());
     }
 
-    fn push_child(
-        &mut self,
-        parent: NodeId,
-        node: web_sys::Node,
-        data: WebData,
-        hidden: bool,
-        display: Display,
-    ) -> NodeId {
-        let id = self.allocate_id();
-        if let WebData::Element(element) = &data {
-            self.register_ids(id, element);
-        }
-        let index = self.entries.len();
-        self.entries.push(WebEntry {
-            id,
-            parent: Some(parent),
-            children: Vec::new(),
-            data,
-            hidden,
-            display,
-            handle: Some(node_handle(node)),
-        });
-        self.indices.insert(id, index);
-        let parent_index = self.indices[&parent];
-        self.entries[parent_index].children.push(id);
-        id
-    }
-
     fn push_generated(&mut self, element: &Element, owner: NodeId, pseudo: &str, before: bool) {
         let Some(pseudo_style) = computed_style(element, Some(pseudo)) else {
             return;
@@ -197,6 +179,34 @@ impl WebDocument {
         }
     }
 
+    fn push_child(
+        &mut self,
+        parent: NodeId,
+        node: web_sys::Node,
+        data: WebData,
+        hidden: bool,
+        display: Display,
+    ) -> NodeId {
+        let id = self.allocate_id();
+        if let WebData::Element(element) = &data {
+            self.register_ids(id, element);
+        }
+        let index = self.entries.len();
+        self.entries.push(WebEntry {
+            id,
+            parent: Some(parent),
+            children: Vec::new(),
+            data,
+            hidden,
+            display,
+            handle: Some(node_handle(node)),
+        });
+        self.indices.insert(id, index);
+        let parent_index = self.indices[&parent];
+        self.entries[parent_index].children.push(id);
+        id
+    }
+
     fn register_ids(&mut self, id: NodeId, element: &WebElement) {
         for attribute in &element.attrs {
             if attribute.name == local_name!("id")
@@ -209,72 +219,36 @@ impl WebDocument {
         }
     }
 
-    fn finish(self, tree: TreeUpdate) -> AriaTree {
-        let nodes_by_node_id: HashMap<_, _> = tree.nodes.into_iter().collect();
-        let handles = self
-            .entries
-            .iter()
-            .filter_map(|entry| {
-                let id = accesskit::NodeId(entry.id.0);
-                let handle = entry.handle.clone()?;
-                nodes_by_node_id.contains_key(&id).then_some((id, handle))
-            })
-            .collect();
-        AriaTree {
-            nodes_by_node_id,
-            handles,
+    fn allocate_id(&self) -> NodeId {
+        NodeId(
+            u64::try_from(self.entries.len())
+                .expect("browser accessibility node ID space exhausted"),
+        )
+    }
+}
+
+impl DomDocument for WebDocument {
+    type Id = NodeId;
+    type Node<'a> = WebNode<'a>;
+
+    fn root_id(&self) -> Self::Id {
+        self.root
+    }
+
+    fn focus_id(&self) -> Option<Self::Id> {
+        self.focus
+    }
+
+    fn node(&self, id: Self::Id) -> Self::Node<'_> {
+        WebNode { document: self, id }
+    }
+
+    fn find_by_id(&self, id: &str) -> Option<Self::Id> {
+        if id.is_empty() {
+            None
+        } else {
+            self.ids.get(id).copied()
         }
-    }
-}
-
-struct WebEntry {
-    id: NodeId,
-    parent: Option<NodeId>,
-    children: Vec<NodeId>,
-    data: WebData,
-    hidden: bool,
-    display: Display,
-    handle: Option<NodeHandle>,
-}
-
-enum WebData {
-    Document,
-    Element(WebElement),
-    Text(String),
-}
-
-struct WebElement {
-    name: QualName,
-    attrs: Vec<Attribute>,
-    before: Option<NodeId>,
-    after: Option<NodeId>,
-    focusable: bool,
-    control_value: Option<String>,
-}
-
-impl WebEntry {
-    fn element(&self) -> Option<&WebElement> {
-        match &self.data {
-            WebData::Element(element) => Some(element),
-            _ => None,
-        }
-    }
-}
-
-impl DomElement for WebElement {
-    fn name(&self) -> &QualName {
-        &self.name
-    }
-
-    fn attr(&self, name: impl PartialEq<LocalName>) -> Option<&str> {
-        self.attrs
-            .iter()
-            .find(|attribute| name == attribute.name)
-            .map(|attribute| attribute.value.as_str())
-    }
-
-    fn control_value(&self) -> Option<Cow<'_, str>> {
-        self.control_value.as_deref().map(Cow::Borrowed)
     }
 }
 
@@ -355,28 +329,54 @@ impl DomNode for WebNode<'_> {
     }
 }
 
-impl DomDocument for WebDocument {
-    type Id = NodeId;
-    type Node<'a> = WebNode<'a>;
+struct WebEntry {
+    id: NodeId,
+    parent: Option<NodeId>,
+    children: Vec<NodeId>,
+    data: WebData,
+    hidden: bool,
+    display: Display,
+    handle: Option<NodeHandle>,
+}
 
-    fn root_id(&self) -> Self::Id {
-        self.root
-    }
-
-    fn focus_id(&self) -> Option<Self::Id> {
-        self.focus
-    }
-
-    fn node(&self, id: Self::Id) -> Self::Node<'_> {
-        WebNode { document: self, id }
-    }
-
-    fn find_by_id(&self, id: &str) -> Option<Self::Id> {
-        if id.is_empty() {
-            None
-        } else {
-            self.ids.get(id).copied()
+impl WebEntry {
+    fn element(&self) -> Option<&WebElement> {
+        match &self.data {
+            WebData::Element(element) => Some(element),
+            _ => None,
         }
+    }
+}
+
+enum WebData {
+    Document,
+    Element(WebElement),
+    Text(String),
+}
+
+struct WebElement {
+    name: QualName,
+    attrs: Vec<Attribute>,
+    before: Option<NodeId>,
+    after: Option<NodeId>,
+    focusable: bool,
+    control_value: Option<String>,
+}
+
+impl DomElement for WebElement {
+    fn name(&self) -> &QualName {
+        &self.name
+    }
+
+    fn attr(&self, name: impl PartialEq<LocalName>) -> Option<&str> {
+        self.attrs
+            .iter()
+            .find(|attribute| name == attribute.name)
+            .map(|attribute| attribute.value.as_str())
+    }
+
+    fn control_value(&self) -> Option<Cow<'_, str>> {
+        self.control_value.as_deref().map(Cow::Borrowed)
     }
 }
 
@@ -390,16 +390,26 @@ fn computed_style(element: &Element, pseudo: Option<&str>) -> Option<CssStyleDec
     .flatten()
 }
 
-fn property(style: &CssStyleDeclaration, name: &str) -> String {
-    style.get_property_value(name).unwrap_or_default()
-}
-
 fn style_inputs(style: &CssStyleDeclaration) -> (bool, Display) {
     let display = property(style, "display");
     let visibility = property(style, "visibility");
     let display = Display::from_css(&display);
     let hidden = display == Display::NONE || visibility != "visible";
     (hidden, display)
+}
+
+fn property(style: &CssStyleDeclaration, name: &str) -> String {
+    style.get_property_value(name).unwrap_or_default()
+}
+
+fn control_value(element: &Element) -> Option<String> {
+    if let Some(input) = element.dyn_ref::<HtmlInputElement>() {
+        Some(input.value())
+    } else {
+        element
+            .dyn_ref::<HtmlTextAreaElement>()
+            .map(|area| area.value())
+    }
 }
 
 fn attributes(element: &Element, live_value: Option<&str>) -> Vec<Attribute> {
@@ -437,16 +447,6 @@ fn attributes(element: &Element, live_value: Option<&str>) -> Vec<Attribute> {
         });
     }
     result
-}
-
-fn control_value(element: &Element) -> Option<String> {
-    if let Some(input) = element.dyn_ref::<HtmlInputElement>() {
-        Some(input.value())
-    } else {
-        element
-            .dyn_ref::<HtmlTextAreaElement>()
-            .map(|area| area.value())
-    }
 }
 
 /// Matches Blitz's definition used for presentational-role conflict resolution. In particular,
