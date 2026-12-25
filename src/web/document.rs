@@ -106,8 +106,11 @@ impl TestDocument {
     }
 }
 
-/// Appends an element with the given text to `<head>`. Unlike `dioxus-web`, which waits for the
-/// end of the render, this happens at once, so that a script has run by the time the app goes on.
+/// Appends an element with the given text to `<head>`.
+///
+/// Unlike `dioxus-web`, which queues head insertions as effects until after the current render,
+/// this inserts the element immediately. An inline script therefore runs before this function
+/// returns.
 fn append_to_head(name: &str, attributes: &[(&str, String)], contents: &str) {
     let document = web_sys::window().unwrap().document().unwrap();
     let element = document.create_element(name).unwrap();
