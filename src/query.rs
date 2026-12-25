@@ -151,6 +151,7 @@ impl<'parent, T: AsRef<str> + std::fmt::Display + Clone> ParentableQuery
 ///     }
 /// }
 ///
+/// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
@@ -161,7 +162,7 @@ impl<'parent, T: AsRef<str> + std::fmt::Display + Clone> ParentableQuery
 ///         .expect(inner_html(eq("Label content")))
 ///         .immediately()
 /// }
-/// # finds_element_by_test_id().unwrap();
+/// # #[cfg(not(target_arch = "wasm32"))] finds_element_by_test_id().unwrap();
 /// ```
 ///
 /// This attribute is a common convention for marking DOM components with which tests interact. Find
@@ -299,6 +300,7 @@ fn render_parent_dom(parent: Option<&dyn Query>, document: &dyn Backend) -> Stri
 ///     }
 /// }
 ///
+/// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
@@ -309,7 +311,7 @@ fn render_parent_dom(parent: Option<&dyn Query>, document: &dyn Backend) -> Stri
 ///         .click()
 ///         .await
 /// }
-/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(clicks_button_by_role()).unwrap();
+/// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(clicks_button_by_role()).unwrap();
 /// ```
 ///
 /// Only elements which ae not hidden from assistive technology are matched by default. To include
@@ -363,6 +365,7 @@ pub fn by_role(role: Role) -> QueryByAriaProperties<'static> {
 ///     }
 /// }
 ///
+/// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
@@ -378,7 +381,7 @@ pub fn by_role(role: Role) -> QueryByAriaProperties<'static> {
 ///         .expect(inner_html(eq("Right button clicked")))
 ///         .immediately()
 /// }
-/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(clicks_button_by_accessible_name()).unwrap();
+/// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(clicks_button_by_accessible_name()).unwrap();
 /// ```
 ///
 /// You can use the following matchers:
@@ -418,6 +421,7 @@ pub fn by_role(role: Role) -> QueryByAriaProperties<'static> {
 ///     }
 /// }
 ///
+/// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
@@ -433,7 +437,7 @@ pub fn by_role(role: Role) -> QueryByAriaProperties<'static> {
 ///         .expect(inner_html(eq("Button clicked")))
 ///         .immediately()
 /// }
-/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(matches_accessible_name_ignoring_ascii_case()).unwrap();
+/// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(matches_accessible_name_ignoring_ascii_case()).unwrap();
 /// ```
 pub fn by_name(label: impl for<'a> Matcher<&'a str> + 'static) -> QueryByAriaProperties<'static> {
     QueryByAriaProperties {
@@ -470,6 +474,7 @@ pub fn by_name(label: impl for<'a> Matcher<&'a str> + 'static) -> QueryByAriaPro
 ///     }
 /// }
 ///
+/// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
@@ -485,7 +490,7 @@ pub fn by_name(label: impl for<'a> Matcher<&'a str> + 'static) -> QueryByAriaPro
 ///         .expect(inner_html(eq("Arbitrary text")))
 ///         .await
 /// }
-/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(inputs_text_by_placeholder()).unwrap();
+/// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(inputs_text_by_placeholder()).unwrap();
 /// ```
 ///
 /// See [`by_name`] for more information on the matchers one can use with this query function.
@@ -531,6 +536,7 @@ pub fn by_placeholder(
 ///     }
 /// }
 ///
+/// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
@@ -546,7 +552,7 @@ pub fn by_placeholder(
 ///         .expect(inner_html(eq("Arbitrary text")))
 ///         .await
 /// }
-/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(inputs_text_by_tooltip()).unwrap();
+/// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(inputs_text_by_tooltip()).unwrap();
 /// ```
 ///
 /// See [`by_name`] for more information on the matchers one can use with this query function.
@@ -613,6 +619,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -628,7 +635,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///         .expect(inner_html(eq("Right button clicked")))
     ///         .immediately()
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(clicks_button_by_role_and_accessible_name()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(clicks_button_by_role_and_accessible_name()).unwrap();
     /// ```
     ///
     /// See [`by_name`] for more information about the matchers one can use with this method.
@@ -660,6 +667,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -670,7 +678,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///         .expect(len(eq(1)))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(finds_button_with_no_accessible_name()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(finds_button_with_no_accessible_name()).unwrap();
     /// ```
     pub fn having_no_name(self) -> Self {
         Self {
@@ -714,6 +722,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -729,7 +738,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///         .expect(inner_html(eq("Right button clicked")))
     ///         .immediately()
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(clicks_button_by_accessible_description()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(clicks_button_by_accessible_description()).unwrap();
     /// ```
     ///
     /// See [`by_name`] for more information about the matchers one can use with this method.
@@ -757,6 +766,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -767,7 +777,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///         .expect(len(eq(1)))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(finds_container_with_no_accessible_description()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(finds_container_with_no_accessible_description()).unwrap();
     /// ```
     pub fn having_no_description(self) -> Self {
         Self {
@@ -803,6 +813,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -818,7 +829,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///         .expect(inner_html(eq("Arbitrary text")))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(inputs_text_into_input_with_placeholder()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(inputs_text_into_input_with_placeholder()).unwrap();
     /// ```
     ///
     /// See [`by_name`] for more information about the matchers one can use with this method.
@@ -844,6 +855,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -854,7 +866,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///         .expect(len(eq(1)))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(finds_input_with_no_placeholder()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(finds_input_with_no_placeholder()).unwrap();
     /// ```
     pub fn having_no_placeholder(self) -> Self {
         Self {
@@ -894,6 +906,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -909,7 +922,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///         .expect(inner_html(eq("Arbitrary text")))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(inputs_text_into_input_with_tooltip()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(inputs_text_into_input_with_tooltip()).unwrap();
     /// ```
     ///
     /// See [`by_name`] for more information about the matchers one can use with this method.
@@ -935,6 +948,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -945,7 +959,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///         .expect(len(eq(1)))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(finds_input_with_no_tooltip()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(finds_input_with_no_tooltip()).unwrap();
     /// ```
     pub fn having_no_tooltip(self) -> Self {
         Self {
@@ -973,6 +987,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -987,7 +1002,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///         .expect(inner_html(eq("Subsection")))
     ///         .immediately()
     /// }
-    /// # finds_headings_by_exact_level().unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] finds_headings_by_exact_level().unwrap();
     /// ```
     ///
     /// You can use the following matchers:
@@ -1015,6 +1030,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -1029,7 +1045,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///         2
     ///     );
     /// }
-    /// # filters_headings_by_level_matchers();
+    /// # #[cfg(not(target_arch = "wasm32"))] filters_headings_by_level_matchers();
     /// ```
     pub fn having_level(self, level: impl Matcher<usize> + 'static) -> Self {
         Self {
@@ -1053,6 +1069,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -1063,7 +1080,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///         .expect(inner_html(eq("Hidden button")))
     ///         .immediately()
     /// }
-    /// # finds_only_hidden_button().unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] finds_only_hidden_button().unwrap();
     /// ```
     ///
     /// An element with `aria-hidden="false"` is not hidden. Elements hidden through CSS, such as
@@ -1098,6 +1115,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -1108,7 +1126,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///         .expect(len(eq(2)))
     ///         .immediately()
     /// }
-    /// # includes_hidden_buttons_in_query().unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] includes_hidden_buttons_in_query().unwrap();
     /// ```
     ///
     /// An element with `aria-hidden="false"` is not hidden. Elements hidden through CSS, such as
@@ -1130,6 +1148,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -1140,7 +1159,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///         .expect_no_matching_element()
     ///         .immediately()
     /// }
-    /// # hidden_button_has_no_accessible_name().unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] hidden_button_has_no_accessible_name().unwrap();
     /// ```
     ///
     /// Child elements of an element with `aria-hidden="true"` are also hidden.
@@ -1172,6 +1191,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -1186,7 +1206,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///         .expect(inner_html(eq("Collapsed button")))
     ///         .immediately()
     /// }
-    /// # finds_buttons_by_expanded_state().unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] finds_buttons_by_expanded_state().unwrap();
     /// ```
     ///
     /// An element without an `aria-expanded` attribute is neither expanded nor collapsed, so it
@@ -1220,6 +1240,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -1234,7 +1255,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///         .expect(inner_html(eq("Enabled button")))
     ///         .immediately()
     /// }
-    /// # finds_buttons_by_disabled_state().unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] finds_buttons_by_disabled_state().unwrap();
     /// ```
     pub fn disabled(self, disabled: bool) -> Self {
         Self {
@@ -1264,6 +1285,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -1278,7 +1300,7 @@ impl<'parent> QueryByAriaProperties<'parent> {
     ///         .expect(inner_html(eq("Unselected tab")))
     ///         .immediately()
     /// }
-    /// # finds_tabs_by_selected_state().unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] finds_tabs_by_selected_state().unwrap();
     /// ```
     ///
     /// An element without an `aria-selected` attribute is neither selected nor unselected, so it

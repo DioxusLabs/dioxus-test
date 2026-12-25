@@ -65,6 +65,7 @@ pub trait Waitable: EventLoopDriver {
 ///     }
 /// }
 ///
+/// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
@@ -75,7 +76,7 @@ pub trait Waitable: EventLoopDriver {
 ///     // This waits for the element to appear
 ///     tester.query(".test-component").expect(inner_html(eq("Hello, world!"))).await
 /// }
-/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_renders_correctly()).unwrap();
+/// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_renders_correctly()).unwrap();
 /// ```
 ///
 /// A test can interact with the element once it appears, such as with [`ElementCondition::click`].
@@ -95,6 +96,7 @@ pub trait Waitable: EventLoopDriver {
 ///     }
 /// }
 ///
+/// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
@@ -102,7 +104,7 @@ pub trait Waitable: EventLoopDriver {
 ///     let tester = render(MyComponent);
 ///     tester.query(".test-button").click().await
 /// }
-/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_has_a_button()).unwrap();
+/// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_has_a_button()).unwrap();
 /// ```
 ///
 /// A test can also fetch or await an `ElementCondition` directly to produce a [`ResolvedElement`]
@@ -122,6 +124,7 @@ pub trait Waitable: EventLoopDriver {
 ///     }
 /// }
 ///
+/// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
@@ -136,7 +139,7 @@ pub trait Waitable: EventLoopDriver {
 ///     assert_eq!(content, "Hello, world!");
 ///     Ok(())
 /// }
-/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_renders_correctly()).unwrap();
+/// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_renders_correctly()).unwrap();
 /// ```
 ///
 /// This will drive the event loop up to [`MAX_TRIES`] to await the appearance of the element. If
@@ -144,25 +147,27 @@ pub trait Waitable: EventLoopDriver {
 ///
 /// ```
 /// use dioxus::prelude::*;
-/// use dioxus_test::{matchers::{eq, inner_html}, render};
+/// use dioxus_test::render;
+/// # use dioxus_test::matchers::{anything, err};
+/// # use dioxus_test::__private::test_that::verify_that;
 ///
 /// #[component]
 /// fn MyComponent() -> Element {
 ///     rsx! {}
 /// }
 ///
+/// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
-/// async fn awaiting_nonexistent_element_returns_error() -> dioxus_test::Result<()> {
+/// async fn awaiting_nonexistent_element_returns_error() {
 ///     let tester = render(MyComponent);
 ///     let element = tester.query(".nonexistent-component");
 ///
-///     let content = element.await?.inner_html();
-///     assert_eq!(content, "Hello, world!");
-///     Ok(())
+///     let result = element.await;
+///     verify_that!(result, err(anything())).unwrap();
 /// }
-/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(awaiting_nonexistent_element_returns_error()).unwrap_err();
+/// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(awaiting_nonexistent_element_returns_error());
 /// ```
 pub struct ElementCondition<'vdom, Q> {
     data: &'vdom DocumentTester,
@@ -218,6 +223,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -229,7 +235,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .expect(inner_html(eq("Clicked!")))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_click_event()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_click_event()).unwrap();
     /// ```
     ///
     /// The click lands at the centre of the resolved element. The methods [`at()`](Self::at) and
@@ -276,6 +282,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -287,7 +294,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .expect(inner_html(eq("Clicked!")))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(obscured_element_receives_click_event()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(obscured_element_receives_click_event()).unwrap();
     /// ```
     ///
     /// This runs the event loop until the element appears, if necessary, up to [`MAX_TRIES`] times.
@@ -330,6 +337,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -341,7 +349,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .expect(inner_html(eq("Tapped!")))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_tap_event()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_tap_event()).unwrap();
     /// ```
     ///
     /// The exact location of the tap is specified by [`at()`](Self::at), or the centre of the
@@ -381,6 +389,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -392,7 +401,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .expect(inner_html(eq("Not tapped!")))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(obscured_element_does_not_receive_tap_event()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(obscured_element_does_not_receive_tap_event()).unwrap();
     /// ```
     ///
     /// This runs the event loop until the element appears, if necessary, up to [`MAX_TRIES`] times.
@@ -429,6 +438,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -440,7 +450,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .expect(inner_html(eq("Double clicked!")))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_double_click_event()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_double_click_event()).unwrap();
     /// ```
     ///
     /// The clicks land at the centre of the resolved element. The methods [`at()`](Self::at) and
@@ -472,7 +482,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # use dioxus_test::{matchers::{eq, inner_html}, render, by_testid};
     /// #[component]
     /// fn MyComponent() -> Element {
-    ///     let mut text = use_signal(|| "");
+    ///     let mut text = use_signal(|| "Not double tapped");
     ///     rsx! {
     ///         div {
     ///             "data-testid": "element",
@@ -484,6 +494,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -495,7 +506,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .expect(inner_html(eq("Double tapped!")))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_double_tap_event()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_double_tap_event()).unwrap();
     /// ```
     ///
     /// The platform counts consecutive taps to recognise a double click. It does so using the
@@ -528,7 +539,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # use dioxus_test::{matchers::{eq, inner_html}, render, by_testid};
     /// #[component]
     /// fn MyComponent() -> Element {
-    ///     let mut text = use_signal(|| "");
+    ///     let mut text = use_signal(|| "Not pressed");
     ///     rsx! {
     ///         div {
     ///             "data-testid": "element",
@@ -540,6 +551,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -551,7 +563,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .expect(inner_html(eq("Pressed!")))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(input_element_processes_entered_text()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(input_element_processes_entered_text()).unwrap();
     /// ```
     ///
     /// This runs the event loop until the element appears, if necessary, up to [`MAX_TRIES`] times.
@@ -577,7 +589,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # use dioxus_test::{matchers::{eq, inner_html}, render, by_testid};
     /// #[component]
     /// fn MyComponent() -> Element {
-    ///     let mut text = use_signal(|| "");
+    ///     let mut text = use_signal(|| "Not released");
     ///     rsx! {
     ///         div {
     ///             "data-testid": "element",
@@ -589,6 +601,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -600,7 +613,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .expect(inner_html(eq("Released!")))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(input_element_processes_entered_text()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(input_element_processes_entered_text()).unwrap();
     /// ```
     ///
     /// This runs the event loop until the element appears, if necessary, up to [`MAX_TRIES`] times.
@@ -632,7 +645,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # use dioxus_test::{matchers::{eq, inner_html, starts_with}, render, by_testid};
     /// #[component]
     /// fn MyComponent() -> Element {
-    ///     let mut text = use_signal(|| String::new());
+    ///     let mut text = use_signal(|| String::from("Not moved"));
     ///     rsx! {
     ///         div {
     ///             "data-testid": "element",
@@ -645,6 +658,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -658,7 +672,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .expect(inner_html(starts_with("Moved to")))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(input_element_processes_entered_text()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(input_element_processes_entered_text()).unwrap();
     /// ```
     ///
     /// This runs the event loop until the element appears, if necessary, up to [`MAX_TRIES`] times.
@@ -704,6 +718,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -717,7 +732,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .expect(inner_html(eq("Cancelled!")))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_pointer_cancel_event()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_pointer_cancel_event()).unwrap();
     /// ```
     ///
     /// A cancelled touch no longer hovers the element, so this also dispatches `pointerout` and
@@ -762,6 +777,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -775,7 +791,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .expect(inner_html(eq("Left!")))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_pointer_leave_event()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_pointer_leave_event()).unwrap();
     /// ```
     ///
     /// This acts on the document's hover state, not specifically on the element to which this
@@ -830,6 +846,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -842,7 +859,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .expect(inner_html(eq("Pressed!")))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_mouse_down_event()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_mouse_down_event()).unwrap();
     /// ```
     ///
     /// The exact location of the press is specified by [`at()`](Self::at), or the centre of the
@@ -890,6 +907,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -903,7 +921,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .expect(inner_html(eq("Released!")))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_mouse_up_event()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_mouse_up_event()).unwrap();
     /// ```
     ///
     /// The exact location of the release is specified by [`at()`](Self::at), or the centre of the
@@ -954,6 +972,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -967,7 +986,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .expect(inner_html(starts_with("Moved to")))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_mouse_move_event()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_mouse_move_event()).unwrap();
     /// ```
     ///
     /// This runs the event loop until the element appears, if necessary, up to [`MAX_TRIES`] times.
@@ -1028,6 +1047,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -1040,7 +1060,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .expect(inner_html(eq("Scrolled to 60")))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_wheel_lines_event()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_wheel_lines_event()).unwrap();
     /// ```
     ///
     /// The event is positioned at [`at()`](Self::at), or the centre of the element by default. If
@@ -1104,6 +1124,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -1116,7 +1137,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .expect(inner_html(eq("Scrolled to 50")))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_wheel_pixels_event()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_wheel_pixels_event()).unwrap();
     /// ```
     ///
     /// The event is positioned at [`at()`](Self::at), or the centre of the element by default. If
@@ -1166,7 +1187,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # use dioxus_test::{matchers::{eq, inner_html}, render, by_testid};
     /// #[component]
     /// fn MyComponent() -> Element {
-    ///     let mut text = use_signal(|| "");
+    ///     let mut text = use_signal(|| "Not hovered");
     ///     rsx! {
     ///         div {
     ///             "data-testid": "element",
@@ -1178,6 +1199,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -1189,7 +1211,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .expect(inner_html(eq("Hover!")))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(input_element_processes_entered_text()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(input_element_processes_entered_text()).unwrap();
     /// ```
     ///
     /// This runs the event loop until the element appears, if necessary, up to [`MAX_TRIES`] times.
@@ -1226,6 +1248,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -1237,7 +1260,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .expect(inner_html(eq("Entered value")))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(input_element_processes_entered_text()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(input_element_processes_entered_text()).unwrap();
     /// ```
     pub async fn input(&self, text: impl Into<String>) -> crate::Result<()> {
         let element = self.clone().into_future().await?;
@@ -1265,6 +1288,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -1275,7 +1299,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .expect(inner_html(eq("Hello, world!")))
     ///         .immediately()
     /// }
-    /// # my_component_renders_correctly().unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] my_component_renders_correctly().unwrap();
     /// ```
     ///
     /// Or the test can wait for the element to exist (if necessary) and the condition to be
@@ -1295,6 +1319,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -1305,7 +1330,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .expect(inner_html(eq("Hello, world!")))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_renders_correctly()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_renders_correctly()).unwrap();
     /// ```
     ///
     /// > Warning! Be aware when awaiting the expectation that it will pass _as soon as that
@@ -1317,6 +1342,10 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// > use dioxus::prelude::*;
     /// > use dioxus_test::{matchers::{eq, inner_html}, render};
     /// > use std::time::Duration;
+    /// > # #[cfg(not(target_arch = "wasm32"))]
+    /// > # use dioxus_test::__private::tokio::time::sleep;
+    /// > # #[cfg(target_arch = "wasm32")]
+    /// > # use dioxus_test::__private::gloo_timers::future::sleep;
     /// >
     /// > #[component]
     /// > fn MyComponent() -> Element {
@@ -1325,7 +1354,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// >         button {
     /// >              class: "test-button",
     /// >              onclick: move |_| async move {
-    /// >                  tokio::time::sleep(Duration::from_secs(1)).await;
+    /// >                  sleep(Duration::from_secs(1)).await;
     /// >                  *text.write() = "Don't click any more!";
     /// >              },
     /// >              {text}
@@ -1333,6 +1362,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// >     }
     /// > }
     /// >
+    /// > # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// > # /* Make sure this also compiles as a doctest.
     /// > #[dioxus_test::test]
     /// > # */
@@ -1345,7 +1375,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// >         .expect(inner_html(eq("Click me!")))
     /// >         .await
     /// > }
-    /// > # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_does_not_change_label_on_click()).unwrap();
+    /// > # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_does_not_change_label_on_click()).unwrap();
     /// > ```
     /// >
     /// > Because the assertion is true at the moment of the click, the test passes despite the
@@ -1377,6 +1407,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// >     }
     /// > }
     /// >
+    /// > # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// > # /* Make sure this also compiles as a doctest.
     /// > #[dioxus_test::test]
     /// > # */
@@ -1392,7 +1423,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// >         .expect(inner_html(eq("Click me!")))
     /// >         .immediately()
     /// > }
-    /// > # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_does_not_change_label_on_click()).unwrap();
+    /// > # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_does_not_change_label_on_click()).unwrap();
     /// > ```
     pub fn expect<M>(&self, matcher: M) -> MatcherCondition<'vdom, M, Self>
     where
@@ -1412,6 +1443,8 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// ```
     /// use dioxus::prelude::*;
     /// use dioxus_test::{matchers::{eq, inner_html}, render};
+    /// # use dioxus_test::matchers::{anything, err};
+    /// # use dioxus_test::__private::test_that::verify_that;
     ///
     /// #[component]
     /// fn MyComponent() -> Element {
@@ -1423,6 +1456,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -1434,18 +1468,20 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .immediately()
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// fn immediate_no_match_fails_when_element_exists() -> dioxus_test::Result<()> {
+    /// fn immediate_no_match_fails_when_element_exists() {
     ///     let tester = render(MyComponent);
-    ///     tester
+    ///     let result = tester
     ///         .query(".test-component")
     ///         .expect_no_matching_element() // Fails because there exists such an element
-    ///         .immediately()
+    ///         .immediately();
+    ///     verify_that!(result, err(anything())).unwrap();
     /// }
-    /// # immediate_no_match_succeeds_when_element_is_absent().unwrap();
-    /// # immediate_no_match_fails_when_element_exists().unwrap_err();
+    /// # #[cfg(not(target_arch = "wasm32"))] immediate_no_match_succeeds_when_element_is_absent().unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] immediate_no_match_fails_when_element_exists();
     /// ```
     ///
     /// On can also wait for the assertion with `await`:
@@ -1464,6 +1500,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -1474,7 +1511,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .expect_no_matching_element() // No such element exists, so passes
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(awaited_no_match_succeeds_when_element_is_absent()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(awaited_no_match_succeeds_when_element_is_absent()).unwrap();
     /// ```
     ///
     /// > Warning! The same warning applies as with [`expect`][Self::expect]: the assertion passes
@@ -1505,6 +1542,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///    }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -1513,7 +1551,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     let query = tester.query("button");
     ///     query.immediately()?.click()
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(immediately_resolved_element_can_be_clicked()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(immediately_resolved_element_can_be_clicked()).unwrap();
     /// ```
     pub fn immediately(&self) -> Result<ResolvedElement, TesterError> {
         match self.check() {
@@ -1552,6 +1590,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -1564,7 +1603,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .expect(inner_html(eq("Correct content")))
     ///         .immediately()
     /// }
-    /// # scoped_query_matches_only_descendants().unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] scoped_query_matches_only_descendants().unwrap();
     /// ```
     ///
     /// This can be used to narrow down problems with CSS selectors on larger, more complex DOMs.
@@ -1611,6 +1650,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -1623,7 +1663,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .expect(len(eq(2)))
     ///         .immediately()
     /// }
-    /// # scoped_query_all_counts_only_descendants().unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] scoped_query_all_counts_only_descendants().unwrap();
     /// ```
     ///
     /// This can be used to narrow down problems with CSS selectors on larger, more complex DOMs.
@@ -1666,6 +1706,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -1676,7 +1717,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .tap()
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(tap_uses_relative_element_coordinates()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(tap_uses_relative_element_coordinates()).unwrap();
     /// ```
     pub fn at(self, x: f32, y: f32) -> Self {
         Self {
@@ -1709,6 +1750,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -1719,7 +1761,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .tap()
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(tap_uses_secondary_mouse_button()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(tap_uses_secondary_mouse_button()).unwrap();
     /// ```
     pub fn with_button(self, button: MouseButton) -> Self {
         assert_ne!(
@@ -1758,6 +1800,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -1768,7 +1811,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .tap()
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(tap_applies_shift_modifier()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(tap_applies_shift_modifier()).unwrap();
     /// ```
     pub fn with_modifiers(self, modifiers: Modifiers) -> Self {
         Self { modifiers, ..self }
@@ -1877,6 +1920,7 @@ impl<'vdom, Q: Query + 'vdom> IntoFuture for ElementCondition<'vdom, Q> {
 ///     }
 /// }
 ///
+/// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
@@ -1887,7 +1931,7 @@ impl<'vdom, Q: Query + 'vdom> IntoFuture for ElementCondition<'vdom, Q> {
 ///
 ///     tester.query_all(".this-selector-does-not-exist").expect(is_empty()).await
 /// }
-/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_renders_correctly()).unwrap();
+/// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_renders_correctly()).unwrap();
 /// ```
 ///
 /// The test can also resolve the elements into a `Vec` of [`ResolvedElement`] with
@@ -1907,6 +1951,7 @@ impl<'vdom, Q: Query + 'vdom> IntoFuture for ElementCondition<'vdom, Q> {
 ///     }
 /// }
 ///
+/// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
@@ -1915,7 +1960,7 @@ impl<'vdom, Q: Query + 'vdom> IntoFuture for ElementCondition<'vdom, Q> {
 ///     let elements = tester.query_all(".test-component");
 ///     assert!(!elements.immediately().is_empty());
 /// }
-/// # my_component_renders_correctly();
+/// # #[cfg(not(target_arch = "wasm32"))] my_component_renders_correctly();
 /// ```
 ///
 /// Unlike [`ElementCondition`], there is no notion of waiting for the matched elements to appear. The
@@ -1950,6 +1995,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -1960,7 +2006,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     ///         .expect(not(is_empty()))
     ///         .immediately()
     /// }
-    /// # my_component_renders_correctly().unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] my_component_renders_correctly().unwrap();
     /// ```
     ///
     /// Or the test can wait for the condition to be matched using `await`:
@@ -1979,6 +2025,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -1989,7 +2036,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     ///         .expect(not(is_empty()))
     ///         .await
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_renders_correctly()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_renders_correctly()).unwrap();
     /// ```
     ///
     /// > Warning! The same warning applies as with [`ElementCondition`] about awaiting an
@@ -2023,6 +2070,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     ///    }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -2031,7 +2079,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     ///     let query = tester.query_all("button");
     ///     assert_eq!(query.immediately().len(), 1);
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(immediately_resolves_all_matching_elements());
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(immediately_resolves_all_matching_elements());
     /// ```
     pub fn immediately(&self) -> Vec<ResolvedElement> {
         let node_ids = self.query.get_all_elements(self.data.backend());
@@ -2066,6 +2114,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     ///    }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -2077,7 +2126,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     ///         .expect(inner_html(eq("Second matching div")))
     ///         .immediately()
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(nth_selects_second_matching_element()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(nth_selects_second_matching_element()).unwrap();
     /// ```
     pub fn nth(&self, n: usize) -> ElementCondition<'vdom, NthElementQuery<Q>> {
         ElementCondition {
@@ -2109,6 +2158,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     ///    }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -2120,7 +2170,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     ///         .expect(inner_html(eq("First matching div")))
     ///         .immediately()
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(first_selects_first_matching_element()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(first_selects_first_matching_element()).unwrap();
     /// ```
     ///
     /// This method is a synonym for [`nth(0)`][Self::nth].
@@ -2154,6 +2204,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     ///    }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -2165,7 +2216,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     ///         .expect(inner_html(eq("Third matching div")))
     ///         .immediately()
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(last_selects_last_matching_element()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(last_selects_last_matching_element()).unwrap();
     /// ```
     pub fn last(&self) -> ElementCondition<'vdom, LastElementQuery<Q>> {
         ElementCondition {
@@ -2237,6 +2288,7 @@ where
 ///     }
 /// }
 ///
+/// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
@@ -2247,7 +2299,7 @@ where
 ///         .expect(inner_html(eq("Hello, world!")))
 ///         .await
 /// }
-/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_renders_correctly());
+/// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_renders_correctly());
 /// ```
 ///
 /// This will then drive the event loop up to [`MAX_TRIES`] times until the condition is true. If it
@@ -2284,6 +2336,7 @@ where
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -2295,7 +2348,7 @@ where
     ///         .immediately()
     ///         .unwrap();
     /// }
-    /// # my_component_renders_correctly();
+    /// # #[cfg(not(target_arch = "wasm32"))] my_component_renders_correctly();
     /// ```
     ///
     /// This can also be used if the state of the DOM has already advanced to a point where the
@@ -2325,6 +2378,7 @@ where
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -2339,7 +2393,7 @@ where
     ///         .immediately()
     ///         .unwrap();
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_changes_button_text_on_click());
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_changes_button_text_on_click());
     /// ```
     ///
     /// This does not await any asynchronous actions, such as network activity to responding to user
@@ -2349,6 +2403,12 @@ where
     /// use dioxus::prelude::*;
     /// use dioxus_test::{matchers::{eq, inner_html}, render};
     /// use std::time::Duration;
+    /// # use dioxus_test::matchers::{anything, err};
+    /// # use dioxus_test::__private::test_that::verify_that;
+    /// # #[cfg(not(target_arch = "wasm32"))]
+    /// # use dioxus_test::__private::tokio::time::sleep;
+    /// # #[cfg(target_arch = "wasm32")]
+    /// # use dioxus_test::__private::gloo_timers::future::sleep;
     ///
     /// #[component]
     /// fn MyComponent() -> Element {
@@ -2357,7 +2417,7 @@ where
     ///         button {
     ///              class: "test-button",
     ///              onclick: move |_| async move {
-    ///                  tokio::time::sleep(Duration::from_secs(1)).await;
+    ///                  sleep(Duration::from_secs(1)).await;
     ///                  *text.write() = "Don't click any more!";
     ///              },
     ///              {text}
@@ -2365,19 +2425,20 @@ where
     ///     }
     /// }
     ///
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// async fn my_component_changes_button_text_on_click() -> Result<(), Box<dyn std::error::Error>> {
+    /// async fn my_component_changes_button_text_on_click() {
     ///     let tester = render(MyComponent);
     ///     tester.query(".test-button").click().await;
-    ///     tester
+    ///     let result = tester
     ///         .query(".test-button")
     ///         .expect(inner_html(eq("Don't click any more!")))
-    ///         .immediately()?;
-    ///     Ok(())
+    ///         .immediately();
+    ///     verify_that!(result, err(anything())).unwrap();
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_changes_button_text_on_click()).err().unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_changes_button_text_on_click());
     /// ```
     pub fn immediately(&'vdom self) -> Result<(), TesterError> {
         match self.element.matches(&self.matcher) {

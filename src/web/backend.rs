@@ -1,6 +1,7 @@
 use super::{
     document::{Assets, TestDocument},
     driver::Driver,
+    element_handle,
 };
 use crate::{
     TesterError,
@@ -119,11 +120,11 @@ impl Backend for WebBackend {
     }
 
     fn root(&self) -> NodeHandle {
-        NodeHandle::new(self.driver.mount().clone())
+        element_handle(self.driver.mount().clone())
     }
 
     fn root_element_html(&self) -> String {
-        self.driver.mount().outer_html()
+        super::WebNode::Element(self.driver.mount().clone()).outer_html_pretty()
     }
 
     fn validate_selector(&self, css: &str) -> Result<(), TesterError> {
@@ -137,7 +138,7 @@ impl Backend for WebBackend {
 
     fn select_first(&self, scope: &NodeHandle, css: &str) -> Option<NodeHandle> {
         let found = self.element(scope).query_selector(css).ok().flatten();
-        found.map(NodeHandle::new)
+        found.map(element_handle)
     }
 
     fn select_all(&self, scope: &NodeHandle, css: &str) -> Vec<NodeHandle> {
@@ -147,13 +148,14 @@ impl Backend for WebBackend {
         (0..list.length())
             .filter_map(|i| list.item(i))
             .filter_map(|node| node.dyn_into::<Element>().ok())
-            .map(NodeHandle::new)
+            .map(element_handle)
             .collect()
     }
 
     fn aria_tree(&self) -> crate::Result<AriaTree> {
-        Err(TesterError::Unsupported(
-            "accessibility queries (by_role, by_name, by_aria_properties) on the web backend",
+        Ok(super::accessibility::build(
+            self.driver.mount(),
+            self.document().active_element(),
         ))
     }
 
@@ -162,15 +164,21 @@ impl Backend for WebBackend {
     }
 
     fn outer_html(&self, node: &NodeHandle) -> String {
-        self.element(node).outer_html()
+        node.downcast_ref::<super::WebNode>()
+            .expect("the handle comes from a different backend")
+            .outer_html_pretty()
     }
 
     fn inner_html(&self, node: &NodeHandle) -> String {
-        self.element(node).inner_html()
+        node.downcast_ref::<super::WebNode>()
+            .expect("the handle comes from a different backend")
+            .inner_html()
     }
 
     fn attribute(&self, node: &NodeHandle, name: &str) -> Option<String> {
-        self.element(node).get_attribute(name)
+        node.downcast_ref::<super::WebNode>()
+            .expect("the handle comes from a different backend")
+            .attribute(name)
     }
 
     fn has_focus(&self, node: &NodeHandle) -> bool {
@@ -185,7 +193,7 @@ impl Backend for WebBackend {
         // With nothing focused, the browser reports <body> as the active element.
         let body = document.body();
         let body: Option<&web_sys::Node> = body.as_ref().map(|body| body.unchecked_ref());
-        (!active.is_same_node(body)).then(|| active.outer_html())
+        (!active.is_same_node(body)).then(|| super::WebNode::Element(active).outer_html_pretty())
     }
 
     fn is_hovered(&self, node: &NodeHandle) -> bool {
@@ -220,6 +228,7 @@ impl Backend for WebBackend {
     }
 
     fn click(&self, node: &NodeHandle, modifiers: Modifiers) -> crate::Result<()> {
+        self.interactive_id(node, "click")?;
         self.element(node)
             .dispatch_event(&self.click_event(modifiers))
             .unwrap();
@@ -228,6 +237,7 @@ impl Backend for WebBackend {
     }
 
     fn double_click(&self, node: &NodeHandle, modifiers: Modifiers) -> crate::Result<()> {
+        self.interactive_id(node, "click")?;
         let element = self.element(node);
         element
             .dispatch_event(&self.click_event(modifiers))
@@ -378,16 +388,7 @@ impl Backend for WebBackend {
         event: Event<PlatformEventData>,
     ) -> crate::Result<()> {
         let propagates = event.propagates();
-        let element = self.element(node);
-        let Some(id) = element
-            .get_attribute("data-dioxus-id")
-            .and_then(|id| id.parse().ok())
-        else {
-            return Err(TesterError::InteractionWithNonInteractiveElement(
-                name.to_string(),
-                element.outer_html(),
-            ));
-        };
+        let id = self.interactive_id(node, name)?;
         self.driver.runtime().handle_event(
             name,
             Event::new(event.data, propagates),
@@ -404,8 +405,22 @@ impl WebBackend {
     }
 
     fn element<'a>(&self, node: &'a NodeHandle) -> &'a Element {
-        node.downcast_ref()
-            .expect("the handle comes from a different backend")
+        node.downcast_ref::<super::WebNode>()
+            .and_then(super::WebNode::element)
+            .expect("the handle comes from a different backend or is not an element")
+    }
+
+    fn interactive_id(&self, node: &NodeHandle, name: &str) -> crate::Result<usize> {
+        let element = self.element(node);
+        element
+            .get_attribute("data-dioxus-id")
+            .and_then(|id| id.parse().ok())
+            .ok_or_else(|| {
+                TesterError::InteractionWithNonInteractiveElement(
+                    name.to_string(),
+                    super::WebNode::Element(element.clone()).outer_html_pretty(),
+                )
+            })
     }
 
     fn mods(modifiers: Modifiers, init: &web_sys::MouseEventInit) {

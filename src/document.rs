@@ -102,6 +102,7 @@ impl DocumentTester {
     /// # use dioxus::prelude::*;
     /// # #[component]
     /// # fn Dialog() -> Element { rsx! { } }
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
@@ -109,7 +110,7 @@ impl DocumentTester {
     ///     let tester = dioxus_test::render(Dialog)
     ///         .with_asset("focus-trap.js", "window.createFocusTrap = () => {};");
     /// }
-    /// # registers_an_asset();
+    /// # #[cfg(not(target_arch = "wasm32"))] registers_an_asset();
     /// ```
     ///
     /// Without the CLI, the URL of an `asset!` does not say which file it is, so the file name
@@ -165,6 +166,8 @@ impl DocumentTester {
     /// # use dioxus::prelude::*;
     /// # #[component]
     /// # fn AComponent() -> Element { rsx! { } }
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
+    /// # #[cfg_attr(target_arch = "wasm32", ignore)]
     /// # async fn pump_click_and_network_request() -> Result<(), Box<dyn std::error::Error>> {
     /// # let tester = dioxus_test::render(AComponent);
     /// tester.query("make-request-button").click().await;
@@ -177,7 +180,7 @@ impl DocumentTester {
     /// // rerendered.
     /// # Ok(())
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(pump_click_and_network_request()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(pump_click_and_network_request()).unwrap();
     /// ```
     ///
     /// If this method is invoked with no pending asynchronous operations, then it times out after
@@ -249,6 +252,7 @@ impl DocumentTester {
     ///        }
     ///    }
     /// }
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # async fn query_click_count_before_and_after_click() -> std::result::Result<(), Box<dyn std::error::Error>> {
     /// let tester = dioxus_test::render(AComponent);
     /// tester.query("#click-count").expect(inner_html(contains_substring("Click count: 0"))).await?;
@@ -256,7 +260,7 @@ impl DocumentTester {
     /// tester.query("#click-count").expect(inner_html(contains_substring("Click count: 1"))).await?;
     /// # Ok(())
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(query_click_count_before_and_after_click()).unwrap();
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(query_click_count_before_and_after_click()).unwrap();
     /// ```
     ///
     /// Panics if the query contains a syntactically invalid CSS selector.
@@ -300,7 +304,7 @@ impl DocumentTester {
     /// fn MyComponent() -> Element {
     ///     let mut input = use_signal(String::new);
     ///     rsx! {
-    ///         div {
+    ///         input {
     ///             "data-testid": "input",
     ///             onkeydown: move |e| {
     ///                 input.set(e.key().to_string());
@@ -312,6 +316,7 @@ impl DocumentTester {
     ///         }
     ///     }
     /// }
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # async fn key_down_updates_output() {
     /// let tester = render(MyComponent);
     ///
@@ -323,7 +328,7 @@ impl DocumentTester {
     ///     .await
     ///     .unwrap();
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(key_down_updates_output());
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(key_down_updates_output());
     /// ```
     pub fn key_down(&self, key: Key, modifiers: Modifiers) -> crate::Result<()> {
         self.build();
@@ -343,7 +348,7 @@ impl DocumentTester {
     /// fn MyComponent() -> Element {
     ///     let mut input = use_signal(String::new);
     ///     rsx! {
-    ///         div {
+    ///         input {
     ///             "data-testid": "input",
     ///             onkeyup: move |e| {
     ///                 input.set(e.key().to_string());
@@ -355,6 +360,7 @@ impl DocumentTester {
     ///         }
     ///     }
     /// }
+    /// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
     /// # async fn key_up_updates_output() {
     /// let tester = render(MyComponent);
     ///
@@ -366,7 +372,7 @@ impl DocumentTester {
     ///     .await
     ///     .unwrap();
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(key_up_updates_output());
+    /// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(key_up_updates_output());
     /// ```
     pub fn key_up(&self, key: Key, modifiers: Modifiers) -> crate::Result<()> {
         self.build();
@@ -738,6 +744,8 @@ mod tests {
             .unwrap();
     }
 
+    // This asserts Blitz's synthetic document root, not the browser test page's root.
+    #[cfg(not(target_arch = "wasm32"))]
     #[dioxus_test::test]
     fn assertion_failure_message_includes_dom_when_no_element_matches_css_query() -> TestResult<()>
     {
@@ -775,6 +783,8 @@ mod tests {
         )
     }
 
+    // This asserts Blitz's synthetic document root, not the browser test page's root.
+    #[cfg(not(target_arch = "wasm32"))]
     #[dioxus_test::test]
     fn assertion_failure_message_includes_dom_when_no_element_has_testid() -> TestResult<()> {
         #[component]
@@ -811,6 +821,8 @@ mod tests {
         )
     }
 
+    // This asserts Blitz's synthetic document root, not the browser test page's root.
+    #[cfg(not(target_arch = "wasm32"))]
     #[dioxus_test::test]
     async fn assertion_failure_message_includes_dom_when_element_was_awaited() -> TestResult<()> {
         #[component]
@@ -990,6 +1002,8 @@ mod tests {
         )
     }
 
+    // This asserts Blitz's synthetic document root, not the browser test page's root.
+    #[cfg(not(target_arch = "wasm32"))]
     #[dioxus_test::test]
     fn assertion_failure_when_outer_node_not_matched_references_outer_node() -> TestResult<()> {
         #[component]
@@ -1031,6 +1045,8 @@ mod tests {
         )
     }
 
+    // This asserts Blitz's synthetic document root, not the browser test page's root.
+    #[cfg(not(target_arch = "wasm32"))]
     #[dioxus_test::test]
     async fn assertion_failure_when_outer_node_not_matched_references_outer_node_in_async_mode()
     -> TestResult<()> {
@@ -1072,6 +1088,8 @@ mod tests {
         )
     }
 
+    // This asserts Blitz's synthetic document root, not the browser test page's root.
+    #[cfg(not(target_arch = "wasm32"))]
     #[dioxus_test::test]
     fn assertion_failure_when_outer_node_not_matched_references_outer_node_in_immediate_mode()
     -> TestResult<()> {
