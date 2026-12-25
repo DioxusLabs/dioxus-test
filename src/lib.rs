@@ -34,6 +34,7 @@
 //!     }
 //! }
 //!
+//! # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
 //! # /* Make sure this also compiles as a doctest.
 //! #[dioxus_test::test]
 //! # */
@@ -44,7 +45,7 @@
 //!         .expect(inner_html(eq("Hello, world!")))
 //!         .immediately()
 //! }
-//! # my_component_renders_correctly().unwrap();
+//! # #[cfg(not(target_arch = "wasm32"))] my_component_renders_correctly().unwrap();
 //! ```
 //!
 //! Assertions can be awaited asynchronously, allowing asynchronous operations to run and the DOM to
@@ -69,6 +70,7 @@
 //!     }
 //! }
 //!
+//! # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
 //! # /* Make sure this also compiles as a doctest.
 //! #[dioxus_test::test]
 //! # */
@@ -80,7 +82,7 @@
 //!         .expect(inner_html(eq("Don't click any more!")))
 //!         .await
 //! }
-//! # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_changes_button_text_on_click()).unwrap();
+//! # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_changes_button_text_on_click()).unwrap();
 //! ```
 //!
 //! ## Asynchronous operations
@@ -107,6 +109,7 @@
 //!     }
 //! }
 //!
+//! # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
 //! # /* Make sure this also compiles as a doctest.
 //! #[dioxus_test::test]
 //! # */
@@ -119,7 +122,7 @@
 //!         .expect(inner_html(eq("Don't click any more!")))
 //!         .immediately()
 //! }
-//! # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_changes_button_text_on_click()).unwrap();
+//! # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_changes_button_text_on_click()).unwrap();
 //! ```
 //!
 //! For example, a test can assert on the state of the DOM while backend requests are in flight.
@@ -163,9 +166,13 @@ extern crate self as dioxus_test;
 /// What `#[dioxus_test::test]` expands to. Not part of the API.
 #[doc(hidden)]
 pub mod __private {
+    pub use test_that;
+
     #[cfg(not(target_arch = "wasm32"))]
     pub use tokio;
 
+    #[cfg(target_arch = "wasm32")]
+    pub use gloo_timers;
     #[cfg(target_arch = "wasm32")]
     pub use wasm_bindgen_test;
 }
