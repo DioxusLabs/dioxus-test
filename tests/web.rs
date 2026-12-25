@@ -591,165 +591,283 @@ fn a_registered_stylesheet_preserves_its_contents() -> TestResult<()> {
 }
 
 #[dioxus_test::test]
-fn aria_queries_use_html_aam_roles_and_accessible_names() -> dioxus_test::Result<()> {
+fn aria_query_finds_content_button_by_role_and_name() -> TestResult<()> {
     let tester = render(Accessibility);
 
-    let content = tester
-        .query(by_role(Role::Button).having_name(eq("Click me")))
-        .immediately()?;
-
-    assert!(content.outer_html().contains("id=\"content\""));
-
-    let labelled = tester.query(by_name(eq("External label"))).immediately()?;
-
-    assert!(labelled.outer_html().contains("id=\"labelled\""));
-
-    let input = tester
-        .query(
-            by_role(Role::TextInput)
-                .having_name(eq("Your name"))
-                .having_placeholder(eq("Placeholder")),
-        )
-        .immediately()?;
-
-    assert!(input.outer_html().contains("id=\"field\""));
-
-    let heading = tester
-        .query(by_role(Role::Heading).having_level(eq(2)))
-        .immediately()?;
-
-    assert_eq!(heading.inner_html(), "Heading");
-    Ok(())
+    verify_that!(
+        tester
+            .query(by_role(Role::Button).having_name(eq("Click me")))
+            .immediately()
+            .unwrap()
+            .outer_html(),
+        contains_substring("id=\"content\"")
+    )
 }
 
 #[dioxus_test::test]
-fn aria_queries_read_descriptions_tooltips_and_states() -> dioxus_test::Result<()> {
+fn aria_query_finds_labelled_button_by_external_label() -> TestResult<()> {
     let tester = render(Accessibility);
 
-    let described = tester
-        .query(by_role(Role::Button).having_description(eq("Description")))
-        .immediately()?;
-
-    assert!(described.outer_html().contains("id=\"described\""));
-
-    let tooltip = tester
-        .query(by_role(Role::TextInput).having_tooltip(eq("Input tooltip")))
-        .immediately()?;
-
-    assert!(tooltip.outer_html().contains("id=\"tooltip\""));
-
-    let state = tester
-        .query(
-            by_role(Role::Button)
-                .expanded(true)
-                .disabled(true)
-                .selected(true),
-        )
-        .immediately()?;
-
-    assert_eq!(state.inner_html(), "State");
-    Ok(())
+    verify_that!(
+        tester
+            .query(by_name(eq("External label")))
+            .immediately()
+            .unwrap()
+            .outer_html(),
+        contains_substring("id=\"labelled\"")
+    )
 }
 
 #[dioxus_test::test]
-fn aria_queries_respect_css_hidden_and_presentational_roles() -> dioxus_test::Result<()> {
+fn aria_query_finds_input_by_label_and_placeholder() -> TestResult<()> {
+    let tester = render(Accessibility);
+
+    verify_that!(
+        tester
+            .query(
+                by_role(Role::TextInput)
+                    .having_name(eq("Your name"))
+                    .having_placeholder(eq("Placeholder")),
+            )
+            .immediately()
+            .unwrap()
+            .outer_html(),
+        contains_substring("id=\"field\"")
+    )
+}
+
+#[dioxus_test::test]
+fn aria_query_finds_heading_by_role_and_level() -> TestResult<()> {
+    let tester = render(Accessibility);
+
+    verify_that!(
+        tester
+            .query(by_role(Role::Heading).having_level(eq(2)))
+            .immediately()
+            .unwrap()
+            .inner_html(),
+        eq("Heading")
+    )
+}
+
+#[dioxus_test::test]
+fn aria_query_reads_description() -> TestResult<()> {
+    let tester = render(Accessibility);
+
+    verify_that!(
+        tester
+            .query(by_role(Role::Button).having_description(eq("Description")))
+            .immediately()
+            .unwrap()
+            .outer_html(),
+        contains_substring("id=\"described\"")
+    )
+}
+
+#[dioxus_test::test]
+fn aria_query_reads_tooltip() -> TestResult<()> {
+    let tester = render(Accessibility);
+
+    verify_that!(
+        tester
+            .query(by_role(Role::TextInput).having_tooltip(eq("Input tooltip")))
+            .immediately()
+            .unwrap()
+            .outer_html(),
+        contains_substring("id=\"tooltip\"")
+    )
+}
+
+#[dioxus_test::test]
+fn aria_query_reads_states() -> TestResult<()> {
+    let tester = render(Accessibility);
+
+    verify_that!(
+        tester
+            .query(
+                by_role(Role::Button)
+                    .expanded(true)
+                    .disabled(true)
+                    .selected(true),
+            )
+            .immediately()
+            .unwrap()
+            .inner_html(),
+        eq("State")
+    )
+}
+
+#[dioxus_test::test]
+fn aria_query_excludes_css_hidden_content() -> dioxus_test::Result<()> {
     let tester = render(Accessibility);
 
     tester
         .query(by_role(Role::Button).having_name(eq("CSS hidden")))
         .expect_no_matching_element()
-        .immediately()?;
+        .immediately()
+}
 
-    let hidden = tester
-        .query(by_role(Role::Button).only_hidden())
-        .immediately()?;
+#[dioxus_test::test]
+fn aria_query_finds_only_hidden_aria_hidden_content() -> TestResult<()> {
+    let tester = render(Accessibility);
 
-    assert_eq!(hidden.inner_html(), "ARIA hidden");
+    verify_that!(
+        tester
+            .query(by_role(Role::Button).only_hidden())
+            .immediately()
+            .unwrap()
+            .inner_html(),
+        eq("ARIA hidden")
+    )
+}
+
+#[dioxus_test::test]
+fn aria_query_excludes_presentational_heading() -> dioxus_test::Result<()> {
+    let tester = render(Accessibility);
 
     tester
         .query(by_role(Role::Heading).having_name(eq("Presentational")))
         .expect_no_matching_element()
-        .immediately()?;
-
-    let generic = tester
-        .query_all(by_role(Role::GenericContainer))
-        .immediately();
-
-    assert!(
-        generic
-            .iter()
-            .any(|element| element.outer_html().contains("id=\"presentational\""))
-    );
-
-    let interactive = tester.query(by_name(eq("Still button"))).immediately()?;
-
-    assert!(
-        interactive
-            .outer_html()
-            .contains("id=\"presentational-button\"")
-    );
-    Ok(())
+        .immediately()
 }
 
 #[dioxus_test::test]
-fn aria_names_use_generated_content_and_live_control_values() -> dioxus_test::Result<()> {
+fn aria_query_exposes_presentational_heading_as_generic_container() -> TestResult<()> {
     let tester = render(Accessibility);
 
-    let generated = tester
-        .query(by_role(Role::Button).having_name(eq(">Save !")))
-        .immediately()?;
+    verify_that!(
+        tester
+            .query_all(by_role(Role::GenericContainer))
+            .immediately()
+            .iter()
+            .any(|element| element.outer_html().contains("id=\"presentational\"")),
+        eq(true)
+    )
+}
 
-    assert_eq!(generated.inner_html(), "Save");
+#[dioxus_test::test]
+fn aria_query_preserves_interactive_presentation_role() -> TestResult<()> {
+    let tester = render(Accessibility);
+
+    verify_that!(
+        tester
+            .query(by_name(eq("Still button")))
+            .immediately()
+            .unwrap()
+            .outer_html(),
+        contains_substring("id=\"presentational-button\"")
+    )
+}
+
+#[dioxus_test::test]
+fn aria_name_includes_generated_content() -> TestResult<()> {
+    let tester = render(Accessibility);
+
+    verify_that!(
+        tester
+            .query(by_role(Role::Button).having_name(eq(">Save !")))
+            .immediately()
+            .unwrap()
+            .inner_html(),
+        eq("Save")
+    )
+}
+
+#[dioxus_test::test]
+fn aria_name_uses_changed_live_input_value() -> TestResult<()> {
+    let tester = render(Accessibility);
 
     browser_element("#live-input")
         .unchecked_into::<web_sys::HtmlInputElement>()
         .set_value("changed");
 
-    let live = tester
-        .query(by_role(Role::Button).having_name(eq("Value: changed")))
-        .immediately()?;
+    verify_that!(
+        tester
+            .query(by_role(Role::Button).having_name(eq("Value: changed")))
+            .immediately()
+            .unwrap()
+            .outer_html(),
+        contains_substring("id=\"live-target\"")
+    )
+}
 
-    assert!(live.outer_html().contains("id=\"live-target\""));
+#[dioxus_test::test]
+fn aria_name_uses_changed_number_input_value() -> TestResult<()> {
+    let tester = render(Accessibility);
 
     browser_element("#number-input")
         .unchecked_into::<web_sys::HtmlInputElement>()
         .set_value("2");
 
-    let number = tester
-        .query(by_role(Role::Button).having_name(eq("Number: 2")))
-        .immediately()?;
-
-    assert!(number.outer_html().contains("id=\"number-target\""));
-
-    let ruby = tester
-        .query(by_role(Role::Button).having_name(eq("One Two")))
-        .immediately()?;
-
-    assert!(ruby.outer_html().contains("id=\"ruby\""));
-
-    let inline_list = tester
-        .query(by_role(Role::Button).having_name(eq("OneTwo")))
-        .immediately()?;
-
-    assert!(inline_list.outer_html().contains("id=\"inline-list\""));
-    Ok(())
+    verify_that!(
+        tester
+            .query(by_role(Role::Button).having_name(eq("Number: 2")))
+            .immediately()
+            .unwrap()
+            .outer_html(),
+        contains_substring("id=\"number-target\"")
+    )
 }
 
 #[dioxus_test::test]
-fn aria_queries_return_readable_text_nodes() -> dioxus_test::Result<()> {
+fn aria_name_inserts_space_for_ruby() -> TestResult<()> {
     let tester = render(Accessibility);
 
-    let text = tester.query(by_role(Role::TextRun)).immediately()?;
-
-    assert_eq!(text.outer_html(), "Click me");
-    assert_eq!(text.inner_html(), "");
-    Ok(())
+    verify_that!(
+        tester
+            .query(by_role(Role::Button).having_name(eq("One Two")))
+            .immediately()
+            .unwrap()
+            .outer_html(),
+        contains_substring("id=\"ruby\"")
+    )
 }
 
 #[dioxus_test::test]
-fn aria_queries_use_local_names_for_namespaced_attributes() -> dioxus_test::Result<()> {
+fn aria_name_does_not_insert_space_for_inline_list() -> TestResult<()> {
     let tester = render(Accessibility);
-    tester.query("#namespace-target").immediately()?;
+
+    verify_that!(
+        tester
+            .query(by_role(Role::Button).having_name(eq("OneTwo")))
+            .immediately()
+            .unwrap()
+            .outer_html(),
+        contains_substring("id=\"inline-list\"")
+    )
+}
+
+#[dioxus_test::test]
+fn aria_queries_return_text_node_outer_html() -> TestResult<()> {
+    let tester = render(Accessibility);
+
+    verify_that!(
+        tester
+            .query(by_role(Role::TextRun))
+            .immediately()
+            .unwrap()
+            .outer_html(),
+        eq("Click me")
+    )
+}
+
+#[dioxus_test::test]
+fn aria_queries_return_empty_text_node_inner_html() -> TestResult<()> {
+    let tester = render(Accessibility);
+
+    verify_that!(
+        tester
+            .query(by_role(Role::TextRun))
+            .immediately()
+            .unwrap()
+            .inner_html(),
+        eq("")
+    )
+}
+
+fn render_namespaced_accessibility() -> DocumentTester {
+    let tester = render(Accessibility);
+    tester.query("#namespace-target").immediately().unwrap();
     let document = web_sys::window().unwrap().document().unwrap();
     let svg = document
         .create_element_ns(Some("http://www.w3.org/2000/svg"), "svg")
@@ -773,19 +891,35 @@ fn aria_queries_use_local_names_for_namespaced_attributes() -> dioxus_test::Resu
         .unwrap()
         .append_child(&svg)
         .unwrap();
+    tester
+}
 
-    let found = tester
-        .query(by_role(Role::Link).having_name(eq("SVG link")))
-        .immediately()?;
+#[dioxus_test::test]
+fn aria_queries_use_local_names_for_svg_link_name() -> TestResult<()> {
+    let tester = render_namespaced_accessibility();
 
-    assert!(found.outer_html().contains("id=\"svg-link\""));
+    verify_that!(
+        tester
+            .query(by_role(Role::Link).having_name(eq("SVG link")))
+            .immediately()
+            .unwrap()
+            .outer_html(),
+        contains_substring("id=\"svg-link\"")
+    )
+}
 
-    let fallback = tester
-        .query(by_role(Role::Button).having_name(eq("Namespace fallback")))
-        .immediately()?;
+#[dioxus_test::test]
+fn aria_queries_use_local_names_for_fallback_button_name() -> TestResult<()> {
+    let tester = render_namespaced_accessibility();
 
-    assert!(fallback.outer_html().contains("id=\"namespace-target\""));
-    Ok(())
+    verify_that!(
+        tester
+            .query(by_role(Role::Button).having_name(eq("Namespace fallback")))
+            .immediately()
+            .unwrap()
+            .outer_html(),
+        contains_substring("id=\"namespace-target\"")
+    )
 }
 
 #[dioxus_test::test]
