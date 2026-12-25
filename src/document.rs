@@ -110,7 +110,7 @@ impl DocumentTester {
     /// # use dioxus::prelude::*;
     /// # #[component]
     /// # fn AComponent() -> Element { rsx! { } }
-    /// # async fn run_test() -> Result<(), Box<dyn std::error::Error>> {
+    /// # async fn pump_click_and_network_request() -> Result<(), Box<dyn std::error::Error>> {
     /// # let tester = dioxus_test::render(AComponent);
     /// tester.query("make-request-button").click().await;
     ///
@@ -122,6 +122,7 @@ impl DocumentTester {
     /// // rerendered.
     /// # Ok(())
     /// # }
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(pump_click_and_network_request()).unwrap();
     /// ```
     ///
     /// If this method is invoked with no pending asynchronous operations, then it times out after
@@ -184,14 +185,14 @@ impl DocumentTester {
     ///        }
     ///    }
     /// }
-    /// # async fn run_test() -> std::result::Result<(), Box<dyn std::error::Error>> {
+    /// # async fn query_click_count_before_and_after_click() -> std::result::Result<(), Box<dyn std::error::Error>> {
     /// let tester = dioxus_test::render(AComponent);
     /// tester.query("#click-count").expect(inner_html(contains_substring("Click count: 0"))).await?;
     /// tester.query("button").click().await?;
     /// tester.query("#click-count").expect(inner_html(contains_substring("Click count: 1"))).await?;
     /// # Ok(())
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(run_test()).unwrap();
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(query_click_count_before_and_after_click()).unwrap();
     /// ```
     ///
     /// Panics if the query contains a syntactically invalid CSS selector.
@@ -247,7 +248,7 @@ impl DocumentTester {
     ///         }
     ///     }
     /// }
-    /// # async fn run_test() {
+    /// # async fn key_down_updates_output() {
     /// let tester = render(MyComponent);
     ///
     /// tester.query(by_testid("input")).focus().await.unwrap();
@@ -258,7 +259,7 @@ impl DocumentTester {
     ///     .await
     ///     .unwrap();
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(run_test());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(key_down_updates_output());
     /// ```
     pub fn key_down(&self, key: Key, modifiers: Modifiers) -> crate::Result<()> {
         self.build();
@@ -290,7 +291,7 @@ impl DocumentTester {
     ///         }
     ///     }
     /// }
-    /// # async fn run_test() {
+    /// # async fn key_up_updates_output() {
     /// let tester = render(MyComponent);
     ///
     /// tester.query(by_testid("input")).focus().await.unwrap();
@@ -301,7 +302,7 @@ impl DocumentTester {
     ///     .await
     ///     .unwrap();
     /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(run_test());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(key_up_updates_output());
     /// ```
     pub fn key_up(&self, key: Key, modifiers: Modifiers) -> crate::Result<()> {
         self.build();
@@ -340,7 +341,7 @@ mod tests {
     use indoc::indoc;
     use test_that::prelude::*;
 
-    #[test]
+    #[dioxus_test::test]
     fn document_builds_when_accessing_root_element() -> TestResult<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -359,7 +360,7 @@ mod tests {
         )
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn document_resolves_nested_queries_correctly() -> Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -386,7 +387,7 @@ mod tests {
             .immediately()
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn query_all_allows_matching_multiple_elements() -> Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -407,7 +408,7 @@ mod tests {
             .immediately()
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn query_all_allows_matching_multiple_elements_as_subquery() -> Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -435,7 +436,7 @@ mod tests {
             .immediately()
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn query_all_allows_matching_multiple_elements_as_subquery_with_test_id() -> Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -463,7 +464,7 @@ mod tests {
             .immediately()
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn query_all_allows_matching_multiple_elements_by_role() -> Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -486,7 +487,7 @@ mod tests {
             .immediately()
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn query_by_role_selects_subelement_when_used_as_subquery() -> Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -513,7 +514,7 @@ mod tests {
             .immediately()
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn query_all_allows_matching_multiple_elements_as_subquery_with_role() -> Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -544,7 +545,7 @@ mod tests {
             .immediately()
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn clicking_unclickable_element_causes_failure_with_correct_message() -> TestResult<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -568,7 +569,7 @@ mod tests {
         )
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn assertion_failure_message_includes_query_actual_value_description_and_explanation()
     -> TestResult<()> {
         #[component]
@@ -604,7 +605,7 @@ mod tests {
         )
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn assertion_failure_message_includes_all_matched_elements_for_query_all()
     -> TestResult<()> {
         #[component]
@@ -640,7 +641,7 @@ mod tests {
         )
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn document_allows_multiple_unresolved_queries_in_parallel() {
         #[component]
         fn MyComponent() -> Element {
@@ -673,7 +674,7 @@ mod tests {
             .unwrap();
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn assertion_failure_message_includes_dom_when_no_element_matches_css_query() -> TestResult<()>
     {
         #[component]
@@ -710,7 +711,7 @@ mod tests {
         )
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn assertion_failure_message_includes_dom_when_no_element_has_testid() -> TestResult<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -746,7 +747,7 @@ mod tests {
         )
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn assertion_failure_message_includes_dom_when_element_was_awaited() -> TestResult<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -782,7 +783,7 @@ mod tests {
         )
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn dom_displayed_in_assertion_failure_message_starts_from_node_of_innermost_matching_query()
     -> TestResult<()> {
         #[component]
@@ -818,7 +819,7 @@ mod tests {
         )
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn dom_displayed_in_test_failure_message_starts_from_node_of_innermost_matching_query_when_requesting_resolved_element_directly()
     -> TestResult<()> {
         #[component]
@@ -853,7 +854,7 @@ mod tests {
         )
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn dom_displayed_in_test_failure_message_starts_from_node_of_innermost_matching_query_when_interacting_with_element()
     -> TestResult<()> {
         #[component]
@@ -889,7 +890,7 @@ mod tests {
         )
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn dom_displayed_in_test_failure_message_starts_from_node_of_innermost_matching_query_in_async_mode()
     -> TestResult<()> {
         #[component]
@@ -925,7 +926,7 @@ mod tests {
         )
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn assertion_failure_when_outer_node_not_matched_references_outer_node() -> TestResult<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -966,7 +967,7 @@ mod tests {
         )
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn assertion_failure_when_outer_node_not_matched_references_outer_node_in_async_mode()
     -> TestResult<()> {
         #[component]
@@ -1007,7 +1008,7 @@ mod tests {
         )
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn assertion_failure_when_outer_node_not_matched_references_outer_node_in_immediate_mode()
     -> TestResult<()> {
         #[component]
@@ -1048,7 +1049,7 @@ mod tests {
         )
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn element_does_not_have_focus_before_setting_focus() -> crate::Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -1067,7 +1068,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn element_has_focus_after_setting_focus() -> crate::Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -1088,7 +1089,7 @@ mod tests {
         tester.query(by_testid("input")).expect(has_focus()).await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn element_processes_focus_event_when_gaining_focus() -> crate::Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -1116,7 +1117,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn element_processes_focus_in_event_when_gaining_focus() -> crate::Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -1144,7 +1145,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn element_processes_blur_event_when_losin_focus() -> crate::Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -1177,7 +1178,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn element_processes_focus_out_event_when_losing_focus() -> crate::Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -1210,7 +1211,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn key_down_is_processed_by_element_with_focus() -> crate::Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -1242,7 +1243,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn key_up_is_processed_by_element_with_focus() -> crate::Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -1274,7 +1275,7 @@ mod tests {
             .await
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn effects_are_processed_when_rendering() -> Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -1296,7 +1297,7 @@ mod tests {
             .immediately()
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn effects_are_processed_when_handling_an_event() -> Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -1328,7 +1329,7 @@ mod tests {
             .immediately()
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn styles_are_recomputed_when_handling_an_event_on_the_element() -> Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -1355,7 +1356,7 @@ mod tests {
             .immediately()
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn styles_are_recomputed_when_handling_key_down_event() -> crate::Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -1383,7 +1384,7 @@ mod tests {
             .immediately()
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn styles_are_recomputed_when_handling_key_up_event() -> crate::Result<()> {
         #[component]
         fn MyComponent() -> Element {
@@ -1411,7 +1412,7 @@ mod tests {
             .immediately()
     }
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn input_is_processed_by_target_element() -> crate::Result<()> {
         #[component]
         fn MyComponent() -> Element {

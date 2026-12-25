@@ -35,17 +35,16 @@
 //! }
 //!
 //! # /* Make sure this also compiles as a doctest.
-//! #[test]
+//! #[dioxus_test::test]
 //! # */
-//! fn my_component_renders_correctly() {
+//! fn my_component_renders_correctly() -> dioxus_test::Result<()> {
 //!     let tester = render(MyComponent);
 //!     tester
 //!         .query(".test-component")
 //!         .expect(inner_html(eq("Hello, world!")))
 //!         .immediately()
-//!         .unwrap();
 //! }
-//! # my_component_renders_correctly();
+//! # my_component_renders_correctly().unwrap();
 //! ```
 //!
 //! Assertions can be awaited asynchronously, allowing asynchronous operations to run and the DOM to
@@ -71,18 +70,17 @@
 //! }
 //!
 //! # /* Make sure this also compiles as a doctest.
-//! #[tokio::test]
+//! #[dioxus_test::test]
 //! # */
-//! async fn my_component_changes_button_text_on_click() {
+//! async fn my_component_changes_button_text_on_click() -> dioxus_test::Result<()> {
 //!     let tester = render(MyComponent);
-//!     tester.query(".test-button").click().await;
+//!     tester.query(".test-button").click().await?;
 //!     tester
 //!         .query(".test-button")
 //!         .expect(inner_html(eq("Don't click any more!")))
 //!         .await
-//!         .unwrap();
 //! }
-//! # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_changes_button_text_on_click());
+//! # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_changes_button_text_on_click()).unwrap();
 //! ```
 //!
 //! ## Asynchronous operations
@@ -93,7 +91,7 @@
 //!
 //! ```
 //! use dioxus::prelude::*;
-//! use dioxus_test::{matchers::eq, render};
+//! use dioxus_test::{matchers::{eq, inner_html}, render};
 //!
 //! #[component]
 //! fn MyComponent() -> Element {
@@ -109,17 +107,19 @@
 //!     }
 //! }
 //!
-//! #[tokio::test]
-//! async fn my_component_changes_button_text_on_click() {
+//! # /* Make sure this also compiles as a doctest.
+//! #[dioxus_test::test]
+//! # */
+//! async fn my_component_changes_button_text_on_click() -> dioxus_test::Result<()> {
 //!     let tester = render(MyComponent);
-//!     tester.query(".test-button").click().await;
+//!     tester.query(".test-button").click().await?;
 //!     tester.pump().await;
 //!     tester
-//!         .query(".test-component")
+//!         .query(".test-button")
 //!         .expect(inner_html(eq("Don't click any more!")))
 //!         .immediately()
-//!         .unwrap();
 //! }
+//! # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_changes_button_text_on_click()).unwrap();
 //! ```
 //!
 //! For example, a test can assert on the state of the DOM while backend requests are in flight.
@@ -146,8 +146,21 @@ mod timer;
 pub use accesskit::Role;
 pub use condition::{AllElementsCondition, ElementCondition, MAX_TRIES};
 pub use dioxus_html::{Modifiers, input_data::MouseButton};
+pub use dioxus_test_macros::test;
+
+// Lets `#[dioxus_test::test]` refer to this crate by name when it is used inside it.
+extern crate self as dioxus_test;
 pub use document::{DocumentTester, render};
 pub use element::ResolvedElement;
 pub use query::{QueryByAriaProperties, by_name, by_placeholder, by_role, by_testid, by_tooltip};
 pub use result::{Result, TesterError};
 pub use timer::Elapsed;
+
+#[doc(hidden)]
+pub mod __private {
+    #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+    pub use tokio;
+
+    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+    pub use wasm_bindgen_test;
+}

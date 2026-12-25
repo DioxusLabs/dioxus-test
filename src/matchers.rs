@@ -47,11 +47,19 @@ pub fn inner_html(inner: impl Matcher<String>) -> impl Matcher<ResolvedElement> 
 ///         }
 ///     }
 /// }
-/// let tester = render(TestComponent);
-/// tester.query(by_testid("item"))
-///     .expect(attribute("my-attribute", some(eq("A value"))))
-///     .immediately()
-/// # .unwrap();
+///
+/// # /* Make sure this also compiles as a doctest.
+/// #[dioxus_test::test]
+/// # */
+/// fn attribute_value_is_present() -> dioxus_test::Result<()> {
+///     let tester = render(TestComponent);
+///
+///     tester
+///         .query(by_testid("item"))
+///         .expect(attribute("my-attribute", some(eq("A value"))))
+///         .immediately()
+/// }
+/// # attribute_value_is_present().unwrap();
 /// ```
 ///
 /// When assertings its absence, use `none()`:
@@ -67,11 +75,19 @@ pub fn inner_html(inner: impl Matcher<String>) -> impl Matcher<ResolvedElement> 
 ///         }
 ///     }
 /// }
-/// let tester = render(TestComponent);
-/// tester.query(by_testid("item"))
-///     .expect(attribute("my-attribute", none()))
-///     .immediately()
-/// # .unwrap();
+///
+/// # /* Make sure this also compiles as a doctest.
+/// #[dioxus_test::test]
+/// # */
+/// fn attribute_value_is_absent() -> dioxus_test::Result<()> {
+///     let tester = render(TestComponent);
+///
+///     tester
+///         .query(by_testid("item"))
+///         .expect(attribute("my-attribute", none()))
+///         .immediately()
+/// }
+/// # attribute_value_is_absent().unwrap();
 /// ```
 pub fn attribute(
     name: impl AsRef<str>,
@@ -113,18 +129,21 @@ pub fn attribute(
 ///         }
 ///     }
 /// }
-/// # async fn run_test() {
-/// let tester = render(MyComponent);
 ///
-/// tester.query(by_testid("input")).focus().await.unwrap();
+/// # /* Make sure this also compiles as a doctest.
+/// #[dioxus_test::test]
+/// # */
+/// async fn focus_gives_input_keyboard_focus() -> dioxus_test::Result<()> {
+///     let tester = render(MyComponent);
 ///
-/// tester
-///     .query(by_testid("input"))
-///     .expect(has_focus())
-///     .await
-///     .unwrap();
-/// # }
-/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(run_test());
+///     tester.query(by_testid("input")).focus().await?;
+///
+///     tester
+///         .query(by_testid("input"))
+///         .expect(has_focus())
+///         .await
+/// }
+/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(focus_gives_input_keyboard_focus());
 /// ```
 pub fn has_focus() -> impl Matcher<ResolvedElement> {
     struct HasFocusMatcher;
@@ -169,7 +188,7 @@ mod tests {
     use dioxus::prelude::*;
     use test_that::prelude::*;
 
-    #[tokio::test]
+    #[dioxus_test::test]
     async fn attribute_matches_when_asserting_async() -> Result<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -188,7 +207,7 @@ mod tests {
             .await
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn attribute_does_not_match_when_attribute_has_wrong_value() -> TestResult<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -209,7 +228,7 @@ mod tests {
         verify_that!(result, err(anything()))
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn attribute_does_not_match_when_attribute_is_missing() -> TestResult<()> {
         #[component]
         fn TestComponent() -> Element {
@@ -229,7 +248,7 @@ mod tests {
         verify_that!(result, err(anything()))
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn attribute_does_not_match_when_attribute_is_present_but_asserting_absence() -> TestResult<()>
     {
         #[component]
@@ -251,7 +270,7 @@ mod tests {
         verify_that!(result, err(anything()))
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn attribute_mismatch_message_includes_name_of_attribute_and_failure_explanation()
     -> TestResult<()> {
         #[component]

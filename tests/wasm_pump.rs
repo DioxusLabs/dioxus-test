@@ -15,9 +15,6 @@ use dioxus_test::{
     matchers::{eq, inner_html},
     render,
 };
-use wasm_bindgen_test::*;
-
-wasm_bindgen_test_configure!(run_in_browser);
 
 #[component]
 fn Idle() -> Element {
@@ -25,7 +22,7 @@ fn Idle() -> Element {
 }
 
 /// With no work pending, `pump()` must give up with `Elapsed`, not panic reading the clock.
-#[wasm_bindgen_test]
+#[dioxus_test::test]
 async fn pump_times_out_when_nothing_is_pending() {
     let tester = render(Idle);
     tester.query("#d").immediately().unwrap();
@@ -50,7 +47,7 @@ fn Delayed() -> Element {
 
 /// Awaiting an expectation which only becomes true after a browser timer fires goes through
 /// `pump()` and must see the update.
-#[wasm_bindgen_test]
+#[dioxus_test::test]
 async fn awaited_expectation_sees_a_change_made_by_a_browser_timer() {
     let tester = render(Delayed);
     tester.query("#b").immediately().unwrap().click().unwrap();
