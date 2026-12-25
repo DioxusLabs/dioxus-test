@@ -17,120 +17,6 @@ use std::{rc::Rc, time::Duration};
 use test_that::prelude::*;
 use wasm_bindgen::JsCast;
 
-fn element(tester: &DocumentTester, css: &str) -> dioxus_test::ResolvedElement {
-    tester
-        .query(css)
-        .immediately()
-        .unwrap_or_else(|e| panic!("{e}"))
-}
-
-fn log(tester: &DocumentTester) -> String {
-    element(tester, "#log").inner_html()
-}
-
-fn browser_element(css: &str) -> web_sys::Element {
-    web_sys::window()
-        .unwrap()
-        .document()
-        .unwrap()
-        .query_selector(css)
-        .unwrap()
-        .unwrap()
-}
-
-#[component]
-fn Counter() -> Element {
-    let mut count = use_signal(|| 0);
-    rsx! { button { id: "b", onclick: move |_| count += 1, span { id: "label", "Clicked {count}" } } }
-}
-
-#[component]
-fn Events() -> Element {
-    let mut log = use_signal(Vec::<String>::new);
-    macro_rules! record {
-        ($name:literal) => {
-            move |_| log.write().push($name.to_string())
-        };
-    }
-    rsx! {
-        div {
-            id: "box",
-            style: "width:100px;height:50px;background:#ccc",
-            onpointerover: record!("pointerover"),
-            onpointerenter: record!("pointerenter"),
-            onpointerdown: record!("pointerdown"),
-            onpointermove: record!("pointermove"),
-            onpointerup: record!("pointerup"),
-            onmouseover: record!("mouseover"),
-            onmouseenter: record!("mouseenter"),
-            onmousedown: record!("mousedown"),
-            onmousemove: record!("mousemove"),
-            onmouseup: record!("mouseup"),
-            onclick: record!("click"),
-        }
-        pre { id: "log", "{log.read().join(\",\")}" }
-    }
-}
-
-#[component]
-fn Overlap() -> Element {
-    let mut log = use_signal(Vec::<String>::new);
-    rsx! {
-        div {
-            style: "position:relative;width:200px;height:100px",
-            div {
-                id: "under",
-                style: "position:absolute;left:0;top:0;width:100px;height:100px",
-                onclick: move |_| log.write().push("under".to_string()),
-            }
-            div {
-                id: "over",
-                style: "position:absolute;left:0;top:0;width:100px;height:100px",
-                onclick: move |_| log.write().push("over".to_string()),
-            }
-        }
-        pre { id: "log", "{log.read().join(\",\")}" }
-    }
-}
-
-#[component]
-fn Form() -> Element {
-    let mut log = use_signal(Vec::<String>::new);
-    rsx! {
-        input {
-            id: "i",
-            onfocus: move |_| log.write().push("focus".to_string()),
-            oninput: move |_| log.write().push("input".to_string()),
-        }
-        div { id: "d", "not focusable" }
-        pre { id: "log", "{log.read().join(\",\")}" }
-    }
-}
-
-#[component]
-fn ValueEcho() -> Element {
-    let mut value = use_signal(String::new);
-    rsx! {
-        input { id: "i", oninput: move |e: Event<FormData>| value.set(e.value()) }
-        pre { id: "echo", "{value}" }
-    }
-}
-
-#[component]
-fn Scroller() -> Element {
-    let mut log = use_signal(Vec::<String>::new);
-    rsx! {
-        div {
-            id: "sc",
-            style: "width:100px;height:50px;overflow:auto",
-            onwheel: move |_| log.write().push("wheel".to_string()),
-            onscroll: move |_| log.write().push("scroll".to_string()),
-            div { style: "height:500px", "content" }
-        }
-        pre { id: "log", "{log.read().join(\",\")}" }
-    }
-}
-
 /// Reads map straight onto the DOM.
 #[dioxus_test::test]
 fn reads_inner_html_from_the_dom() -> TestResult<()> {
@@ -322,12 +208,6 @@ fn wheel_scrolls_the_element() -> TestResult<()> {
     verify_that!(browser_element("#sc").scroll_top(), eq(30))
 }
 
-#[component]
-fn WithContext() -> Element {
-    let name = use_context::<String>();
-    rsx! { div { id: "d", "Hello {name}" } }
-}
-
 /// Root context has to be there before the app is built.
 #[dioxus_test::test]
 fn root_context_is_available_to_the_app() -> TestResult<()> {
@@ -353,16 +233,6 @@ fn default_window_size_sizes_the_mount() -> TestResult<()> {
     let size = tester.root().size();
 
     verify_that!(size, eq((500.0, 800.0)))
-}
-
-fn mount_count() -> u32 {
-    web_sys::window()
-        .unwrap()
-        .document()
-        .unwrap()
-        .query_selector_all("#b")
-        .unwrap()
-        .length()
 }
 
 #[dioxus_test::test]
@@ -398,76 +268,6 @@ async fn unsupported_operations_fail_with_unsupported() -> TestResult<()> {
     )
 }
 
-#[component]
-fn Keys() -> Element {
-    let mut log = use_signal(Vec::<String>::new);
-    rsx! {
-        input {
-            id: "first",
-            onkeydown: move |e| {
-                let shift = if e.modifiers().shift() { "+shift" } else { "" };
-                log.write().push(format!("down {}{shift}", e.key()));
-            },
-            onkeyup: move |e| log.write().push(format!("up {}", e.key())),
-        }
-        input { id: "disabled", disabled: true }
-        div { id: "plain", "not focusable" }
-        input { id: "second" }
-        button { id: "button", onclick: move |_| log.write().push("button clicked".to_string()), "go" }
-        input {
-            id: "check",
-            r#type: "checkbox",
-            onclick: move |_| log.write().push("checkbox clicked".to_string()),
-        }
-        input {
-            id: "stuck",
-            onkeydown: move |e| {
-                if e.key() == Key::Named(NamedKey::Tab) {
-                    e.prevent_default();
-                }
-            },
-        }
-        pre { id: "log", "{log.read().join(\",\")}" }
-    }
-}
-
-#[component]
-fn Evaluator() -> Element {
-    use_effect(|| {
-        document::eval("document.getElementById('out').textContent = 'evaluated';");
-    });
-    rsx! { div { id: "out", "not yet" } }
-}
-
-#[component]
-fn LateListener() -> Element {
-    let mut armed = use_signal(|| false);
-    use_effect(move || {
-        if armed() {
-            document::eval(
-                "document.addEventListener('keydown', (e) => {
-                    document.getElementById('out').textContent = e.key;
-                });",
-            );
-        }
-    });
-    rsx! {
-        button { id: "arm", onclick: move |_| armed.set(true), "arm" }
-        div { id: "out", "nothing" }
-    }
-}
-
-#[component]
-fn TabOrder() -> Element {
-    rsx! {
-        input { id: "zero-a" }
-        input { id: "two", tabindex: "2" }
-        input { id: "zero-b" }
-        input { id: "one", tabindex: "1" }
-        input { id: "never", tabindex: "-1" }
-    }
-}
-
 /// Without a document provided to the app, `document::eval` silently does nothing.
 #[dioxus_test::test]
 async fn document_eval_runs_javascript_in_the_page() -> dioxus_test::Result<()> {
@@ -493,30 +293,6 @@ async fn a_listener_added_by_a_script_is_active_after_the_action_which_added_it(
         .query("#out")
         .expect(inner_html(eq("k")))
         .immediately()
-}
-
-fn focused_id() -> String {
-    web_sys::window()
-        .unwrap()
-        .document()
-        .unwrap()
-        .active_element()
-        .map(|active| active.id())
-        .unwrap_or_default()
-}
-
-fn none() -> Modifiers {
-    Modifiers::empty()
-}
-
-fn tab(tester: &DocumentTester) {
-    tester.key_down(Key::Named(NamedKey::Tab), none()).unwrap();
-}
-
-fn shift_tab(tester: &DocumentTester) {
-    tester
-        .key_down(Key::Named(NamedKey::Tab), Modifiers::SHIFT)
-        .unwrap();
 }
 
 #[dioxus_test::test]
@@ -709,12 +485,6 @@ fn space_key_up_activates_a_button() -> TestResult<()> {
     verify_that!(log(&tester), eq("button clicked,button clicked"))
 }
 
-fn checkbox_checked() -> bool {
-    browser_element("#check")
-        .unchecked_into::<web_sys::HtmlInputElement>()
-        .checked()
-}
-
 #[dioxus_test::test]
 fn enter_does_not_toggle_a_checkbox() -> TestResult<()> {
     let tester = render(Keys);
@@ -740,11 +510,6 @@ fn space_key_up_toggles_a_checkbox() -> TestResult<()> {
     verify_that!(checkbox_checked(), eq(true))
 }
 
-#[component]
-fn Idle() -> Element {
-    rsx! { div { id: "d", "idle" } }
-}
-
 /// With no work pending, `pump()` gives up with `Elapsed`.
 #[dioxus_test::test]
 async fn pump_times_out_when_nothing_is_pending() -> TestResult<()> {
@@ -754,21 +519,6 @@ async fn pump_times_out_when_nothing_is_pending() -> TestResult<()> {
     let result = tester.pump().await;
 
     verify_that!(result, eq(Err(dioxus_test::Elapsed)))
-}
-
-#[component]
-fn Delayed() -> Element {
-    let mut state = use_signal(|| "idle");
-    rsx! {
-        button {
-            id: "b",
-            onclick: move |_| async move {
-                gloo_timers::future::sleep(Duration::from_millis(20)).await;
-                state.set("done");
-            },
-            "{state}"
-        }
-    }
 }
 
 /// An awaited expectation which only becomes true after a browser timer fires goes through
@@ -795,4 +545,254 @@ async fn awaiting_an_expectation_on_an_existing_element_finishes_at_once() {
         .expect(inner_html(contains_substring("Clicked 0")))
         .await
         .unwrap();
+}
+
+fn element(tester: &DocumentTester, css: &str) -> dioxus_test::ResolvedElement {
+    tester
+        .query(css)
+        .immediately()
+        .unwrap_or_else(|e| panic!("{e}"))
+}
+
+fn log(tester: &DocumentTester) -> String {
+    element(tester, "#log").inner_html()
+}
+
+fn browser_element(css: &str) -> web_sys::Element {
+    web_sys::window()
+        .unwrap()
+        .document()
+        .unwrap()
+        .query_selector(css)
+        .unwrap()
+        .unwrap()
+}
+
+#[component]
+fn Counter() -> Element {
+    let mut count = use_signal(|| 0);
+    rsx! { button { id: "b", onclick: move |_| count += 1, span { id: "label", "Clicked {count}" } } }
+}
+
+#[component]
+fn Events() -> Element {
+    let mut log = use_signal(Vec::<String>::new);
+    macro_rules! record {
+        ($name:literal) => {
+            move |_| log.write().push($name.to_string())
+        };
+    }
+    rsx! {
+        div {
+            id: "box",
+            style: "width:100px;height:50px;background:#ccc",
+            onpointerover: record!("pointerover"),
+            onpointerenter: record!("pointerenter"),
+            onpointerdown: record!("pointerdown"),
+            onpointermove: record!("pointermove"),
+            onpointerup: record!("pointerup"),
+            onmouseover: record!("mouseover"),
+            onmouseenter: record!("mouseenter"),
+            onmousedown: record!("mousedown"),
+            onmousemove: record!("mousemove"),
+            onmouseup: record!("mouseup"),
+            onclick: record!("click"),
+        }
+        pre { id: "log", "{log.read().join(\",\")}" }
+    }
+}
+
+#[component]
+fn Overlap() -> Element {
+    let mut log = use_signal(Vec::<String>::new);
+    rsx! {
+        div {
+            style: "position:relative;width:200px;height:100px",
+            div {
+                id: "under",
+                style: "position:absolute;left:0;top:0;width:100px;height:100px",
+                onclick: move |_| log.write().push("under".to_string()),
+            }
+            div {
+                id: "over",
+                style: "position:absolute;left:0;top:0;width:100px;height:100px",
+                onclick: move |_| log.write().push("over".to_string()),
+            }
+        }
+        pre { id: "log", "{log.read().join(\",\")}" }
+    }
+}
+
+#[component]
+fn Form() -> Element {
+    let mut log = use_signal(Vec::<String>::new);
+    rsx! {
+        input {
+            id: "i",
+            onfocus: move |_| log.write().push("focus".to_string()),
+            oninput: move |_| log.write().push("input".to_string()),
+        }
+        div { id: "d", "not focusable" }
+        pre { id: "log", "{log.read().join(\",\")}" }
+    }
+}
+
+#[component]
+fn ValueEcho() -> Element {
+    let mut value = use_signal(String::new);
+    rsx! {
+        input { id: "i", oninput: move |e: Event<FormData>| value.set(e.value()) }
+        pre { id: "echo", "{value}" }
+    }
+}
+
+#[component]
+fn Scroller() -> Element {
+    let mut log = use_signal(Vec::<String>::new);
+    rsx! {
+        div {
+            id: "sc",
+            style: "width:100px;height:50px;overflow:auto",
+            onwheel: move |_| log.write().push("wheel".to_string()),
+            onscroll: move |_| log.write().push("scroll".to_string()),
+            div { style: "height:500px", "content" }
+        }
+        pre { id: "log", "{log.read().join(\",\")}" }
+    }
+}
+
+#[component]
+fn WithContext() -> Element {
+    let name = use_context::<String>();
+    rsx! { div { id: "d", "Hello {name}" } }
+}
+
+fn mount_count() -> u32 {
+    web_sys::window()
+        .unwrap()
+        .document()
+        .unwrap()
+        .query_selector_all("#b")
+        .unwrap()
+        .length()
+}
+
+#[component]
+fn Keys() -> Element {
+    let mut log = use_signal(Vec::<String>::new);
+    rsx! {
+        input {
+            id: "first",
+            onkeydown: move |e| {
+                let shift = if e.modifiers().shift() { "+shift" } else { "" };
+                log.write().push(format!("down {}{shift}", e.key()));
+            },
+            onkeyup: move |e| log.write().push(format!("up {}", e.key())),
+        }
+        input { id: "disabled", disabled: true }
+        div { id: "plain", "not focusable" }
+        input { id: "second" }
+        button { id: "button", onclick: move |_| log.write().push("button clicked".to_string()), "go" }
+        input {
+            id: "check",
+            r#type: "checkbox",
+            onclick: move |_| log.write().push("checkbox clicked".to_string()),
+        }
+        input {
+            id: "stuck",
+            onkeydown: move |e| {
+                if e.key() == Key::Named(NamedKey::Tab) {
+                    e.prevent_default();
+                }
+            },
+        }
+        pre { id: "log", "{log.read().join(\",\")}" }
+    }
+}
+
+#[component]
+fn Evaluator() -> Element {
+    use_effect(|| {
+        document::eval("document.getElementById('out').textContent = 'evaluated';");
+    });
+    rsx! { div { id: "out", "not yet" } }
+}
+
+#[component]
+fn LateListener() -> Element {
+    let mut armed = use_signal(|| false);
+    use_effect(move || {
+        if armed() {
+            document::eval(
+                "document.addEventListener('keydown', (e) => {
+                    document.getElementById('out').textContent = e.key;
+                });",
+            );
+        }
+    });
+    rsx! {
+        button { id: "arm", onclick: move |_| armed.set(true), "arm" }
+        div { id: "out", "nothing" }
+    }
+}
+
+#[component]
+fn TabOrder() -> Element {
+    rsx! {
+        input { id: "zero-a" }
+        input { id: "two", tabindex: "2" }
+        input { id: "zero-b" }
+        input { id: "one", tabindex: "1" }
+        input { id: "never", tabindex: "-1" }
+    }
+}
+
+fn focused_id() -> String {
+    web_sys::window()
+        .unwrap()
+        .document()
+        .unwrap()
+        .active_element()
+        .map(|active| active.id())
+        .unwrap_or_default()
+}
+
+fn none() -> Modifiers {
+    Modifiers::empty()
+}
+
+fn tab(tester: &DocumentTester) {
+    tester.key_down(Key::Named(NamedKey::Tab), none()).unwrap();
+}
+
+fn shift_tab(tester: &DocumentTester) {
+    tester
+        .key_down(Key::Named(NamedKey::Tab), Modifiers::SHIFT)
+        .unwrap();
+}
+
+fn checkbox_checked() -> bool {
+    browser_element("#check")
+        .unchecked_into::<web_sys::HtmlInputElement>()
+        .checked()
+}
+
+#[component]
+fn Idle() -> Element {
+    rsx! { div { id: "d", "idle" } }
+}
+
+#[component]
+fn Delayed() -> Element {
+    let mut state = use_signal(|| "idle");
+    rsx! {
+        button {
+            id: "b",
+            onclick: move |_| async move {
+                gloo_timers::future::sleep(Duration::from_millis(20)).await;
+                state.set("done");
+            },
+            "{state}"
+        }
+    }
 }
