@@ -125,8 +125,8 @@ fn write_pretty(node: &web_sys::Node, nesting: usize, output: &mut String) {
             output.push_str(">\n");
         }
         3 => {
-            write_indent(output, nesting);
             let text = node.text_content().unwrap_or_default();
+            write_indent(output, nesting);
             let parent_tag = node
                 .parent_element()
                 .map(|parent| parent.tag_name().to_ascii_lowercase());
@@ -141,7 +141,9 @@ fn write_pretty(node: &web_sys::Node, nesting: usize, output: &mut String) {
             } else {
                 output.push_str(&escape_text(&text, false));
             }
-            output.push('\n');
+            if nesting > 0 {
+                output.push('\n');
+            }
         }
         _ => {}
     }

@@ -776,6 +776,7 @@ fn aria_name_includes_generated_content() -> TestResult<()> {
 #[dioxus_test::test]
 fn aria_name_uses_changed_live_input_value() -> TestResult<()> {
     let tester = render(Accessibility);
+    tester.query("#live-input").immediately().unwrap();
 
     browser_element("#live-input")
         .unchecked_into::<web_sys::HtmlInputElement>()
@@ -794,6 +795,7 @@ fn aria_name_uses_changed_live_input_value() -> TestResult<()> {
 #[dioxus_test::test]
 fn aria_name_uses_changed_number_input_value() -> TestResult<()> {
     let tester = render(Accessibility);
+    tester.query("#number-input").immediately().unwrap();
 
     browser_element("#number-input")
         .unchecked_into::<web_sys::HtmlInputElement>()
