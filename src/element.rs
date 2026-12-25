@@ -534,6 +534,7 @@ mod tests {
             rsx! {
                 div {
                     "data-testid": "element",
+                    style: "width: 100px; height: 100px",
                     onpointerover: move |_| events.write().push("pointerover".into()),
                     onpointerenter: move |_| events.write().push("pointerenter".into()),
                     onpointerdown: move |_| events.write().push("pointerdown".into()),
@@ -1688,7 +1689,7 @@ mod tests {
             rsx! {
                 div {
                     "data-testid": "scroller",
-                    style: "width: 100px; height: 100px; overflow: scroll;",
+                    style: "width: 100px; height: 100px; overflow-x: hidden; overflow-y: scroll;",
                     div {
                         "data-testid": "top",
                         style: "height: 50px;",
