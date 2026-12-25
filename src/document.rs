@@ -1077,6 +1077,7 @@ mod tests {
             rsx! {
                 div {
                     "data-testid": "input",
+                    tabindex: "0",
                     onkeydown: move |_| {}
                 }
             }
@@ -1099,6 +1100,7 @@ mod tests {
                 }
                 div {
                     "data-testid": "input",
+                    tabindex: "0",
                     onkeydown: move |_| {}
                 }
             }
@@ -1118,6 +1120,7 @@ mod tests {
             rsx! {
                 div {
                     "data-testid": "input",
+                    tabindex: "0",
                     onfocus: move |_| {
                         input.set("Value set");
                     }
@@ -1146,6 +1149,7 @@ mod tests {
             rsx! {
                 div {
                     "data-testid": "input",
+                    tabindex: "0",
                     onfocusin: move |_| {
                         input.set("Value set");
                     }
@@ -1174,12 +1178,14 @@ mod tests {
             rsx! {
                 div {
                     "data-testid": "input",
+                    tabindex: "0",
                     onblur: move |_| {
                         input.set("Value set");
                     }
                 }
                 div {
                     "data-testid": "second-element",
+                    tabindex: "0",
                     onfocus: move |_| {}
                 }
                 div {
@@ -1207,10 +1213,12 @@ mod tests {
             rsx! {
                 div {
                     "data-testid": "input",
+                    tabindex: "0",
                     onfocusin: move |_| {}
                 }
                 div {
                     "data-testid": "second-element",
+                    tabindex: "0",
                     onfocusin: move |_| {
                         input.set("Value set");
                     }
@@ -1243,6 +1251,7 @@ mod tests {
                 }
                 div {
                     "data-testid": "input",
+                    tabindex: "0",
                     onkeydown: move |e| {
                         input.set(e.key().to_string());
                     }
@@ -1275,6 +1284,7 @@ mod tests {
                 }
                 div {
                     "data-testid": "input",
+                    tabindex: "0",
                     onkeyup: move |e| {
                         input.set(e.key().to_string());
                     }
@@ -1385,6 +1395,7 @@ mod tests {
             rsx! {
                 div {
                     "data-testid": "input",
+                    tabindex: "0",
                     onkeydown: move |_| {
                         hidden.set(false);
                     }
@@ -1413,6 +1424,7 @@ mod tests {
             rsx! {
                 div {
                     "data-testid": "input",
+                    tabindex: "0",
                     onkeyup: move |_| {
                         hidden.set(false);
                     }
