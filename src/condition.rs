@@ -68,14 +68,14 @@ pub trait Waitable: EventLoopDriver {
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
-/// async fn my_component_renders_correctly() {
+/// async fn my_component_renders_correctly() -> dioxus_test::Result<()> {
 ///     let tester = render(MyComponent);
 ///     // This works only if the element has already been rendered.
-///     tester.query(".test-component").expect(inner_html(eq("Hello, world!"))).immediately().unwrap();
+///     tester.query(".test-component").expect(inner_html(eq("Hello, world!"))).immediately()?;
 ///     // This waits for the element to appear
-///     tester.query(".test-component").expect(inner_html(eq("Hello, world!"))).await.unwrap();
+///     tester.query(".test-component").expect(inner_html(eq("Hello, world!"))).await
 /// }
-/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_renders_correctly());
+/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_renders_correctly()).unwrap();
 /// ```
 ///
 /// A test can interact with the element once it appears, such as with [`ElementCondition::click`].
@@ -98,11 +98,11 @@ pub trait Waitable: EventLoopDriver {
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
-/// async fn my_component_has_a_button() {
+/// async fn my_component_has_a_button() -> dioxus_test::Result<()> {
 ///     let tester = render(MyComponent);
-///     tester.query(".test-button").click().await.unwrap();
+///     tester.query(".test-button").click().await
 /// }
-/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_has_a_button());
+/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_has_a_button()).unwrap();
 /// ```
 ///
 /// A test can also fetch or await an `ElementCondition` directly to produce a [`ResolvedElement`]
@@ -125,17 +125,18 @@ pub trait Waitable: EventLoopDriver {
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
-/// async fn my_component_renders_correctly() {
+/// async fn my_component_renders_correctly() -> dioxus_test::Result<()> {
 ///     let tester = render(MyComponent);
 ///     let element = tester.query(".test-component");
 ///
 ///     // This works only if the element has already been rendered.
-///     let content = element.immediately().unwrap().inner_html();
+///     let content = element.immediately()?.inner_html();
 ///     // This waits for the element to appear
-///     let content = element.await.unwrap().inner_html();
+///     let content = element.await?.inner_html();
 ///     assert_eq!(content, "Hello, world!");
+///     Ok(())
 /// }
-/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_renders_correctly());
+/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_renders_correctly()).unwrap();
 /// ```
 ///
 /// This will drive the event loop up to [`MAX_TRIES`] to await the appearance of the element. If
@@ -153,7 +154,7 @@ pub trait Waitable: EventLoopDriver {
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
-/// async fn awaiting_nonexistent_element_returns_error() -> Result<(), Box<dyn std::error::Error>> {
+/// async fn awaiting_nonexistent_element_returns_error() -> dioxus_test::Result<()> {
 ///     let tester = render(MyComponent);
 ///     let element = tester.query(".nonexistent-component");
 ///
@@ -161,7 +162,7 @@ pub trait Waitable: EventLoopDriver {
 ///     assert_eq!(content, "Hello, world!");
 ///     Ok(())
 /// }
-/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(awaiting_nonexistent_element_returns_error()).err().unwrap();
+/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(awaiting_nonexistent_element_returns_error()).unwrap_err();
 /// ```
 pub struct ElementCondition<'vdom, Q> {
     data: &'vdom DocumentTester,
@@ -220,16 +221,15 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// async fn element_processes_click_event() {
+    /// async fn element_processes_click_event() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
-    ///     tester.query(by_testid("element")).click().await.unwrap();
+    ///     tester.query(by_testid("element")).click().await?;
     ///     tester
     ///         .query(by_testid("element"))
     ///         .expect(inner_html(eq("Clicked!")))
     ///         .await
-    ///         .unwrap();
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_click_event());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_click_event()).unwrap();
     /// ```
     ///
     /// The click lands at the centre of the resolved element. The methods [`at()`](Self::at) and
@@ -279,16 +279,15 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// async fn obscured_element_receives_click_event() {
+    /// async fn obscured_element_receives_click_event() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
-    ///     tester.query(by_testid("obscured-element")).click().await.unwrap();
+    ///     tester.query(by_testid("obscured-element")).click().await?;
     ///     tester
     ///         .query(by_testid("output"))
     ///         .expect(inner_html(eq("Clicked!")))
     ///         .await
-    ///         .unwrap();
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(obscured_element_receives_click_event());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(obscured_element_receives_click_event()).unwrap();
     /// ```
     ///
     /// This runs the event loop until the element appears, if necessary, up to [`MAX_TRIES`] times.
@@ -332,16 +331,15 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// async fn element_processes_tap_event() {
+    /// async fn element_processes_tap_event() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
-    ///     tester.query(by_testid("element")).tap().await.unwrap();
+    ///     tester.query(by_testid("element")).tap().await?;
     ///     tester
     ///         .query(by_testid("element"))
     ///         .expect(inner_html(eq("Tapped!")))
     ///         .await
-    ///         .unwrap();
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_tap_event());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_tap_event()).unwrap();
     /// ```
     ///
     /// The exact location of the tap is specified by [`at()`](Self::at), or the centre of the
@@ -384,16 +382,15 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// async fn obscured_element_does_not_receive_tap_event() {
+    /// async fn obscured_element_does_not_receive_tap_event() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
-    ///     tester.query(by_testid("obscured-element")).tap().await.unwrap();
+    ///     tester.query(by_testid("obscured-element")).tap().await?;
     ///     tester
     ///         .query(by_testid("output"))
     ///         .expect(inner_html(eq("Not tapped!")))
     ///         .await
-    ///         .unwrap();
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(obscured_element_does_not_receive_tap_event());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(obscured_element_does_not_receive_tap_event()).unwrap();
     /// ```
     ///
     /// This runs the event loop until the element appears, if necessary, up to [`MAX_TRIES`] times.
@@ -431,16 +428,15 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// async fn element_processes_double_click_event() {
+    /// async fn element_processes_double_click_event() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
-    ///     tester.query(by_testid("element")).double_click().await.unwrap();
+    ///     tester.query(by_testid("element")).double_click().await?;
     ///     tester
     ///         .query(by_testid("element"))
     ///         .expect(inner_html(eq("Double clicked!")))
     ///         .await
-    ///         .unwrap();
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_double_click_event());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_double_click_event()).unwrap();
     /// ```
     ///
     /// The clicks land at the centre of the resolved element. The methods [`at()`](Self::at) and
@@ -485,16 +481,15 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// async fn element_processes_double_tap_event() {
+    /// async fn element_processes_double_tap_event() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
-    ///     tester.query(by_testid("element")).double_tap().await.unwrap();
+    ///     tester.query(by_testid("element")).double_tap().await?;
     ///     tester
     ///         .query(by_testid("element"))
     ///         .expect(inner_html(eq("Double tapped!")))
     ///         .await
-    ///         .unwrap();
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_double_tap_event());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_double_tap_event()).unwrap();
     /// ```
     ///
     /// The platform counts consecutive taps to recognise a double click. It does so using the
@@ -540,16 +535,15 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// async fn input_element_processes_entered_text() {
+    /// async fn input_element_processes_entered_text() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
-    ///     tester.query(by_testid("element")).pointer_down().await.unwrap();
+    ///     tester.query(by_testid("element")).pointer_down().await?;
     ///     tester
     ///         .query(by_testid("element"))
     ///         .expect(inner_html(eq("Pressed!")))
     ///         .await
-    ///         .unwrap();
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(input_element_processes_entered_text());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(input_element_processes_entered_text()).unwrap();
     /// ```
     ///
     /// This runs the event loop until the element appears, if necessary, up to [`MAX_TRIES`] times.
@@ -588,16 +582,15 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// async fn input_element_processes_entered_text() {
+    /// async fn input_element_processes_entered_text() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
-    ///     tester.query(by_testid("element")).pointer_up().await.unwrap();
+    ///     tester.query(by_testid("element")).pointer_up().await?;
     ///     tester
     ///         .query(by_testid("element"))
     ///         .expect(inner_html(eq("Released!")))
     ///         .await
-    ///         .unwrap();
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(input_element_processes_entered_text());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(input_element_processes_entered_text()).unwrap();
     /// ```
     ///
     /// This runs the event loop until the element appears, if necessary, up to [`MAX_TRIES`] times.
@@ -643,18 +636,17 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// async fn input_element_processes_entered_text() {
+    /// async fn input_element_processes_entered_text() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
     ///     let element = tester.query(by_testid("element"));
-    ///     element.pointer_down().await.unwrap();
-    ///     element.move_pointer_to(0.9, 0.1).await.unwrap();
+    ///     element.pointer_down().await?;
+    ///     element.move_pointer_to(0.9, 0.1).await?;
     ///     tester
     ///         .query(by_testid("element"))
     ///         .expect(inner_html(starts_with("Moved to")))
     ///         .await
-    ///         .unwrap();
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(input_element_processes_entered_text());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(input_element_processes_entered_text()).unwrap();
     /// ```
     ///
     /// This runs the event loop until the element appears, if necessary, up to [`MAX_TRIES`] times.
@@ -701,18 +693,17 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// async fn element_processes_pointer_cancel_event() {
+    /// async fn element_processes_pointer_cancel_event() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
     ///     let element = tester.query(by_testid("element"));
-    ///     element.pointer_down().await.unwrap();
-    ///     element.pointer_cancel().await.unwrap();
+    ///     element.pointer_down().await?;
+    ///     element.pointer_cancel().await?;
     ///     tester
     ///         .query(by_testid("output"))
     ///         .expect(inner_html(eq("Cancelled!")))
     ///         .await
-    ///         .unwrap();
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_pointer_cancel_event());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_pointer_cancel_event()).unwrap();
     /// ```
     ///
     /// A cancelled touch no longer hovers the element, so this also dispatches `pointerout` and
@@ -758,18 +749,17 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// async fn element_processes_pointer_leave_event() {
+    /// async fn element_processes_pointer_leave_event() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
     ///     let element = tester.query(by_testid("element"));
-    ///     element.hover().await.unwrap();
-    ///     element.pointer_leave().await.unwrap();
+    ///     element.hover().await?;
+    ///     element.pointer_leave().await?;
     ///     tester
     ///         .query(by_testid("output"))
     ///         .expect(inner_html(eq("Left!")))
     ///         .await
-    ///         .unwrap();
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_pointer_leave_event());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_pointer_leave_event()).unwrap();
     /// ```
     ///
     /// This acts on the document's hover state, not specifically on the element to which this
@@ -825,17 +815,16 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// async fn element_processes_mouse_down_event() {
+    /// async fn element_processes_mouse_down_event() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
     ///     let element = tester.query(by_testid("element"));
-    ///     element.mouse_down().await.unwrap();
+    ///     element.mouse_down().await;
     ///     tester
     ///         .query(by_testid("output"))
     ///         .expect(inner_html(eq("Pressed!")))
     ///         .await
-    ///         .unwrap();
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_mouse_down_event());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_mouse_down_event()).unwrap();
     /// ```
     ///
     /// The exact location of the press is specified by [`at()`](Self::at), or the centre of the
@@ -884,18 +873,17 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// async fn element_processes_mouse_up_event() {
+    /// async fn element_processes_mouse_up_event() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
     ///     let element = tester.query(by_testid("element"));
-    ///     element.mouse_down().await.unwrap();
-    ///     element.mouse_up().await.unwrap();
+    ///     element.mouse_down().await?;
+    ///     element.mouse_up().await?;
     ///     tester
     ///         .query(by_testid("output"))
     ///         .expect(inner_html(eq("Released!")))
     ///         .await
-    ///         .unwrap();
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_mouse_up_event());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_mouse_up_event()).unwrap();
     /// ```
     ///
     /// The exact location of the release is specified by [`at()`](Self::at), or the centre of the
@@ -947,18 +935,17 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// async fn element_processes_mouse_move_event() {
+    /// async fn element_processes_mouse_move_event() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
     ///     let element = tester.query(by_testid("element"));
-    ///     element.mouse_down().await.unwrap();
-    ///     element.move_mouse_to(0.9, 0.1).await.unwrap();
+    ///     element.mouse_down().await?;
+    ///     element.move_mouse_to(0.9, 0.1).await?;
     ///     tester
     ///         .query(by_testid("output"))
     ///         .expect(inner_html(starts_with("Moved to")))
     ///         .await
-    ///         .unwrap();
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_mouse_move_event());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_mouse_move_event()).unwrap();
     /// ```
     ///
     /// This runs the event loop until the element appears, if necessary, up to [`MAX_TRIES`] times.
@@ -1020,17 +1007,16 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// async fn element_processes_wheel_lines_event() {
+    /// async fn element_processes_wheel_lines_event() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
     ///     let element = tester.query(by_testid("element"));
-    ///     element.wheel_lines(0.0, 3.0).await.unwrap();
+    ///     element.wheel_lines(0.0, 3.0).await?;
     ///     tester
     ///         .query(by_testid("output"))
     ///         .expect(inner_html(eq("Scrolled to 60")))
     ///         .await
-    ///         .unwrap();
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_wheel_lines_event());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_wheel_lines_event()).unwrap();
     /// ```
     ///
     /// The event is positioned at [`at()`](Self::at), or the centre of the element by default. If
@@ -1095,17 +1081,16 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// async fn element_processes_wheel_pixels_event() {
+    /// async fn element_processes_wheel_pixels_event() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
     ///     let element = tester.query(by_testid("element"));
-    ///     element.wheel_pixels(0.0, 50.0).await.unwrap();
+    ///     element.wheel_pixels(0.0, 50.0).await?;
     ///     tester
     ///         .query(by_testid("output"))
     ///         .expect(inner_html(eq("Scrolled to 50")))
     ///         .await
-    ///         .unwrap();
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_wheel_pixels_event());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(element_processes_wheel_pixels_event()).unwrap();
     /// ```
     ///
     /// The event is positioned at [`at()`](Self::at), or the centre of the element by default. If
@@ -1166,16 +1151,15 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// async fn input_element_processes_entered_text() {
+    /// async fn input_element_processes_entered_text() -> dioxus_test::Result<()>{
     ///     let tester = render(MyComponent);
-    ///     tester.query(by_testid("element")).hover().await.unwrap();
+    ///     tester.query(by_testid("element")).hover().await?;
     ///     tester
     ///         .query(by_testid("element"))
     ///         .expect(inner_html(eq("Hover!")))
     ///         .await
-    ///         .unwrap();
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(input_element_processes_entered_text());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(input_element_processes_entered_text()).unwrap();
     /// ```
     ///
     /// This runs the event loop until the element appears, if necessary, up to [`MAX_TRIES`] times.
@@ -1213,16 +1197,15 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// async fn input_element_processes_entered_text() {
+    /// async fn input_element_processes_entered_text() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
-    ///     tester.query(by_testid("input")).input("Entered value").await.unwrap();
+    ///     tester.query(by_testid("input")).input("Entered value").await?;
     ///     tester
     ///         .query(by_testid("output"))
     ///         .expect(inner_html(eq("Entered value")))
     ///         .await
-    ///         .unwrap();
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(input_element_processes_entered_text());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(input_element_processes_entered_text()).unwrap();
     /// ```
     pub async fn input(&self, text: impl Into<String>) -> crate::Result<()> {
         let element = self.clone().into_future().await?;
@@ -1251,15 +1234,14 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// fn my_component_renders_correctly() {
+    /// fn my_component_renders_correctly() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
     ///     tester
     ///         .query(".test-component")
     ///         .expect(inner_html(eq("Hello, world!")))
     ///         .immediately()
-    ///         .unwrap();
     /// }
-    /// # my_component_renders_correctly();
+    /// # my_component_renders_correctly().unwrap();
     /// ```
     ///
     /// Or the test can wait for the element to exist (if necessary) and the condition to be
@@ -1282,15 +1264,14 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// async fn my_component_renders_correctly() {
+    /// async fn my_component_renders_correctly() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
     ///     tester
     ///         .query(".test-component")
     ///         .expect(inner_html(eq("Hello, world!")))
     ///         .await
-    ///         .unwrap();
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_renders_correctly());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_renders_correctly()).unwrap();
     /// ```
     ///
     /// > Warning! Be aware when awaiting the expectation that it will pass _as soon as that
@@ -1321,17 +1302,16 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// > # /* Make sure this also compiles as a doctest.
     /// > #[dioxus_test::test]
     /// > # */
-    /// > async fn my_component_does_not_change_label_on_click() {
+    /// > async fn my_component_does_not_change_label_on_click() -> dioxus_test::Result<()> {
     /// >     let tester = render(MyComponent);
-    /// >     tester.query(".test-button").click().await.unwrap();
+    /// >     tester.query(".test-button").click().await?;
     /// >     tester
     /// >         .query(".test-button")
     /// >         // This should be wrong -- we actually _do_ change the label.
     /// >         .expect(inner_html(eq("Click me!")))
     /// >         .await
-    /// >         .unwrap();
     /// > }
-    /// > # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_does_not_change_label_on_click());
+    /// > # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_does_not_change_label_on_click()).unwrap();
     /// > ```
     /// >
     /// > Because the assertion is true at the moment of the click, the test passes despite the
@@ -1366,21 +1346,19 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// > # /* Make sure this also compiles as a doctest.
     /// > #[dioxus_test::test]
     /// > # */
-    /// > async fn my_component_does_not_change_label_on_click() {
+    /// > async fn my_component_does_not_change_label_on_click() -> dioxus_test::Result<()> {
     /// >     let tester = render(MyComponent);
-    /// >     tester.query(".test-button").click().await.unwrap();
+    /// >     tester.query(".test-button").click().await?;
     /// >     tester
     /// >         .query(by_testid("test-label"))
     /// >         .expect(inner_html(eq("Already clicked")))
-    /// >         .await
-    /// >         .unwrap();
+    /// >         .await?;
     /// >     tester
     /// >         .query(".test-button")
     /// >         .expect(inner_html(eq("Click me!")))
     /// >         .immediately()
-    /// >         .unwrap();
     /// > }
-    /// > # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_does_not_change_label_on_click());
+    /// > # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_does_not_change_label_on_click()).unwrap();
     /// > ```
     pub fn expect<M>(&self, matcher: M) -> MatcherCondition<'vdom, M, Self>
     where
@@ -1399,7 +1377,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///
     /// ```
     /// use dioxus::prelude::*;
-    /// use dioxus_test::{matchers::{eq, inner_html}, render, Result};
+    /// use dioxus_test::{matchers::{eq, inner_html}, render};
     ///
     /// #[component]
     /// fn MyComponent() -> Element {
@@ -1414,17 +1392,18 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// fn immediate_no_match_succeeds_when_element_is_absent() -> Result<()> {
+    /// fn immediate_no_match_succeeds_when_element_is_absent() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
     ///     tester
     ///         .query(".nonexistent-component")
     ///         .expect_no_matching_element() // No such element exists, so passes
     ///         .immediately()
     /// }
+    ///
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// fn immediate_no_match_fails_when_element_exists() -> Result<()> {
+    /// fn immediate_no_match_fails_when_element_exists() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
     ///     tester
     ///         .query(".test-component")
@@ -1439,7 +1418,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///
     /// ```
     /// use dioxus::prelude::*;
-    /// use dioxus_test::{matchers::{eq, inner_html}, render, Result};
+    /// use dioxus_test::{matchers::{eq, inner_html}, render};
     ///
     /// #[component]
     /// fn MyComponent() -> Element {
@@ -1454,7 +1433,7 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// async fn awaited_no_match_succeeds_when_element_is_absent() -> Result<()> {
+    /// async fn awaited_no_match_succeeds_when_element_is_absent() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
     ///     tester
     ///         .query(".nonexistent-component")
@@ -1491,15 +1470,15 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///        }
     ///    }
     /// }
+    ///
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn immediately_resolved_element_can_be_clicked() -> std::result::Result<(), Box<dyn std::error::Error>> {
-    /// let tester = dioxus_test::render(AComponent);
-    /// let query = tester.query("button");
-    /// query.immediately()?.click();
-    /// # Ok(())
-    /// # }
+    /// async fn immediately_resolved_element_can_be_clicked() -> dioxus_test::Result<()> {
+    ///     let tester = dioxus_test::render(AComponent);
+    ///     let query = tester.query("button");
+    ///     query.immediately()?.click()
+    /// }
     /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(immediately_resolved_element_can_be_clicked()).unwrap();
     /// ```
     pub fn immediately(&self) -> Result<ResolvedElement, TesterError> {
@@ -1538,10 +1517,11 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         }
     ///     }
     /// }
+    ///
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// fn scoped_query_matches_only_descendants() {
+    /// fn scoped_query_matches_only_descendants() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
     ///
     ///     tester
@@ -1549,9 +1529,8 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .query(".some-class")
     ///         .expect(inner_html(eq("Correct content")))
     ///         .immediately()
-    ///         .unwrap();
     /// }
-    /// # scoped_query_matches_only_descendants();
+    /// # scoped_query_matches_only_descendants().unwrap();
     /// ```
     ///
     /// This can be used to narrow down problems with CSS selectors on larger, more complex DOMs.
@@ -1597,10 +1576,11 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         }
     ///     }
     /// }
+    ///
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// fn scoped_query_all_counts_only_descendants() {
+    /// fn scoped_query_all_counts_only_descendants() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
     ///
     ///     tester
@@ -1608,9 +1588,8 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     ///         .query_all(".some-class")
     ///         .expect(len(eq(2)))
     ///         .immediately()
-    ///         .unwrap();
     /// }
-    /// # scoped_query_all_counts_only_descendants();
+    /// # scoped_query_all_counts_only_descendants().unwrap();
     /// ```
     ///
     /// This can be used to narrow down problems with CSS selectors on larger, more complex DOMs.
@@ -1656,15 +1635,14 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn tap_uses_relative_element_coordinates() {
-    /// let tester = render(MyComponent);
-    /// tester.query(by_testid("element"))
-    ///     .at(0.9, 0.1)
-    ///     .tap()
-    ///     .await
-    ///     .unwrap();
-    /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(tap_uses_relative_element_coordinates());
+    /// async fn tap_uses_relative_element_coordinates() -> dioxus_test::Result<()> {
+    ///     let tester = render(MyComponent);
+    ///     tester.query(by_testid("element"))
+    ///         .at(0.9, 0.1)
+    ///         .tap()
+    ///         .await
+    /// }
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(tap_uses_relative_element_coordinates()).unwrap();
     /// ```
     pub fn at(self, x: f32, y: f32) -> Self {
         Self {
@@ -1700,15 +1678,14 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn tap_uses_secondary_mouse_button() {
-    /// let tester = render(MyComponent);
-    /// tester.query(by_testid("element"))
-    ///     .with_button(MouseButton::Secondary)
-    ///     .tap()
-    ///     .await
-    ///     .unwrap();
-    /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(tap_uses_secondary_mouse_button());
+    /// async fn tap_uses_secondary_mouse_button() -> dioxus_test::Result<()> {
+    ///     let tester = render(MyComponent);
+    ///     tester.query(by_testid("element"))
+    ///         .with_button(MouseButton::Secondary)
+    ///         .tap()
+    ///         .await
+    /// }
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(tap_uses_secondary_mouse_button()).unwrap();
     /// ```
     pub fn with_button(self, button: MouseButton) -> Self {
         assert_ne!(
@@ -1750,15 +1727,14 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn tap_applies_shift_modifier() {
-    /// let tester = render(MyComponent);
-    /// tester.query(by_testid("element"))
-    ///     .with_modifiers(Modifiers::SHIFT)
-    ///     .tap()
-    ///     .await
-    ///     .unwrap();
-    /// # }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(tap_applies_shift_modifier());
+    /// async fn tap_applies_shift_modifier() -> dioxus_test::Result<()> {
+    ///     let tester = render(MyComponent);
+    ///     tester.query(by_testid("element"))
+    ///         .with_modifiers(Modifiers::SHIFT)
+    ///         .tap()
+    ///         .await
+    /// }
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(tap_applies_shift_modifier()).unwrap();
     /// ```
     pub fn with_modifiers(self, modifiers: Modifiers) -> Self {
         Self { modifiers, ..self }
@@ -1870,14 +1846,14 @@ impl<'vdom, Q: Query + 'vdom> IntoFuture for ElementCondition<'vdom, Q> {
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
-/// async fn my_component_renders_correctly() {
+/// async fn my_component_renders_correctly() -> dioxus_test::Result<()> {
 ///     let tester = render(MyComponent);
 ///
-///     tester.query_all(".test-component").expect(not(is_empty())).immediately().unwrap();
+///     tester.query_all(".test-component").expect(not(is_empty())).immediately()?;
 ///
-///     tester.query_all(".this-selector-does-not-exist").expect(is_empty()).await.unwrap();
+///     tester.query_all(".this-selector-does-not-exist").expect(is_empty()).await
 /// }
-/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_renders_correctly());
+/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_renders_correctly()).unwrap();
 /// ```
 ///
 /// The test can also resolve the elements into a `Vec` of [`ResolvedElement`] with
@@ -1943,15 +1919,14 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// fn my_component_renders_correctly() {
+    /// fn my_component_renders_correctly() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
     ///     tester
     ///         .query_all(".test-component")
     ///         .expect(not(is_empty()))
     ///         .immediately()
-    ///         .unwrap();
     /// }
-    /// # my_component_renders_correctly();
+    /// # my_component_renders_correctly().unwrap();
     /// ```
     ///
     /// Or the test can wait for the condition to be matched using `await`:
@@ -1973,15 +1948,14 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// async fn my_component_renders_correctly() {
+    /// async fn my_component_renders_correctly() -> dioxus_test::Result<()> {
     ///     let tester = render(MyComponent);
     ///     tester
     ///         .query_all(".test-component")
     ///         .expect(not(is_empty()))
     ///         .await
-    ///         .unwrap();
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_renders_correctly());
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(my_component_renders_correctly()).unwrap();
     /// ```
     ///
     /// > Warning! The same warning applies as with [`ElementCondition`] about awaiting an
@@ -2018,13 +1992,12 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// async fn immediately_resolves_all_matching_elements() -> std::result::Result<(), Box<dyn std::error::Error>> {
+    /// async fn immediately_resolves_all_matching_elements() {
     ///     let tester = dioxus_test::render(AComponent);
     ///     let query = tester.query_all("button");
     ///     assert_eq!(query.immediately().len(), 1);
-    ///     Ok(())
     /// }
-    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(immediately_resolves_all_matching_elements()).unwrap();
+    /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(immediately_resolves_all_matching_elements());
     /// ```
     pub fn immediately(&self) -> Vec<ResolvedElement> {
         let node_ids = self.query.get_all_elements(self.data.backend());
