@@ -71,6 +71,7 @@ impl AssetRegistry {
 #[cfg(test)]
 mod tests {
     use super::{AssetRegistry, asset_name};
+    use test_that::prelude::*;
 
     const UNRESOLVED: &str = "/assets/This should be replaced by dx as part of the build process.";
 
@@ -82,57 +83,61 @@ mod tests {
     }
 
     #[dioxus_test::test]
-    fn finds_an_asset_by_the_name_in_the_url() {
-        assert_eq!(registry().find("/assets/trap-dxh1f.js", "js"), ["trap"]);
+    fn finds_an_asset_by_the_name_in_the_url() -> TestResult<()> {
+        verify_that!(registry().find("/assets/trap-dxh1f.js", "js"), eq(["trap"]))
     }
 
     #[dioxus_test::test]
-    fn an_unresolved_url_gets_the_registered_files_of_its_kind() {
-        assert_eq!(registry().find(UNRESOLVED, "js"), ["trap"]);
-        assert_eq!(registry().find(UNRESOLVED, "css"), ["style"]);
-        assert!(registry().find(UNRESOLVED, "png").is_empty());
+    fn an_unresolved_url_gets_the_registered_files_of_its_kind() -> TestResult<()> {
+        verify_that!(registry().find(UNRESOLVED, "js"), eq(["trap"]))?;
+        verify_that!(registry().find(UNRESOLVED, "css"), eq(["style"]))?;
+
+        verify_that!(registry().find(UNRESOLVED, "png"), is_empty())
     }
 
     #[dioxus_test::test]
-    fn a_url_naming_another_file_gets_nothing() {
-        assert!(registry().find("/assets/other-dxh1f.js", "js").is_empty());
+    fn a_url_naming_another_file_gets_nothing() -> TestResult<()> {
+        verify_that!(registry().find("/assets/other-dxh1f.js", "js"), is_empty())
     }
 
     #[dioxus_test::test]
-    fn registering_a_name_again_replaces_it() {
+    fn registering_a_name_again_replaces_it() -> TestResult<()> {
         let mut registry = registry();
 
         registry.register("trap.js", "new");
 
-        assert_eq!(registry.find("/assets/trap.js", "js"), ["new"]);
+        verify_that!(registry.find("/assets/trap.js", "js"), eq(["new"]))
     }
 
     #[dioxus_test::test]
-    fn strips_directories_and_the_bundler_hash() {
-        assert_eq!(
+    fn strips_directories_and_the_bundler_hash() -> TestResult<()> {
+        verify_that!(
             asset_name("/assets/focus-trap-dxh1a2b3c.js"),
-            "focus-trap.js"
-        );
-        assert_eq!(
+            eq("focus-trap.js")
+        )?;
+
+        verify_that!(
             asset_name("/base/assets/app.min-dxhABC123.css"),
-            "app.min.css"
-        );
+            eq("app.min.css")
+        )
     }
 
     #[dioxus_test::test]
-    fn leaves_plain_names_and_paths_to_the_file_name() {
-        assert_eq!(asset_name("focus-trap.js"), "focus-trap.js");
-        assert_eq!(asset_name("src/js/focus-trap.js"), "focus-trap.js");
+    fn leaves_plain_names_and_paths_to_the_file_name() -> TestResult<()> {
+        verify_that!(asset_name("focus-trap.js"), eq("focus-trap.js"))?;
+
+        verify_that!(asset_name("src/js/focus-trap.js"), eq("focus-trap.js"))
     }
 
     #[dioxus_test::test]
-    fn ignores_query_and_fragment() {
-        assert_eq!(asset_name("/assets/a-dxh1f.js?v=2#x"), "a.js");
+    fn ignores_query_and_fragment() -> TestResult<()> {
+        verify_that!(asset_name("/assets/a-dxh1f.js?v=2#x"), eq("a.js"))
     }
 
     #[dioxus_test::test]
-    fn only_strips_a_hex_hash() {
-        assert_eq!(asset_name("/assets/a-dxhzzz.js"), "a-dxhzzz.js");
-        assert_eq!(asset_name("/assets/a-dxh.js"), "a-dxh.js");
+    fn only_strips_a_hex_hash() -> TestResult<()> {
+        verify_that!(asset_name("/assets/a-dxhzzz.js"), eq("a-dxhzzz.js"))?;
+
+        verify_that!(asset_name("/assets/a-dxh.js"), eq("a-dxh.js"))
     }
 }
