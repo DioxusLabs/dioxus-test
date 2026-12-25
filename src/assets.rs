@@ -117,7 +117,9 @@ mod tests {
     #[test]
     fn registering_a_name_again_replaces_it() {
         let mut registry = registry();
+
         registry.register("trap.js", "new");
+
         assert_eq!(registry.find("/assets/trap.js", "js"), ["new"]);
     }
 
