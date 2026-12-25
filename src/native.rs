@@ -37,7 +37,8 @@ pub struct NativeBackend {
 }
 
 impl NativeBackend {
-    pub(crate) fn new(document: DioxusDocument) -> Self {
+    /// Creates a backend which runs the app on the given [DioxusDocument].
+    pub fn new(document: DioxusDocument) -> Self {
         Self {
             document: RefCell::new(document),
             button_state: Default::default(),

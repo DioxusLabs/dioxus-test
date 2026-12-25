@@ -5,4 +5,4 @@ mod backend;
 mod driver;
 mod events;
 
-pub(crate) use backend::WebBackend;
+pub use backend::WebBackend;

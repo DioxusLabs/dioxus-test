@@ -23,7 +23,8 @@ pub struct WebBackend {
 }
 
 impl WebBackend {
-    pub(crate) fn new(virtual_dom: VirtualDom) -> Self {
+    /// Creates a backend which mounts the app from `virtual_dom` in the browser test page.
+    pub fn new(virtual_dom: VirtualDom) -> Self {
         // `document::eval`, `document::Script` and friends need a document to talk to, which
         // `dioxus-web` provides when it launches an app. Without one they do nothing.
         virtual_dom.provide_root_context(std::rc::Rc::new(dioxus_web::WebDocument)

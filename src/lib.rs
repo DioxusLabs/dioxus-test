@@ -146,6 +146,9 @@ mod timer;
 mod web;
 
 pub use accesskit::Role;
+pub use backend::{
+    AriaTree, Backend, NodeHandle, PointerAction, PointerKind, WheelAction, WheelDelta,
+};
 pub use condition::{AllElementsCondition, ElementCondition, MAX_TRIES};
 pub use dioxus_html::{Modifiers, input_data::MouseButton};
 pub use dioxus_test_macros::test;
@@ -162,6 +165,9 @@ pub mod __private {
 }
 pub use document::{DocumentTester, render};
 pub use element::ResolvedElement;
+pub use native::NativeBackend;
 pub use query::{QueryByAriaProperties, by_name, by_placeholder, by_role, by_testid, by_tooltip};
 pub use result::{Result, TesterError};
 pub use timer::Elapsed;
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+pub use web::WebBackend;

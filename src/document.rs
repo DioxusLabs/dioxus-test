@@ -32,7 +32,7 @@ impl DocumentTester {
     /// Constructs a new instance by rendering the given `element`.
     ///
     /// This runs on the web backend when compiled for `wasm32-unknown-unknown` and on the native
-    /// backend otherwise. Use [Self::from_native_virtual_dom] to select the native backend explicitly.
+    /// backend otherwise. Use [Self::from_backend] to select a backend explicitly.
     pub fn from_element(element: fn() -> Element) -> Self {
         Self::from_virtual_dom(VirtualDom::new(element))
     }
@@ -40,10 +40,10 @@ impl DocumentTester {
     /// Constructs a new instance from the given [VirtualDom].
     ///
     /// This runs on the web backend when compiled for `wasm32-unknown-unknown` and on the native
-    /// backend otherwise. Use [Self::from_native_virtual_dom] to select the native backend explicitly.
+    /// backend otherwise. Use [Self::from_backend] to select a backend explicitly.
     pub fn from_virtual_dom(virtual_dom: VirtualDom) -> Self {
         #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-        return Self::from_backend(Rc::new(crate::web::WebBackend::new(virtual_dom)));
+        return Self::from_backend(crate::web::WebBackend::new(virtual_dom));
         #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
         return Self::from_native_virtual_dom(virtual_dom);
     }
@@ -58,13 +58,17 @@ impl DocumentTester {
                 ..Default::default()
             },
         );
-        Self::from_backend(Rc::new(NativeBackend::new(document)))
+        Self::from_backend(NativeBackend::new(document))
     }
 
     /// Constructs a new instance on the given [Backend].
-    fn from_backend(backend: Rc<dyn Backend>) -> Self {
+    ///
+    /// This selects the backend independently of the target architecture. The backend must be
+    /// available on the target. [Self::from_virtual_dom] instead chooses the default backend for
+    /// the target. The tester shares the backend internally with resolved elements and queries.
+    pub fn from_backend(backend: impl Backend + 'static) -> Self {
         Self {
-            backend,
+            backend: Rc::new(backend),
             window_size: None,
             built: Cell::new(false),
         }
