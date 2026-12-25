@@ -97,24 +97,24 @@ mod tests {
         registry
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn finds_an_asset_by_the_name_in_the_url() {
         assert_eq!(registry().find("/assets/trap-dxh1f.js", "js"), ["trap"]);
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn an_unresolved_url_gets_the_registered_files_of_its_kind() {
         assert_eq!(registry().find(UNRESOLVED, "js"), ["trap"]);
         assert_eq!(registry().find(UNRESOLVED, "css"), ["style"]);
         assert!(registry().find(UNRESOLVED, "png").is_empty());
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn a_url_naming_another_file_gets_nothing() {
         assert!(registry().find("/assets/other-dxh1f.js", "js").is_empty());
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn registering_a_name_again_replaces_it() {
         let mut registry = registry();
 
@@ -123,7 +123,7 @@ mod tests {
         assert_eq!(registry.find("/assets/trap.js", "js"), ["new"]);
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn strips_directories_and_the_bundler_hash() {
         assert_eq!(
             asset_name("/assets/focus-trap-dxh1a2b3c.js"),
@@ -135,18 +135,18 @@ mod tests {
         );
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn leaves_plain_names_and_paths_to_the_file_name() {
         assert_eq!(asset_name("focus-trap.js"), "focus-trap.js");
         assert_eq!(asset_name("src/js/focus-trap.js"), "focus-trap.js");
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn ignores_query_and_fragment() {
         assert_eq!(asset_name("/assets/a-dxh1f.js?v=2#x"), "a.js");
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn only_strips_a_hex_hash() {
         assert_eq!(asset_name("/assets/a-dxhzzz.js"), "a-dxhzzz.js");
         assert_eq!(asset_name("/assets/a-dxh.js"), "a-dxh.js");

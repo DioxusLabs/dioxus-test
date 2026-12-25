@@ -102,8 +102,14 @@ impl DocumentTester {
     /// # use dioxus::prelude::*;
     /// # #[component]
     /// # fn Dialog() -> Element { rsx! { } }
-    /// let tester = dioxus_test::render(Dialog)
-    ///     .with_asset("focus-trap.js", "window.createFocusTrap = () => {};");
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[dioxus_test::test]
+    /// # */
+    /// fn registers_an_asset() {
+    ///     let tester = dioxus_test::render(Dialog)
+    ///         .with_asset("focus-trap.js", "window.createFocusTrap = () => {};");
+    /// }
+    /// # registers_an_asset();
     /// ```
     ///
     /// Without the CLI, the URL of an `asset!` does not say which file it is, so the file name
