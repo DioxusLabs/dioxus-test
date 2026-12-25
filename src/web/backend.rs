@@ -455,10 +455,18 @@ impl Backend for WebBackend {
     }
 
     fn settle(&self) -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + '_>> {
-        // A script started by an action, such as an event listener added through `eval`, only
-        // runs once the test yields to the browser's event loop. Whatever it did then has to be
-        // rendered.
+        // Scripts and default actions such as scrolling can complete outside the virtual DOM.
+        // Yield through a rendering frame and then a task so their events are delivered before
+        // the next simulated action; otherwise the browser can coalesce consecutive scrolls.
         Box::pin(async move {
+            gloo_timers::future::sleep(std::time::Duration::ZERO).await;
+            let frame = js_sys::Promise::new(&mut |resolve, _reject| {
+                web_sys::window()
+                    .unwrap()
+                    .request_animation_frame(&resolve)
+                    .unwrap();
+            });
+            let _ = wasm_bindgen_futures::JsFuture::from(frame).await;
             gloo_timers::future::sleep(std::time::Duration::ZERO).await;
             self.driver.drain();
         })
