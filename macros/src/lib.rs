@@ -8,11 +8,6 @@ use syn::{ItemFn, parse_macro_input};
 /// run in a browser. Everywhere else it expands to `#[tokio::test]` for an `async fn` and to
 /// `#[test]` for a plain `fn`. Other attributes on the function, such as `#[ignore]`, are left for
 /// the test attribute to handle.
-///
-/// Runtime dependencies are re-exported by `dioxus-test`, so downstream crates do not need direct
-/// `tokio` or `wasm-bindgen-test` dependencies. Running in a browser needs `wasm-bindgen-test-runner`,
-/// at the version of `wasm-bindgen` in the lockfile, and a WebDriver. The attribute emits the browser
-/// configuration itself; no separate configuration call is needed.
 #[proc_macro_attribute]
 pub fn test(args: TokenStream, item: TokenStream) -> TokenStream {
     let args = proc_macro2::TokenStream::from(args);
