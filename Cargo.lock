@@ -1337,6 +1337,7 @@ checksum = "e17592d60ebacc7d5e169f4663c5f84f9161cc90328abcfe8456f41e4dfcb284"
 [[package]]
 name = "html-aam"
 version = "0.1.0"
+source = "git+https://github.com/hovinen/blitz?branch=extract-html-aam-crate#d023e141bed90566ea50cb97563b48b1ec36e723"
 dependencies = [
  "accesskit",
  "markup5ever",
