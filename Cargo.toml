@@ -33,7 +33,7 @@ gloo-timers = { version = "0.4", features = ["futures"] }
 wasm-bindgen-test = "0.3"
 
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
-html-aam = { git = "https://github.com/hovinen/blitz", branch = "extract-html-aam-crate", version = "0.1.0" }
+html-aam = { git = "https://github.com/hovinen/blitz", branch = "extract-html-aam-crate", version = "0.3.0-beta.8" }
 dioxus-html = { version = "0.8.0-alpha.4", features = ["serialize"] }
 dioxus-web = { version = "0.8.0-alpha.4", default-features = false, features = ["document"] }
 dioxus-interpreter-js = { version = "0.8.0-alpha.4", default-features = false, features = ["minimal_bindings", "webonly"] }
