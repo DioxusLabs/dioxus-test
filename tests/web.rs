@@ -597,9 +597,11 @@ fn aria_queries_use_html_aam_roles_and_accessible_names() -> dioxus_test::Result
     let content = tester
         .query(by_role(Role::Button).having_name(eq("Click me")))
         .immediately()?;
+
     assert!(content.outer_html().contains("id=\"content\""));
 
     let labelled = tester.query(by_name(eq("External label"))).immediately()?;
+
     assert!(labelled.outer_html().contains("id=\"labelled\""));
 
     let input = tester
@@ -609,11 +611,13 @@ fn aria_queries_use_html_aam_roles_and_accessible_names() -> dioxus_test::Result
                 .having_placeholder(eq("Placeholder")),
         )
         .immediately()?;
+
     assert!(input.outer_html().contains("id=\"field\""));
 
     let heading = tester
         .query(by_role(Role::Heading).having_level(eq(2)))
         .immediately()?;
+
     assert_eq!(heading.inner_html(), "Heading");
     Ok(())
 }
@@ -625,11 +629,13 @@ fn aria_queries_read_descriptions_tooltips_and_states() -> dioxus_test::Result<(
     let described = tester
         .query(by_role(Role::Button).having_description(eq("Description")))
         .immediately()?;
+
     assert!(described.outer_html().contains("id=\"described\""));
 
     let tooltip = tester
         .query(by_role(Role::TextInput).having_tooltip(eq("Input tooltip")))
         .immediately()?;
+
     assert!(tooltip.outer_html().contains("id=\"tooltip\""));
 
     let state = tester
@@ -640,6 +646,7 @@ fn aria_queries_read_descriptions_tooltips_and_states() -> dioxus_test::Result<(
                 .selected(true),
         )
         .immediately()?;
+
     assert_eq!(state.inner_html(), "State");
     Ok(())
 }
@@ -652,18 +659,22 @@ fn aria_queries_respect_css_hidden_and_presentational_roles() -> dioxus_test::Re
         .query(by_role(Role::Button).having_name(eq("CSS hidden")))
         .expect_no_matching_element()
         .immediately()?;
+
     let hidden = tester
         .query(by_role(Role::Button).only_hidden())
         .immediately()?;
+
     assert_eq!(hidden.inner_html(), "ARIA hidden");
 
     tester
         .query(by_role(Role::Heading).having_name(eq("Presentational")))
         .expect_no_matching_element()
         .immediately()?;
+
     let generic = tester
         .query_all(by_role(Role::GenericContainer))
         .immediately();
+
     assert!(
         generic
             .iter()
@@ -671,6 +682,7 @@ fn aria_queries_respect_css_hidden_and_presentational_roles() -> dioxus_test::Re
     );
 
     let interactive = tester.query(by_name(eq("Still button"))).immediately()?;
+
     assert!(
         interactive
             .outer_html()
@@ -686,32 +698,39 @@ fn aria_names_use_generated_content_and_live_control_values() -> dioxus_test::Re
     let generated = tester
         .query(by_role(Role::Button).having_name(eq(">Save !")))
         .immediately()?;
+
     assert_eq!(generated.inner_html(), "Save");
 
     browser_element("#live-input")
         .unchecked_into::<web_sys::HtmlInputElement>()
         .set_value("changed");
+
     let live = tester
         .query(by_role(Role::Button).having_name(eq("Value: changed")))
         .immediately()?;
+
     assert!(live.outer_html().contains("id=\"live-target\""));
 
     browser_element("#number-input")
         .unchecked_into::<web_sys::HtmlInputElement>()
         .set_value("2");
+
     let number = tester
         .query(by_role(Role::Button).having_name(eq("Number: 2")))
         .immediately()?;
+
     assert!(number.outer_html().contains("id=\"number-target\""));
 
     let ruby = tester
         .query(by_role(Role::Button).having_name(eq("One Two")))
         .immediately()?;
+
     assert!(ruby.outer_html().contains("id=\"ruby\""));
 
     let inline_list = tester
         .query(by_role(Role::Button).having_name(eq("OneTwo")))
         .immediately()?;
+
     assert!(inline_list.outer_html().contains("id=\"inline-list\""));
     Ok(())
 }
@@ -719,7 +738,9 @@ fn aria_names_use_generated_content_and_live_control_values() -> dioxus_test::Re
 #[dioxus_test::test]
 fn aria_queries_return_readable_text_nodes() -> dioxus_test::Result<()> {
     let tester = render(Accessibility);
+
     let text = tester.query(by_role(Role::TextRun)).immediately()?;
+
     assert_eq!(text.outer_html(), "Click me");
     assert_eq!(text.inner_html(), "");
     Ok(())
@@ -756,11 +777,13 @@ fn aria_queries_use_local_names_for_namespaced_attributes() -> dioxus_test::Resu
     let found = tester
         .query(by_role(Role::Link).having_name(eq("SVG link")))
         .immediately()?;
+
     assert!(found.outer_html().contains("id=\"svg-link\""));
 
     let fallback = tester
         .query(by_role(Role::Button).having_name(eq("Namespace fallback")))
         .immediately()?;
+
     assert!(fallback.outer_html().contains("id=\"namespace-target\""));
     Ok(())
 }
@@ -787,7 +810,9 @@ async fn mounted_data_can_focus_a_dynamically_inserted_element() -> dioxus_test:
     }
 
     let tester = render(MountedFocus);
+
     tester.query("#show-mounted").click().await?;
+
     tester
         .query("#mounted-input")
         .expect(dioxus_test::matchers::has_focus())
