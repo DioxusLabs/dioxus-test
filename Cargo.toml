@@ -45,7 +45,7 @@ wasm-bindgen-futures = "0.4"
 web-sys = { version = "0.3", features = [
     "Attr", "CssStyleDeclaration", "Document", "DomRect", "Element", "Event", "EventInit", "EventTarget", "HtmlElement", "HtmlHeadElement",
     "HtmlInputElement", "HtmlOptionElement", "HtmlTextAreaElement", "KeyboardEvent", "KeyboardEventInit", "Location", "MouseEvent", "MouseEventInit", "NamedNodeMap", "Node", "NodeList",
-    "Performance", "PointerEvent", "PointerEventInit", "Touch", "TouchEvent", "TouchEventInit", "TouchInit", "TouchList", "Window", "WheelEvent", "WheelEventInit", "XmlSerializer",
+    "Performance", "PointerEvent", "PointerEventInit", "Touch", "TouchEvent", "TouchEventInit", "TouchInit", "TouchList", "Window", "WheelEvent", "WheelEventInit", "XmlSerializer", "css",
 ] }
 
 [dev-dependencies]
