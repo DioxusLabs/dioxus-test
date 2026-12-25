@@ -274,17 +274,6 @@ impl HtmlEventConverter for WebEventConverter {
 
 struct WebMountedElement(web_sys::Element);
 
-#[derive(Debug)]
-struct FocusError(wasm_bindgen::JsValue);
-
-impl std::fmt::Display for FocusError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "failed to change focus: {:?}", self.0)
-    }
-}
-
-impl std::error::Error for FocusError {}
-
 impl RenderedElementBacking for WebMountedElement {
     fn as_any(&self) -> &dyn Any {
         &self.0
@@ -308,3 +297,14 @@ impl RenderedElementBacking for WebMountedElement {
         Box::pin(async { result })
     }
 }
+
+#[derive(Debug)]
+struct FocusError(wasm_bindgen::JsValue);
+
+impl std::fmt::Display for FocusError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "failed to change focus: {:?}", self.0)
+    }
+}
+
+impl std::error::Error for FocusError {}
