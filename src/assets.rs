@@ -6,10 +6,6 @@
 /// This is the file name without the directories, the query and the content hash which the
 /// Dioxus bundler adds: `/assets/focus-trap-dxh1a2b3c.js` and `src/js/focus-trap.js` are both
 /// `focus-trap.js`.
-#[cfg_attr(
-    not(all(target_arch = "wasm32", target_os = "unknown")),
-    allow(dead_code)
-)]
 pub(crate) fn asset_name(url: &str) -> String {
     let path = url.split(['?', '#']).next().unwrap_or(url);
     let file = path.rsplit('/').next().unwrap_or(path);
@@ -26,28 +22,16 @@ pub(crate) fn asset_name(url: &str) -> String {
 
 /// What an `asset!` resolves to, when the Dioxus CLI has not processed the binary, contains this.
 /// Every asset resolves to the same text then, so the URL does not say which file it is.
-#[cfg_attr(
-    not(all(target_arch = "wasm32", target_os = "unknown")),
-    allow(dead_code)
-)]
 fn is_unresolved(url: &str) -> bool {
     url.contains("replaced by dx")
 }
 
 /// The contents of the assets which a test registered, by name.
 #[derive(Default)]
-#[cfg_attr(
-    not(all(target_arch = "wasm32", target_os = "unknown")),
-    allow(dead_code)
-)]
 pub(crate) struct AssetRegistry {
     entries: Vec<(String, String)>,
 }
 
-#[cfg_attr(
-    not(all(target_arch = "wasm32", target_os = "unknown")),
-    allow(dead_code)
-)]
 impl AssetRegistry {
     pub(crate) fn register(&mut self, name: &str, contents: &str) {
         let name = asset_name(name);

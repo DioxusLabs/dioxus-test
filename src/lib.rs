@@ -133,6 +133,7 @@
 //! The layout system is limited by what the Blitz layout system can support. Since Blitz is not
 //! complete as of the time of writing, computed layouts may not match the web or desktop renderers.
 
+#[cfg(any(all(target_arch = "wasm32", target_os = "unknown"), test))]
 mod assets;
 mod backend;
 mod condition;
