@@ -10,14 +10,11 @@
 #![cfg(target_arch = "wasm32")]
 
 use dioxus::prelude::*;
-use dioxus_test::wasm_bindgen_test_configure;
 use dioxus_test::{
     Elapsed,
     matchers::{eq, inner_html},
     render,
 };
-
-wasm_bindgen_test_configure!(run_in_browser);
 
 #[component]
 fn Idle() -> Element {

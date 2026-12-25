@@ -4,15 +4,15 @@ use syn::{ItemFn, parse_macro_input};
 
 /// Marks a function as a test which runs on whichever platform it is compiled for.
 ///
-/// On `wasm32-unknown-unknown` it expands to `#[wasm_bindgen_test]` to register the function.
-/// Everywhere else it expands to `#[tokio::test]` for an `async fn` and to `#[test]` for a plain
-/// `fn`. Other attributes on the function, such as `#[ignore]`, are left for the test attribute to
-/// handle.
+/// On `wasm32-unknown-unknown` it expands to `#[wasm_bindgen_test]` and marks the test binary to
+/// run in a browser. Everywhere else it expands to `#[tokio::test]` for an `async fn` and to
+/// `#[test]` for a plain `fn`. Other attributes on the function, such as `#[ignore]`, are left for
+/// the test attribute to handle.
 ///
 /// Runtime dependencies are re-exported by `dioxus-test`, so downstream crates do not need direct
-/// `tokio` or `wasm-bindgen-test` dependencies. Browser execution additionally requires
-/// `dioxus_test::wasm_bindgen_test_configure!(run_in_browser);` once per test binary; this attribute
-/// does not emit that configuration itself.
+/// `tokio` or `wasm-bindgen-test` dependencies. Running in a browser needs `wasm-bindgen-test-runner`,
+/// at the version of `wasm-bindgen` in the lockfile, and a WebDriver. The attribute emits the browser
+/// configuration itself; no separate configuration call is needed.
 #[proc_macro_attribute]
 pub fn test(args: TokenStream, item: TokenStream) -> TokenStream {
     let args = proc_macro2::TokenStream::from(args);
@@ -38,6 +38,12 @@ pub fn test(args: TokenStream, item: TokenStream) -> TokenStream {
             )
         )]
         #function
+
+        // The tests need a real DOM, so they only make sense in a browser. This marks the binary
+        // for the test runner. It is harmless to repeat: the runner looks for the value in the
+        // section the marker of every test adds to.
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        ::dioxus_test::__private::wasm_bindgen_test::wasm_bindgen_test_configure!(run_in_browser);
     }
     .into()
 }

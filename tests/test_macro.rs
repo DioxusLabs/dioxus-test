@@ -1,9 +1,6 @@
 //! Exercises `#[dioxus_test::test]` on the target it is compiled for. Run it natively with
 //! `cargo test` and in a browser with `cargo test --target wasm32-unknown-unknown`.
 
-#[cfg(target_arch = "wasm32")]
-dioxus_test::wasm_bindgen_test_configure!(run_in_browser);
-
 #[dioxus_test::test]
 fn runs_a_plain_function() {
     assert_eq!(1 + 1, 2);

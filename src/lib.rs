@@ -150,11 +150,6 @@ pub use accesskit::Role;
 pub use condition::{AllElementsCondition, ElementCondition, MAX_TRIES};
 pub use dioxus_html::{Modifiers, input_data::MouseButton};
 pub use dioxus_test_macros::test;
-/// Re-export of `wasm_bindgen_test_configure` for configuring wasm test binaries.
-///
-/// Downstream crates can use this without a direct `wasm-bindgen-test` dependency.
-#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-pub use wasm_bindgen_test::wasm_bindgen_test_configure;
 
 // Lets `#[dioxus_test::test]` refer to this crate by name when it is used inside it.
 extern crate self as dioxus_test;
