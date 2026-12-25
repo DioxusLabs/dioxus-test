@@ -110,9 +110,6 @@ impl DocumentTester {
     /// # use dioxus::prelude::*;
     /// # #[component]
     /// # fn AComponent() -> Element { rsx! { } }
-    /// # /* Make sure this also compiles as a doctest.
-    /// #[dioxus_test::test]
-    /// # */
     /// # async fn pump_click_and_network_request() -> Result<(), Box<dyn std::error::Error>> {
     /// # let tester = dioxus_test::render(AComponent);
     /// tester.query("make-request-button").click().await;
@@ -188,9 +185,6 @@ impl DocumentTester {
     ///        }
     ///    }
     /// }
-    /// # /* Make sure this also compiles as a doctest.
-    /// #[dioxus_test::test]
-    /// # */
     /// # async fn query_click_count_before_and_after_click() -> std::result::Result<(), Box<dyn std::error::Error>> {
     /// let tester = dioxus_test::render(AComponent);
     /// tester.query("#click-count").expect(inner_html(contains_substring("Click count: 0"))).await?;
@@ -254,9 +248,6 @@ impl DocumentTester {
     ///         }
     ///     }
     /// }
-    /// # /* Make sure this also compiles as a doctest.
-    /// #[dioxus_test::test]
-    /// # */
     /// # async fn key_down_updates_output() {
     /// let tester = render(MyComponent);
     ///
@@ -300,9 +291,6 @@ impl DocumentTester {
     ///         }
     ///     }
     /// }
-    /// # /* Make sure this also compiles as a doctest.
-    /// #[dioxus_test::test]
-    /// # */
     /// # async fn key_up_updates_output() {
     /// let tester = render(MyComponent);
     ///

@@ -2014,15 +2014,16 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     ///        }
     ///    }
     /// }
+    ///
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn immediately_resolves_all_matching_elements() -> std::result::Result<(), Box<dyn std::error::Error>> {
-    /// let tester = dioxus_test::render(AComponent);
-    /// let query = tester.query_all("button");
-    /// assert_eq!(query.immediately().len(), 1);
-    /// # Ok(())
-    /// # }
+    /// async fn immediately_resolves_all_matching_elements() -> std::result::Result<(), Box<dyn std::error::Error>> {
+    ///     let tester = dioxus_test::render(AComponent);
+    ///     let query = tester.query_all("button");
+    ///     assert_eq!(query.immediately().len(), 1);
+    ///     Ok(())
+    /// }
     /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(immediately_resolves_all_matching_elements()).unwrap();
     /// ```
     pub fn immediately(&self) -> Vec<ResolvedElement> {
@@ -2057,17 +2058,18 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     ///        }
     ///    }
     /// }
+    ///
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn nth_selects_second_matching_element() -> dioxus_test::Result<()> {
-    /// let tester = dioxus_test::render(AComponent);
-    /// tester
-    ///     .query_all("div")
-    ///     .nth(1)
-    ///     .expect(inner_html(eq("Second matching div")))
-    ///     .immediately()
-    /// # }
+    /// async fn nth_selects_second_matching_element() -> dioxus_test::Result<()> {
+    ///     let tester = dioxus_test::render(AComponent);
+    ///     tester
+    ///         .query_all("div")
+    ///         .nth(1)
+    ///         .expect(inner_html(eq("Second matching div")))
+    ///         .immediately()
+    /// }
     /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(nth_selects_second_matching_element()).unwrap();
     /// ```
     pub fn nth(&self, n: usize) -> ElementCondition<'vdom, NthElementQuery<Q>> {
@@ -2099,17 +2101,18 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     ///        }
     ///    }
     /// }
+    ///
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn first_selects_first_matching_element() -> dioxus_test::Result<()> {
-    /// let tester = dioxus_test::render(AComponent);
-    /// tester
-    ///     .query_all("div")
-    ///     .first()
-    ///     .expect(inner_html(eq("First matching div")))
-    ///     .immediately()
-    /// # }
+    /// async fn first_selects_first_matching_element() -> dioxus_test::Result<()> {
+    ///     let tester = dioxus_test::render(AComponent);
+    ///     tester
+    ///         .query_all("div")
+    ///         .first()
+    ///         .expect(inner_html(eq("First matching div")))
+    ///         .immediately()
+    /// }
     /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(first_selects_first_matching_element()).unwrap();
     /// ```
     ///
@@ -2143,17 +2146,18 @@ impl<'vdom, Q: Query + Clone + 'vdom> AllElementsCondition<'vdom, Q> {
     ///        }
     ///    }
     /// }
+    ///
     /// # /* Make sure this also compiles as a doctest.
     /// #[dioxus_test::test]
     /// # */
-    /// # async fn last_selects_last_matching_element() -> dioxus_test::Result<()> {
-    /// let tester = dioxus_test::render(AComponent);
-    /// tester
-    ///     .query_all("div")
-    ///     .last()
-    ///     .expect(inner_html(eq("Third matching div")))
-    ///     .immediately()
-    /// # }
+    /// async fn last_selects_last_matching_element() -> dioxus_test::Result<()> {
+    ///     let tester = dioxus_test::render(AComponent);
+    ///     tester
+    ///         .query_all("div")
+    ///         .last()
+    ///         .expect(inner_html(eq("Third matching div")))
+    ///         .immediately()
+    /// }
     /// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(last_selects_last_matching_element()).unwrap();
     /// ```
     pub fn last(&self) -> ElementCondition<'vdom, LastElementQuery<Q>> {
