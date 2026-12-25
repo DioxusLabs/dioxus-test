@@ -98,7 +98,7 @@ impl DocumentTester {
     /// at. The component is not changed, and requests for files which were not registered go out
     /// as usual:
     ///
-    /// ```no_run
+    /// ```
     /// # use dioxus::prelude::*;
     /// # #[component]
     /// # fn Dialog() -> Element { rsx! { } }
