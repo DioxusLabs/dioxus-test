@@ -86,6 +86,49 @@ impl DocumentTester {
         self
     }
 
+    /// Makes a script or stylesheet which the app loads with `document::Script` or `document::Link`
+    /// available to the test, with the given `contents`.
+    ///
+    /// An `asset!` is normally processed and served by the Dioxus CLI. A test has neither, and in
+    /// a browser the request for it fails, so the component's JavaScript never runs. This inserts
+    /// the contents into the page where the app asked for the file.
+    ///
+    /// `name` is the file name of the asset, such as `"focus-trap.js"`, with or without its
+    /// directory. The contents usually come from `include_str!` of the file the `asset!` points
+    /// at. The component is not changed, and requests for files which were not registered go out
+    /// as usual:
+    ///
+    /// ```
+    /// # use dioxus::prelude::*;
+    /// # #[component]
+    /// # fn Dialog() -> Element { rsx! { } }
+    /// # /* Make sure this also compiles as a doctest.
+    /// #[dioxus_test::test]
+    /// # */
+    /// fn registers_an_asset() {
+    ///     let tester = dioxus_test::render(Dialog)
+    ///         .with_asset("focus-trap.js", "window.createFocusTrap = () => {};");
+    /// }
+    /// # registers_an_asset();
+    /// ```
+    ///
+    /// Without the CLI, the URL of an `asset!` does not say which file it is, so the file name
+    /// cannot be matched. A request which does not name its file gets every registered file of
+    /// its kind: all `.js` files for a script, all `.css` files for a stylesheet. Dioxus loads a
+    /// `Script` only once per URL, so these requests count as one. The registered files are
+    /// still all inserted.
+    ///
+    /// A script runs as soon as the component loads it, and a stylesheet becomes a `<style>`
+    /// element, not a `<link>`. Images and anything else which the app requests by URL are not
+    /// covered.
+    ///
+    /// This only has an effect on the web backend. The native backend does not run scripts or
+    /// load files, so it ignores the registration, which lets the same test run on both.
+    pub fn with_asset(self, name: &str, contents: impl AsRef<str>) -> Self {
+        self.backend.register_asset(name, contents.as_ref());
+        self
+    }
+
     /// Sets the size of the window in pixels to which this DOM will virtually render.
     pub fn with_window_size(mut self, width: u32, height: u32) -> Self {
         self.window_size = Some((width, height));

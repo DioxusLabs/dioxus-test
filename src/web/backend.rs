@@ -1,4 +1,7 @@
-use super::driver::Driver;
+use super::{
+    document::{Assets, TestDocument},
+    driver::Driver,
+};
 use crate::{
     TesterError,
     backend::{AriaTree, Backend, NodeHandle, PointerAction, PointerKind, WheelAction, WheelDelta},
@@ -18,6 +21,8 @@ pub struct WebBackend {
     driver: Driver,
     /// The element under the (simulated) mouse pointer.
     hovered: RefCell<Option<Element>>,
+    /// The scripts and stylesheets the test registered.
+    assets: Assets,
     /// The `buttons` bit mask of the held buttons.
     buttons: Cell<u16>,
     /// The time and client position of the previous primary pointer down.
@@ -31,9 +36,11 @@ impl WebBackend {
     pub fn new(virtual_dom: VirtualDom) -> Self {
         // `document::eval`, `document::Script` and friends need a document to talk to, which
         // `dioxus-web` provides when it launches an app. Without one they do nothing.
-        virtual_dom.provide_root_context(std::rc::Rc::new(dioxus_web::WebDocument)
+        let assets = Assets::default();
+        virtual_dom.provide_root_context(std::rc::Rc::new(TestDocument::new(assets.clone()))
             as std::rc::Rc<dyn dioxus::document::Document>);
         Self {
+            assets,
             driver: Driver::new(virtual_dom),
             hovered: RefCell::new(None),
             buttons: Cell::new(0),
@@ -50,6 +57,10 @@ impl Backend for WebBackend {
 
     fn provide_root_context(&self, provide: &dyn Fn(&VirtualDom)) {
         self.driver.with_vdom(provide);
+    }
+
+    fn register_asset(&self, name: &str, contents: &str) {
+        self.assets.borrow_mut().register(name, contents);
     }
 
     fn pump(&self) -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + '_>> {

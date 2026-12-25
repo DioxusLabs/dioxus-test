@@ -547,6 +547,47 @@ async fn awaiting_an_expectation_on_an_existing_element_finishes_at_once() {
         .unwrap();
 }
 
+#[dioxus_test::test]
+fn a_registered_script_runs_when_the_component_loads_it() -> TestResult<()> {
+    let tester =
+        render(LoadsAScript).with_asset("probe-script.js", include_str!("assets/probe-script.js"));
+
+    tester.query("#loads-a-script").immediately().unwrap();
+
+    let document = web_sys::window().unwrap().document().unwrap();
+
+    verify_that!(document.get_element_by_id("asset-probe"), some(anything()))
+}
+
+#[dioxus_test::test]
+fn a_registered_stylesheet_becomes_a_style_element() -> TestResult<()> {
+    let tester = render(LoadsAStylesheet)
+        .with_asset("probe-style.css", include_str!("assets/probe-style.css"));
+
+    tester.query("#loads-a-stylesheet").immediately().unwrap();
+
+    let document = web_sys::window().unwrap().document().unwrap();
+    let element = document.get_element_by_id("probe-style").unwrap();
+
+    verify_that!(element.tag_name(), eq("STYLE"))
+}
+
+#[dioxus_test::test]
+fn a_registered_stylesheet_preserves_its_contents() -> TestResult<()> {
+    let tester = render(LoadsAStylesheet)
+        .with_asset("probe-style.css", include_str!("assets/probe-style.css"));
+
+    tester.query("#loads-a-stylesheet").immediately().unwrap();
+
+    let document = web_sys::window().unwrap().document().unwrap();
+    let element = document.get_element_by_id("probe-style").unwrap();
+
+    verify_that!(
+        element.text_content().as_deref(),
+        eq(Some("#probe { color: red }\n"))
+    )
+}
+
 fn element(tester: &DocumentTester, css: &str) -> dioxus_test::ResolvedElement {
     tester
         .query(css)
@@ -794,5 +835,28 @@ fn Delayed() -> Element {
             },
             "{state}"
         }
+    }
+}
+
+const PROBE_SCRIPT: Asset = asset!("/tests/assets/probe-script.js");
+const PROBE_STYLE: Asset = asset!("/tests/assets/probe-style.css");
+
+#[component]
+fn LoadsAScript() -> Element {
+    rsx! {
+        document::Script { src: PROBE_SCRIPT }
+        div { id: "loads-a-script" }
+    }
+}
+
+#[component]
+fn LoadsAStylesheet() -> Element {
+    rsx! {
+        document::Link {
+            rel: "stylesheet",
+            href: PROBE_STYLE,
+            id: "probe-style",
+        }
+        div { id: "loads-a-stylesheet" }
     }
 }
