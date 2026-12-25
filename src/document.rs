@@ -30,24 +30,27 @@ pub struct DocumentTester {
 
 impl DocumentTester {
     /// Constructs a new instance by rendering the given `element`.
+    ///
+    /// This runs on the web backend when compiled for `wasm32-unknown-unknown` and on the native
+    /// backend otherwise. Use [Self::from_backend] to select a backend explicitly.
     pub fn from_element(element: fn() -> Element) -> Self {
-        let virtual_dom = VirtualDom::new(element);
-        let document = DioxusDocument::new(
-            virtual_dom,
-            DocumentConfig {
-                style_threading: blitz_dom::StyleThreading::Sequential,
-                ..Default::default()
-            },
-        );
-        Self {
-            backend: Rc::new(NativeBackend::new(document)),
-            window_size: None,
-            built: Cell::new(false),
-        }
+        Self::from_virtual_dom(VirtualDom::new(element))
     }
 
     /// Constructs a new instance from the given [VirtualDom].
+    ///
+    /// This runs on the web backend when compiled for `wasm32-unknown-unknown` and on the native
+    /// backend otherwise. Use [Self::from_backend] to select a backend explicitly.
     pub fn from_virtual_dom(virtual_dom: VirtualDom) -> Self {
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        return Self::from_backend(crate::web::WebBackend::new(virtual_dom));
+        #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+        return Self::from_native_virtual_dom(virtual_dom);
+    }
+
+    /// Constructs a new instance from the given [VirtualDom] on the native backend, which runs the
+    /// app on Blitz without a browser. This is also possible when compiled for wasm.
+    pub fn from_native_virtual_dom(virtual_dom: VirtualDom) -> Self {
         let document = DioxusDocument::new(
             virtual_dom,
             DocumentConfig {
@@ -55,8 +58,17 @@ impl DocumentTester {
                 ..Default::default()
             },
         );
+        Self::from_backend(NativeBackend::new(document))
+    }
+
+    /// Constructs a new instance on the given [Backend].
+    ///
+    /// This selects the backend independently of the target architecture. The backend must be
+    /// available on the target. [Self::from_virtual_dom] instead chooses the default backend for
+    /// the target. The tester shares the backend internally with resolved elements and queries.
+    pub fn from_backend(backend: impl Backend + 'static) -> Self {
         Self {
-            backend: Rc::new(NativeBackend::new(document)),
+            backend: Rc::new(backend),
             window_size: None,
             built: Cell::new(false),
         }
@@ -131,11 +143,20 @@ impl DocumentTester {
         timeout(PUMP_TIMEOUT, self.backend.pump()).await
     }
 
+    /// Lets pending work outside the virtual DOM run after a simulated action. See
+    /// [Backend::settle].
+    pub(crate) async fn settle(&self) {
+        self.backend.settle().await;
+    }
+
     /// Advance the internal clock by the given [Duration].
     ///
     /// This advances any CSS animations which may be in progress and recalculates the layout.
-    pub async fn advance_time(&mut self, duration: Duration) {
-        self.backend.advance_time(duration);
+    ///
+    /// Returns [TesterError::Unsupported](crate::TesterError::Unsupported) on a backend without a
+    /// simulated clock, such as the web backend.
+    pub async fn advance_time(&mut self, duration: Duration) -> crate::Result<()> {
+        self.backend.advance_time(duration)
     }
 
     /// Returns an element referencing the root DOM node managed by this tester.
@@ -1056,6 +1077,7 @@ mod tests {
             rsx! {
                 div {
                     "data-testid": "input",
+                    tabindex: "0",
                     onkeydown: move |_| {}
                 }
             }
@@ -1078,6 +1100,7 @@ mod tests {
                 }
                 div {
                     "data-testid": "input",
+                    tabindex: "0",
                     onkeydown: move |_| {}
                 }
             }
@@ -1097,6 +1120,7 @@ mod tests {
             rsx! {
                 div {
                     "data-testid": "input",
+                    tabindex: "0",
                     onfocus: move |_| {
                         input.set("Value set");
                     }
@@ -1125,6 +1149,7 @@ mod tests {
             rsx! {
                 div {
                     "data-testid": "input",
+                    tabindex: "0",
                     onfocusin: move |_| {
                         input.set("Value set");
                     }
@@ -1153,12 +1178,14 @@ mod tests {
             rsx! {
                 div {
                     "data-testid": "input",
+                    tabindex: "0",
                     onblur: move |_| {
                         input.set("Value set");
                     }
                 }
                 div {
                     "data-testid": "second-element",
+                    tabindex: "0",
                     onfocus: move |_| {}
                 }
                 div {
@@ -1186,10 +1213,12 @@ mod tests {
             rsx! {
                 div {
                     "data-testid": "input",
+                    tabindex: "0",
                     onfocusin: move |_| {}
                 }
                 div {
                     "data-testid": "second-element",
+                    tabindex: "0",
                     onfocusin: move |_| {
                         input.set("Value set");
                     }
@@ -1222,6 +1251,7 @@ mod tests {
                 }
                 div {
                     "data-testid": "input",
+                    tabindex: "0",
                     onkeydown: move |e| {
                         input.set(e.key().to_string());
                     }
@@ -1254,6 +1284,7 @@ mod tests {
                 }
                 div {
                     "data-testid": "input",
+                    tabindex: "0",
                     onkeyup: move |e| {
                         input.set(e.key().to_string());
                     }
@@ -1364,6 +1395,7 @@ mod tests {
             rsx! {
                 div {
                     "data-testid": "input",
+                    tabindex: "0",
                     onkeydown: move |_| {
                         hidden.set(false);
                     }
@@ -1392,6 +1424,7 @@ mod tests {
             rsx! {
                 div {
                     "data-testid": "input",
+                    tabindex: "0",
                     onkeyup: move |_| {
                         hidden.set(false);
                     }

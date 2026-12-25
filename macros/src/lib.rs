@@ -4,10 +4,10 @@ use syn::{ItemFn, parse_macro_input};
 
 /// Marks a function as a test which runs on whichever platform it is compiled for.
 ///
-/// On `wasm32-unknown-unknown` it expands to `#[wasm_bindgen_test]` and marks the test binary to
-/// run in a browser. Everywhere else it expands to `#[tokio::test]` for an `async fn` and to
-/// `#[test]` for a plain `fn`. Other attributes on the function, such as `#[ignore]`, are left for
-/// the test attribute to handle.
+/// On `wasm32` it expands to `#[wasm_bindgen_test]`. On `wasm32-unknown-unknown` it also marks the
+/// test binary to run in a browser. Everywhere else it expands to `#[tokio::test]` for an `async
+/// fn` and to `#[test]` for a plain `fn`. Other attributes on the function, such as `#[ignore]`,
+/// are left for the test attribute to handle.
 #[proc_macro_attribute]
 pub fn test(args: TokenStream, item: TokenStream) -> TokenStream {
     let args = proc_macro2::TokenStream::from(args);
@@ -25,9 +25,9 @@ pub fn test(args: TokenStream, item: TokenStream) -> TokenStream {
         quote!(::core::prelude::v1::test)
     };
     quote! {
-        #[cfg_attr(not(all(target_arch = "wasm32", target_os = "unknown")), #native)]
+        #[cfg_attr(not(target_arch = "wasm32"), #native)]
         #[cfg_attr(
-            all(target_arch = "wasm32", target_os = "unknown"),
+            target_arch = "wasm32",
             ::dioxus_test::__private::wasm_bindgen_test::wasm_bindgen_test(
                 crate = ::dioxus_test::__private::wasm_bindgen_test
             )

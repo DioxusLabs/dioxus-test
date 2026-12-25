@@ -26,9 +26,18 @@ pub trait Backend {
     /// without losing work.
     fn pump(&self) -> Pin<Box<dyn Future<Output = ()> + '_>>;
 
+    /// Called after every simulated user action to let work the action started outside of the
+    /// virtual DOM, such as JavaScript run through `document::eval`, run before the next step of
+    /// the test. A backend whose environment has no such work needs nothing here.
+    fn settle(&self) -> Pin<Box<dyn Future<Output = ()> + '_>> {
+        Box::pin(std::future::ready(()))
+    }
+
     /// Advances the simulated clock by `duration`, including CSS animations and other
     /// time-dependent state.
-    fn advance_time(&self, duration: Duration);
+    ///
+    /// Returns [TesterError::Unsupported] if the backend has no simulated clock.
+    fn advance_time(&self, duration: Duration) -> crate::Result<()>;
 
     /// Dispatches a `keydown` event with `key` and `modifiers`, normally to the focused element.
     ///
@@ -67,7 +76,9 @@ pub trait Backend {
 
     /// Builds the accessibility tree for the current document, associating each AccessKit node
     /// with its [NodeHandle].
-    fn aria_tree(&self) -> AriaTree;
+    ///
+    /// Returns [TesterError::Unsupported] if the backend has no accessibility tree.
+    fn aria_tree(&self) -> crate::Result<AriaTree>;
 
     /// Returns the root element used for root-level interactions and assertions.
     fn root_element(&self) -> NodeHandle;

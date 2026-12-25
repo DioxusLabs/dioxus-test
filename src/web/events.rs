@@ -1,0 +1,217 @@
+//! Event payloads for the web backend.
+//!
+//! Handlers downcast the payload of an event to the type for that event, so the payload has to
+//! match the event name. `dioxus-web` converts events with an `EventConverter` which is private to
+//! that crate, so this builds the serialized form which `SerializedHtmlEventConverter` reads
+//! instead, filled with the fields which are cheap to read from the browser's event. Clipboard
+//! and the other event types are not converted yet.
+
+use dioxus_html::{PlatformEventData, SerializedMouseData};
+use wasm_bindgen::JsCast;
+
+/// The payload `SerializedHtmlEventConverter` expects for this event name. Handlers downcast to
+/// the type for their event, so a mismatch is a panic in the converter.
+pub(super) fn platform_data(name: &str, event: &web_sys::Event) -> PlatformEventData {
+    use dioxus_html::{
+        SerializedFocusData, SerializedFormData, SerializedPointerData, SerializedScrollData,
+        SerializedTouchData, SerializedWheelData,
+    };
+    use serde_json::{Value, json};
+
+    let mut point = json!({
+        "alt_key": false, "button": 0, "buttons": 0, "client_x": 0, "client_y": 0,
+        "ctrl_key": false, "meta_key": false, "offset_x": 0, "offset_y": 0, "page_x": 0,
+        "page_y": 0, "screen_x": 0, "screen_y": 0, "shift_key": false,
+    });
+    if let Some(mouse) = event.dyn_ref::<web_sys::MouseEvent>() {
+        point = json!({
+            "alt_key": mouse.alt_key(), "button": mouse.button(), "buttons": mouse.buttons(),
+            "client_x": mouse.client_x(), "client_y": mouse.client_y(),
+            "ctrl_key": mouse.ctrl_key(), "meta_key": mouse.meta_key(),
+            "offset_x": mouse.offset_x(), "offset_y": mouse.offset_y(),
+            "page_x": mouse.page_x(), "page_y": mouse.page_y(),
+            "screen_x": mouse.screen_x(), "screen_y": mouse.screen_y(),
+            "shift_key": mouse.shift_key(),
+        });
+    }
+    let extend = |base: &Value, extra: Value| {
+        let mut merged = base.as_object().unwrap().clone();
+        merged.extend(extra.as_object().unwrap().clone());
+        Value::Object(merged)
+    };
+
+    if matches!(
+        name,
+        "touchstart" | "touchmove" | "touchend" | "touchcancel"
+    ) {
+        fn point(touch: &web_sys::Touch) -> Value {
+            json!({
+                "identifier": touch.identifier(),
+                "client_x": touch.client_x(), "client_y": touch.client_y(),
+                "page_x": touch.page_x(), "page_y": touch.page_y(),
+                "screen_x": touch.screen_x(), "screen_y": touch.screen_y(),
+                "force": touch.force(), "radius_x": touch.radius_x(),
+                "radius_y": touch.radius_y(), "rotation_angle": touch.rotation_angle(),
+            })
+        }
+        fn points(list: &web_sys::TouchList) -> Vec<Value> {
+            (0..list.length())
+                .filter_map(|index| list.item(index))
+                .map(|touch| point(&touch))
+                .collect()
+        }
+        if event.dyn_ref::<web_sys::TouchEvent>().is_none() {
+            // Firefox desktop has no Touch constructor. `fire_touch` falls back to a
+            // MouseEvent with the touch name, so reconstruct the serialized touch payload.
+            let mouse = event.dyn_ref::<web_sys::MouseEvent>();
+            let point = json!({
+                "identifier": 0,
+                "client_x": mouse.map_or(0, |event| event.client_x()),
+                "client_y": mouse.map_or(0, |event| event.client_y()),
+                "page_x": mouse.map_or(0, |event| event.page_x()),
+                "page_y": mouse.map_or(0, |event| event.page_y()),
+                "screen_x": mouse.map_or(0, |event| event.screen_x()),
+                "screen_y": mouse.map_or(0, |event| event.screen_y()),
+                "force": if matches!(name, "touchstart" | "touchmove") { 1.0 } else { 0.0 },
+                "radius_x": 1.0, "radius_y": 1.0, "rotation_angle": 0.0,
+            });
+            let active = matches!(name, "touchstart" | "touchmove");
+            let data: SerializedTouchData = serde_json::from_value(json!({
+                "alt_key": mouse.is_some_and(|event| event.alt_key()),
+                "ctrl_key": mouse.is_some_and(|event| event.ctrl_key()),
+                "meta_key": mouse.is_some_and(|event| event.meta_key()),
+                "shift_key": mouse.is_some_and(|event| event.shift_key()),
+                "touches": if active { vec![point.clone()] } else { Vec::new() },
+                "changed_touches": vec![point.clone()],
+                "target_touches": if active { vec![point] } else { Vec::new() },
+            }))
+            .unwrap();
+            return PlatformEventData::new(Box::new(data));
+        }
+        let touch_event = event.dyn_ref::<web_sys::TouchEvent>();
+        let data: SerializedTouchData = serde_json::from_value(json!({
+            "alt_key": touch_event.is_some_and(|event| event.alt_key()),
+            "ctrl_key": touch_event.is_some_and(|event| event.ctrl_key()),
+            "meta_key": touch_event.is_some_and(|event| event.meta_key()),
+            "shift_key": touch_event.is_some_and(|event| event.shift_key()),
+            "touches": touch_event.map_or_else(Vec::new, |event| points(&event.touches())),
+            "changed_touches": touch_event.map_or_else(Vec::new, |event| points(&event.changed_touches())),
+            "target_touches": touch_event.map_or_else(Vec::new, |event| points(&event.target_touches())),
+        }))
+        .unwrap();
+        return PlatformEventData::new(Box::new(data));
+    }
+    if name.contains("pointer") {
+        let pointer = event.dyn_ref::<web_sys::PointerEvent>().map(|pointer| {
+            json!({
+                "pointer_id": pointer.pointer_id(),
+                "width": pointer.width() as f64,
+                "height": pointer.height() as f64,
+                "pressure": pointer.pressure(),
+                "tangential_pressure": pointer.tangential_pressure(),
+                "tilt_x": pointer.tilt_x(),
+                "tilt_y": pointer.tilt_y(),
+                "twist": pointer.twist(),
+                "pointer_type": pointer.pointer_type(),
+                "is_primary": pointer.is_primary(),
+            })
+        });
+        let data = extend(
+            &point,
+            pointer.unwrap_or_else(|| {
+                json!({
+                    "pointer_id": 0, "width": 1.0, "height": 1.0, "pressure": 0.0,
+                    "tangential_pressure": 0.0, "tilt_x": 0, "tilt_y": 0, "twist": 0,
+                    "pointer_type": "mouse", "is_primary": true,
+                })
+            }),
+        );
+        let data: SerializedPointerData = serde_json::from_value(data).unwrap();
+        return PlatformEventData::new(Box::new(data));
+    }
+    if name == "wheel" {
+        let (mut dx, mut dy, mut dz, mut mode) = (0.0, 0.0, 0.0, 0);
+        if let Some(wheel) = event.dyn_ref::<web_sys::WheelEvent>() {
+            (dx, dy, dz, mode) = (
+                wheel.delta_x(),
+                wheel.delta_y(),
+                wheel.delta_z(),
+                wheel.delta_mode(),
+            );
+        }
+        let data = extend(
+            &point,
+            json!({"delta_mode": mode, "delta_x": dx, "delta_y": dy, "delta_z": dz}),
+        );
+        let data: SerializedWheelData = serde_json::from_value(data).unwrap();
+        return PlatformEventData::new(Box::new(data));
+    }
+    if matches!(name, "keydown" | "keyup" | "keypress")
+        && let Some(keyboard) = event.dyn_ref::<web_sys::KeyboardEvent>()
+    {
+        use dioxus_html::{Code, Key, Location, Modifiers, NamedKey, SerializedKeyboardData};
+        use std::str::FromStr;
+        let mut modifiers = Modifiers::empty();
+        modifiers.set(Modifiers::CONTROL, keyboard.ctrl_key());
+        modifiers.set(Modifiers::SHIFT, keyboard.shift_key());
+        modifiers.set(Modifiers::ALT, keyboard.alt_key());
+        modifiers.set(Modifiers::META, keyboard.meta_key());
+        let location = match keyboard.location() {
+            1 => Location::Left,
+            2 => Location::Right,
+            3 => Location::Numpad,
+            _ => Location::Standard,
+        };
+        let data = SerializedKeyboardData::new(
+            Key::from_str(&keyboard.key()).unwrap_or(Key::Named(NamedKey::Unidentified)),
+            Code::from_str(&keyboard.code()).unwrap_or(Code::Unidentified),
+            location,
+            keyboard.repeat(),
+            modifiers,
+            keyboard.is_composing(),
+        );
+        return PlatformEventData::new(Box::new(data));
+    }
+    if matches!(name, "focus" | "blur" | "focusin" | "focusout") {
+        return PlatformEventData::new(Box::new(SerializedFocusData::default()));
+    }
+    if matches!(name, "input" | "change") {
+        let value = event
+            .target()
+            .and_then(|t| {
+                t.dyn_ref::<web_sys::HtmlInputElement>()
+                    .map(|i| i.value())
+                    .or_else(|| {
+                        t.dyn_ref::<web_sys::HtmlTextAreaElement>()
+                            .map(|a| a.value())
+                    })
+            })
+            .unwrap_or_default();
+        let data = SerializedFormData::new(value, Vec::new());
+        return PlatformEventData::new(Box::new(data));
+    }
+    if name == "scroll" {
+        let element = event
+            .target()
+            .and_then(|target| target.dyn_into::<web_sys::Element>().ok());
+        let data = SerializedScrollData {
+            scroll_top: element
+                .as_ref()
+                .map_or(0.0, |element| element.scroll_top() as f64),
+            scroll_left: element
+                .as_ref()
+                .map_or(0.0, |element| element.scroll_left() as f64),
+            scroll_width: element.as_ref().map_or(0, |element| element.scroll_width()),
+            scroll_height: element
+                .as_ref()
+                .map_or(0, |element| element.scroll_height()),
+            client_width: element.as_ref().map_or(0, |element| element.client_width()),
+            client_height: element
+                .as_ref()
+                .map_or(0, |element| element.client_height()),
+        };
+        return PlatformEventData::new(Box::new(data));
+    }
+    let data: SerializedMouseData = serde_json::from_value(point).unwrap();
+    PlatformEventData::new(Box::new(data))
+}
