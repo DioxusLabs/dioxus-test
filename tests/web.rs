@@ -12,12 +12,9 @@
 use dioxus::prelude::*;
 use dioxus_html::{Key, Modifiers, NamedKey};
 use dioxus_html::{PlatformEventData, SerializedMouseData};
-use dioxus_test::{
-    DocumentTester, TesterError,
-    matchers::{contains_substring, eq, inner_html},
-    render,
-};
+use dioxus_test::{DocumentTester, TesterError, matchers::inner_html, render};
 use std::{rc::Rc, time::Duration};
+use test_that::prelude::*;
 use wasm_bindgen::JsCast;
 
 fn element(tester: &DocumentTester, css: &str) -> dioxus_test::ResolvedElement {
@@ -136,129 +133,193 @@ fn Scroller() -> Element {
 
 /// Reads map straight onto the DOM.
 #[dioxus_test::test]
-fn reads_map_onto_the_dom() {
+fn reads_inner_html_from_the_dom() -> TestResult<()> {
     let tester = render(Counter);
     let button = element(&tester, "#b");
-    assert!(button.inner_html().contains("Clicked 0"));
-    assert!(button.outer_html().starts_with("<button"));
-    let (width, height) = button.size();
-    assert!(width > 0.0 && height > 0.0, "layout: {width} x {height}");
+
+    verify_that!(button.inner_html(), contains_substring("Clicked 0"))
+}
+
+#[dioxus_test::test]
+fn reads_outer_html_from_the_dom() -> TestResult<()> {
+    let tester = render(Counter);
+    let button = element(&tester, "#b");
+
+    verify_that!(button.outer_html(), starts_with("<button"))
+}
+
+#[dioxus_test::test]
+fn reads_positive_layout_size_from_the_dom() -> TestResult<()> {
+    let tester = render(Counter);
+    let button = element(&tester, "#b");
+
+    let size = button.size();
+
+    verify_that!(size, (gt(0.0), gt(0.0)))
 }
 
 /// `click()` is synchronous and leaves the DOM updated.
 #[dioxus_test::test]
-fn click_leaves_the_dom_updated() {
+fn click_leaves_the_dom_updated() -> TestResult<()> {
     let tester = render(Counter);
+
     element(&tester, "#b").click().unwrap();
-    assert!(
-        element(&tester, "#label")
-            .inner_html()
-            .contains("Clicked 1")
-    );
+
+    verify_that!(
+        element(&tester, "#label").inner_html(),
+        contains_substring("Clicked 1")
+    )
 }
 
 /// `send_event` works when the payload is the one the web converter reads.
 #[dioxus_test::test]
-fn send_event_with_a_matching_payload() {
+fn send_event_with_a_matching_payload() -> TestResult<()> {
     let tester = render(Counter);
     let data = PlatformEventData::new(Box::new(SerializedMouseData::default()));
     let event = dioxus::core::Event::new(Rc::new(data), true);
+
     element(&tester, "#b").send_event("click", event).unwrap();
-    assert!(
-        element(&tester, "#label")
-            .inner_html()
-            .contains("Clicked 1")
-    );
+
+    verify_that!(
+        element(&tester, "#label").inner_html(),
+        contains_substring("Clicked 1")
+    )
 }
 
 #[dioxus_test::test]
-fn tap_dispatches_the_native_event_sequence() {
+fn tap_dispatches_the_native_event_sequence() -> TestResult<()> {
     let tester = render(Events);
+
     element(&tester, "#box").tap().unwrap();
-    assert_eq!(
+
+    verify_that!(
         log(&tester),
-        "pointerover,pointerenter,pointerdown,pointerup,click"
-    );
+        eq("pointerover,pointerenter,pointerdown,pointerup,click")
+    )
 }
 
 #[dioxus_test::test]
-fn mouse_down_then_up_dispatches_the_native_event_sequence() {
+fn mouse_down_dispatches_the_native_event_sequence() -> TestResult<()> {
+    let tester = render(Events);
+    let target = element(&tester, "#box");
+
+    target.mouse_down().unwrap();
+
+    verify_that!(
+        log(&tester),
+        eq("pointerover,mouseover,pointerenter,mouseenter,pointerdown,mousedown")
+    )
+}
+
+#[dioxus_test::test]
+fn mouse_up_dispatches_the_native_event_sequence() -> TestResult<()> {
     let tester = render(Events);
     let target = element(&tester, "#box");
     target.mouse_down().unwrap();
-    assert_eq!(
-        log(&tester),
-        "pointerover,mouseover,pointerenter,mouseenter,pointerdown,mousedown"
-    );
+
     target.mouse_up().unwrap();
-    assert!(
-        log(&tester).ends_with(",pointerup,mouseup,click"),
-        "{}",
-        log(&tester)
-    );
+
+    verify_that!(log(&tester), ends_with(",pointerup,mouseup,click"))
 }
 
 /// A synthetic pointer gives the browser no hover state, so the backend sends the enter events.
 #[dioxus_test::test]
-fn hover_sends_the_enter_and_move_events() {
+fn hover_sends_the_enter_and_move_events() -> TestResult<()> {
     let tester = render(Events);
+
     element(&tester, "#box").hover().unwrap();
-    assert_eq!(
+
+    verify_that!(
         log(&tester),
-        "pointerover,mouseover,pointerenter,mouseenter,pointermove,mousemove"
-    );
+        eq("pointerover,mouseover,pointerenter,mouseenter,pointermove,mousemove")
+    )
 }
 
-/// `click()` goes straight to the element, `tap()` hits the element on top.
+/// `click()` goes straight to the element.
 #[dioxus_test::test]
-fn tap_is_hit_tested_and_click_is_not() {
+fn direct_click_is_not_hit_tested() -> TestResult<()> {
+    let tester = render(Overlap);
+
+    element(&tester, "#under").click().unwrap();
+
+    verify_that!(log(&tester), eq("under"))
+}
+
+/// `tap()` hits the element on top.
+#[dioxus_test::test]
+fn tap_is_hit_tested() -> TestResult<()> {
     let tester = render(Overlap);
     element(&tester, "#under").click().unwrap();
-    assert_eq!(log(&tester), "under");
+
     element(&tester, "#under").tap().unwrap();
-    assert_eq!(log(&tester), "under,over");
+
+    verify_that!(log(&tester), eq("under,over"))
 }
 
 /// Handlers which read the event, unlike the ones above, go through the global event converter.
 #[dioxus_test::test]
 async fn input_value_is_readable_in_a_handler() -> dioxus_test::Result<()> {
     let tester = render(ValueEcho);
+
     tester.query("#i").input("hello").await?;
+
     tester.query("#echo").expect(inner_html(eq("hello"))).await
 }
 
 #[dioxus_test::test]
-fn focus_and_input() {
+fn focus_sets_the_browser_active_element() -> TestResult<()> {
     let tester = render(Form);
+
     element(&tester, "#i").focus().unwrap();
-    assert_eq!(
+
+    verify_that!(
         browser_element("#i").outer_html(),
-        web_sys::window()
+        eq(web_sys::window()
             .unwrap()
             .document()
             .unwrap()
             .active_element()
             .unwrap()
-            .outer_html()
-    );
-    assert_eq!(log(&tester), "focus");
+            .outer_html())
+    )
+}
+
+#[dioxus_test::test]
+fn focus_dispatches_the_focus_event() -> TestResult<()> {
+    let tester = render(Form);
+
+    element(&tester, "#i").focus().unwrap();
+
+    verify_that!(log(&tester), eq("focus"))
 }
 
 /// The browser only focuses focusable elements.
 #[dioxus_test::test]
-fn focusing_a_non_focusable_element_does_nothing() {
+fn focusing_a_non_focusable_element_does_nothing() -> TestResult<()> {
     let tester = render(Form);
+
     element(&tester, "#d").focus().unwrap();
-    assert_eq!(log(&tester), "");
+
+    verify_that!(log(&tester), eq(""))
 }
 
-/// Untrusted wheel events reach the handler but do not scroll.
 #[dioxus_test::test]
-fn wheel_dispatches_the_event_but_does_not_scroll() {
+fn wheel_dispatches_the_event() -> TestResult<()> {
     let tester = render(Scroller);
+
     element(&tester, "#sc").wheel_pixels(0.0, 30.0).unwrap();
-    assert!(log(&tester).contains("wheel"), "log was {:?}", log(&tester));
-    assert_eq!(browser_element("#sc").scroll_top(), 0);
+
+    verify_that!(log(&tester), contains_substring("wheel"))
+}
+
+/// Untrusted wheel events do not scroll.
+#[dioxus_test::test]
+fn wheel_does_not_scroll() -> TestResult<()> {
+    let tester = render(Scroller);
+
+    element(&tester, "#sc").wheel_pixels(0.0, 30.0).unwrap();
+
+    verify_that!(browser_element("#sc").scroll_top(), eq(0))
 }
 
 #[component]
@@ -269,46 +330,72 @@ fn WithContext() -> Element {
 
 /// Root context has to be there before the app is built.
 #[dioxus_test::test]
-fn root_context_is_available_to_the_app() {
+fn root_context_is_available_to_the_app() -> TestResult<()> {
     let tester = render(WithContext).with_root_context("web".to_string());
-    assert_eq!(element(&tester, "#d").inner_html(), "Hello web");
+
+    verify_that!(element(&tester, "#d").inner_html(), eq("Hello web"))
+}
+
+#[dioxus_test::test]
+fn custom_window_size_sizes_the_mount() -> TestResult<()> {
+    let tester = render(Counter).with_window_size(300, 200);
+
+    let size = tester.root().size();
+
+    verify_that!(size, eq((300.0, 200.0)))
 }
 
 /// The app is mounted at the origin of the page, in an element of the window size.
 #[dioxus_test::test]
-fn window_size_sizes_the_mount() {
-    let tester = render(Counter).with_window_size(300, 200);
-    assert_eq!(tester.root().size(), (300.0, 200.0));
-    let default = render(Counter);
-    assert_eq!(default.root().size(), (500.0, 800.0));
+fn default_window_size_sizes_the_mount() -> TestResult<()> {
+    let tester = render(Counter);
+
+    let size = tester.root().size();
+
+    verify_that!(size, eq((500.0, 800.0)))
+}
+
+fn mount_count() -> u32 {
+    web_sys::window()
+        .unwrap()
+        .document()
+        .unwrap()
+        .query_selector_all("#b")
+        .unwrap()
+        .length()
 }
 
 #[dioxus_test::test]
-fn mounts_are_removed_when_the_tester_is_dropped() {
-    let count = || {
-        web_sys::window()
-            .unwrap()
-            .document()
-            .unwrap()
-            .query_selector_all("#b")
-            .unwrap()
-            .length()
-    };
-    let before = count();
+fn mounts_are_added_when_the_root_is_accessed() -> TestResult<()> {
+    let before = mount_count();
+    let tester = render(Counter);
+
+    tester.root();
+
+    verify_that!(mount_count(), eq(before + 1))
+}
+
+#[dioxus_test::test]
+fn mounts_are_removed_when_the_tester_is_dropped() -> TestResult<()> {
+    let before = mount_count();
     let tester = render(Counter);
     tester.root();
-    assert_eq!(count(), before + 1);
+
     drop(tester);
-    assert_eq!(count(), before);
+
+    verify_that!(mount_count(), eq(before))
 }
 
 #[dioxus_test::test]
-async fn unsupported_operations_fail_with_unsupported() {
+async fn unsupported_operations_fail_with_unsupported() -> TestResult<()> {
     let mut tester = render(Counter);
-    assert!(matches!(
-        tester.advance_time(Duration::from_millis(1)).await,
-        Err(TesterError::Unsupported(_))
-    ));
+
+    let result = tester.advance_time(Duration::from_millis(1)).await;
+
+    verify_that!(
+        result,
+        err(matches_pattern!(TesterError::Unsupported(anything())))
+    )
 }
 
 #[component]
@@ -385,6 +472,7 @@ fn TabOrder() -> Element {
 #[dioxus_test::test]
 async fn document_eval_runs_javascript_in_the_page() -> dioxus_test::Result<()> {
     let tester = render(Evaluator);
+
     tester
         .query("#out")
         .expect(inner_html(eq("evaluated")))
@@ -398,7 +486,9 @@ async fn a_listener_added_by_a_script_is_active_after_the_action_which_added_it(
 -> dioxus_test::Result<()> {
     let tester = render(LateListener);
     tester.query("#arm").click().await?;
+
     tester.key_down(Key::Character("k".into()), Modifiers::empty())?;
+
     tester
         .query("#out")
         .expect(inner_html(eq("k")))
@@ -419,78 +509,235 @@ fn none() -> Modifiers {
     Modifiers::empty()
 }
 
+fn tab(tester: &DocumentTester) {
+    tester.key_down(Key::Named(NamedKey::Tab), none()).unwrap();
+}
+
+fn shift_tab(tester: &DocumentTester) {
+    tester
+        .key_down(Key::Named(NamedKey::Tab), Modifiers::SHIFT)
+        .unwrap();
+}
+
 #[dioxus_test::test]
-fn key_events_reach_the_focused_handler_with_key_and_modifiers() {
+fn key_down_reaches_the_focused_handler_with_key_and_modifiers() -> TestResult<()> {
+    let tester = render(Keys);
+    element(&tester, "#first").focus().unwrap();
+
+    tester
+        .key_down(Key::Character("x".into()), Modifiers::SHIFT)
+        .unwrap();
+
+    verify_that!(log(&tester), eq("down x+shift"))
+}
+
+#[dioxus_test::test]
+fn key_up_reaches_the_focused_handler_with_key() -> TestResult<()> {
     let tester = render(Keys);
     element(&tester, "#first").focus().unwrap();
     tester
         .key_down(Key::Character("x".into()), Modifiers::SHIFT)
         .unwrap();
+
     tester.key_up(Key::Character("x".into()), none()).unwrap();
-    assert_eq!(log(&tester), "down x+shift,up x");
+
+    verify_that!(log(&tester), eq("down x+shift,up x"))
 }
 
 #[dioxus_test::test]
-fn tab_moves_focus_in_order_skipping_what_cannot_take_it() {
+fn tab_moves_focus_to_second() -> TestResult<()> {
     let tester = render(Keys);
     element(&tester, "#first").focus().unwrap();
-    for expected in ["second", "button", "check", "stuck"] {
-        tester.key_down(Key::Named(NamedKey::Tab), none()).unwrap();
-        assert_eq!(focused_id(), expected);
-    }
+
+    tab(&tester);
+
+    verify_that!(focused_id(), eq("second"))
 }
 
 #[dioxus_test::test]
-fn tab_wraps_around_and_shift_tab_goes_back() {
+fn tab_moves_focus_to_button() -> TestResult<()> {
+    let tester = render(Keys);
+    element(&tester, "#first").focus().unwrap();
+    tab(&tester);
+
+    tab(&tester);
+
+    verify_that!(focused_id(), eq("button"))
+}
+
+#[dioxus_test::test]
+fn tab_moves_focus_to_check() -> TestResult<()> {
+    let tester = render(Keys);
+    element(&tester, "#first").focus().unwrap();
+    tab(&tester);
+    tab(&tester);
+
+    tab(&tester);
+
+    verify_that!(focused_id(), eq("check"))
+}
+
+#[dioxus_test::test]
+fn tab_moves_focus_to_stuck() -> TestResult<()> {
+    let tester = render(Keys);
+    element(&tester, "#first").focus().unwrap();
+    tab(&tester);
+    tab(&tester);
+    tab(&tester);
+
+    tab(&tester);
+
+    verify_that!(focused_id(), eq("stuck"))
+}
+
+/// From nothing focused: the positive tabindexes come first, ascending, then the rest.
+#[dioxus_test::test]
+fn tab_moves_focus_to_one_first() -> TestResult<()> {
     let tester = render(TabOrder);
-    // From nothing focused: the positive tabindexes come first, ascending, then the rest.
-    for expected in ["one", "two", "zero-a", "zero-b", "one"] {
-        tester.key_down(Key::Named(NamedKey::Tab), none()).unwrap();
-        assert_eq!(focused_id(), expected);
-    }
-    tester
-        .key_down(Key::Named(NamedKey::Tab), Modifiers::SHIFT)
-        .unwrap();
-    assert_eq!(focused_id(), "zero-b");
+
+    tab(&tester);
+
+    verify_that!(focused_id(), eq("one"))
 }
 
 #[dioxus_test::test]
-fn a_handler_can_prevent_tab_from_moving_focus() {
+fn tab_moves_focus_to_two_second() -> TestResult<()> {
+    let tester = render(TabOrder);
+    tab(&tester);
+
+    tab(&tester);
+
+    verify_that!(focused_id(), eq("two"))
+}
+
+#[dioxus_test::test]
+fn tab_moves_focus_to_zero_a() -> TestResult<()> {
+    let tester = render(TabOrder);
+    tab(&tester);
+    tab(&tester);
+
+    tab(&tester);
+
+    verify_that!(focused_id(), eq("zero-a"))
+}
+
+#[dioxus_test::test]
+fn tab_moves_focus_to_zero_b() -> TestResult<()> {
+    let tester = render(TabOrder);
+    tab(&tester);
+    tab(&tester);
+    tab(&tester);
+
+    tab(&tester);
+
+    verify_that!(focused_id(), eq("zero-b"))
+}
+
+#[dioxus_test::test]
+fn tab_wraps_around_to_one() -> TestResult<()> {
+    let tester = render(TabOrder);
+    tab(&tester);
+    tab(&tester);
+    tab(&tester);
+    tab(&tester);
+
+    tab(&tester);
+
+    verify_that!(focused_id(), eq("one"))
+}
+
+#[dioxus_test::test]
+fn shift_tab_goes_back_to_zero_b() -> TestResult<()> {
+    let tester = render(TabOrder);
+    tab(&tester);
+    tab(&tester);
+    tab(&tester);
+    tab(&tester);
+    tab(&tester);
+
+    shift_tab(&tester);
+
+    verify_that!(focused_id(), eq("zero-b"))
+}
+
+#[dioxus_test::test]
+fn a_handler_can_prevent_tab_from_moving_focus() -> TestResult<()> {
     let tester = render(Keys);
     element(&tester, "#stuck").focus().unwrap();
-    tester.key_down(Key::Named(NamedKey::Tab), none()).unwrap();
-    assert_eq!(focused_id(), "stuck");
+
+    tab(&tester);
+
+    verify_that!(focused_id(), eq("stuck"))
 }
 
 #[dioxus_test::test]
-fn enter_activates_a_button_and_space_does_so_on_key_up() {
+fn enter_activates_a_button() -> TestResult<()> {
+    let tester = render(Keys);
+    element(&tester, "#button").focus().unwrap();
+
+    tester
+        .key_down(Key::Named(NamedKey::Enter), none())
+        .unwrap();
+
+    verify_that!(log(&tester), eq("button clicked"))
+}
+
+#[dioxus_test::test]
+fn space_key_down_does_not_activate_a_button() -> TestResult<()> {
     let tester = render(Keys);
     element(&tester, "#button").focus().unwrap();
     tester
         .key_down(Key::Named(NamedKey::Enter), none())
         .unwrap();
-    assert_eq!(log(&tester), "button clicked");
+
     tester.key_down(Key::Character(" ".into()), none()).unwrap();
-    assert_eq!(log(&tester), "button clicked");
-    tester.key_up(Key::Character(" ".into()), none()).unwrap();
-    assert_eq!(log(&tester), "button clicked,button clicked");
+
+    verify_that!(log(&tester), eq("button clicked"))
 }
 
 #[dioxus_test::test]
-fn space_toggles_a_checkbox_but_enter_does_not() {
+fn space_key_up_activates_a_button() -> TestResult<()> {
     let tester = render(Keys);
-    element(&tester, "#check").focus().unwrap();
-    let checked = || {
-        browser_element("#check")
-            .unchecked_into::<web_sys::HtmlInputElement>()
-            .checked()
-    };
+    element(&tester, "#button").focus().unwrap();
     tester
         .key_down(Key::Named(NamedKey::Enter), none())
         .unwrap();
-    assert!(!checked());
+    tester.key_down(Key::Character(" ".into()), none()).unwrap();
+
     tester.key_up(Key::Character(" ".into()), none()).unwrap();
-    assert!(checked());
+
+    verify_that!(log(&tester), eq("button clicked,button clicked"))
+}
+
+fn checkbox_checked() -> bool {
+    browser_element("#check")
+        .unchecked_into::<web_sys::HtmlInputElement>()
+        .checked()
+}
+
+#[dioxus_test::test]
+fn enter_does_not_toggle_a_checkbox() -> TestResult<()> {
+    let tester = render(Keys);
+    element(&tester, "#check").focus().unwrap();
+
+    tester
+        .key_down(Key::Named(NamedKey::Enter), none())
+        .unwrap();
+
+    verify_that!(checkbox_checked(), eq(false))
+}
+
+#[dioxus_test::test]
+fn space_key_up_toggles_a_checkbox() -> TestResult<()> {
+    let tester = render(Keys);
+    element(&tester, "#check").focus().unwrap();
+    tester
+        .key_down(Key::Named(NamedKey::Enter), none())
+        .unwrap();
+
+    tester.key_up(Key::Character(" ".into()), none()).unwrap();
+
+    verify_that!(checkbox_checked(), eq(true))
 }
 
 #[component]
@@ -500,10 +747,13 @@ fn Idle() -> Element {
 
 /// With no work pending, `pump()` gives up with `Elapsed`.
 #[dioxus_test::test]
-async fn pump_times_out_when_nothing_is_pending() {
+async fn pump_times_out_when_nothing_is_pending() -> TestResult<()> {
     let tester = render(Idle);
     tester.query("#d").immediately().unwrap();
-    assert_eq!(tester.pump().await, Err(dioxus_test::Elapsed));
+
+    let result = tester.pump().await;
+
+    verify_that!(result, eq(Err(dioxus_test::Elapsed)))
 }
 
 #[component]
@@ -526,7 +776,9 @@ fn Delayed() -> Element {
 #[dioxus_test::test]
 async fn awaited_expectation_sees_a_change_made_by_a_browser_timer() {
     let tester = render(Delayed);
+
     tester.query("#b").immediately().unwrap().click().unwrap();
+
     tester
         .query("#b")
         .expect(inner_html(eq("done")))
@@ -537,6 +789,7 @@ async fn awaited_expectation_sees_a_change_made_by_a_browser_timer() {
 #[dioxus_test::test]
 async fn awaiting_an_expectation_on_an_existing_element_finishes_at_once() {
     let tester = render(Counter);
+
     tester
         .query("#label")
         .expect(inner_html(contains_substring("Clicked 0")))
