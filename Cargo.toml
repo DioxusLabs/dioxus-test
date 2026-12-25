@@ -23,14 +23,14 @@ dioxus-native-dom = "0.8.0-alpha.4"
 futures-util = { version = "0.3", default-features = false }
 smallvec = "1.15.2"
 test-that = { version = "0.6.0", default-features = false, features = ["regex", "num-traits"] }
-tokio = { version = "1.48", features = ["time"] }
 tracing = { version = "0.1.41" }
 
-[target.'cfg(not(all(target_arch = "wasm32", target_os = "unknown")))'.dependencies]
-tokio = { version = "1.48", features = ["rt", "macros"] }
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+tokio = { version = "1.48", features = ["time", "rt", "macros"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 gloo-timers = { version = "0.4", features = ["futures"] }
+wasm-bindgen-test = "0.3"
 
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
 dioxus-html = { version = "0.8.0-alpha.4", features = ["serialize"] }
@@ -40,7 +40,6 @@ js-sys = "0.3"
 serde_json = "1"
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
-wasm-bindgen-test = "0.3"
 web-sys = { version = "0.3", features = [
     "CssStyleDeclaration", "Document", "DomRect", "Element", "Event", "EventInit", "EventTarget", "HtmlElement",
     "HtmlInputElement", "HtmlTextAreaElement", "KeyboardEvent", "KeyboardEventInit", "Location", "MouseEvent", "MouseEventInit", "Node", "NodeList",
@@ -50,4 +49,3 @@ web-sys = { version = "0.3", features = [
 [dev-dependencies]
 dioxus = "0.8.0-alpha.4"
 indoc = "2.0.7"
-tokio = { version = "1.48", features = ["rt", "macros"] }

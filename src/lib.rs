@@ -159,8 +159,10 @@ extern crate self as dioxus_test;
 /// What `#[dioxus_test::test]` expands to. Not part of the API.
 #[doc(hidden)]
 pub mod __private {
+    #[cfg(not(target_arch = "wasm32"))]
     pub use tokio;
-    #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+
+    #[cfg(target_arch = "wasm32")]
     pub use wasm_bindgen_test;
 }
 pub use document::{DocumentTester, render};
