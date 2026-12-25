@@ -117,7 +117,7 @@ fn skip_function(chars: &mut Peekable<Chars<'_>>) {
 mod tests {
     use super::quoted_content;
 
-    #[test]
+    #[dioxus_test::test]
     fn concatenates_strings_and_skips_functions() {
         assert_eq!(
             quoted_content(r#""one" 'two' counter(item) attr(data-label)"#).as_deref(),
@@ -126,14 +126,14 @@ mod tests {
         assert_eq!(quoted_content("counter(item)"), None);
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn reads_hex_and_simple_escapes() {
         assert_eq!(quoted_content(r#""a\a b""#).as_deref(), Some("a\nb"));
         assert_eq!(quoted_content(r#""a\62 c""#).as_deref(), Some("abc"));
         assert_eq!(quoted_content(r#""a\"b""#).as_deref(), Some("a\"b"));
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn excludes_alternative_content_after_a_top_level_slash() {
         assert_eq!(
             quoted_content(r#""Actual" / "Alternative""#).as_deref(),
@@ -142,7 +142,7 @@ mod tests {
         assert_eq!(quoted_content(r#""a/b" "c""#).as_deref(), Some("a/bc"));
     }
 
-    #[test]
+    #[dioxus_test::test]
     fn does_not_read_quoted_arguments_inside_functions() {
         assert_eq!(
             quoted_content(r#"attr(data-label, "fallback") "actual""#).as_deref(),
