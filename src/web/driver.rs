@@ -163,37 +163,48 @@ impl WriteMutations for Writer {
     fn push_id(&mut self, id: ElementId) {
         self.interpreter.push_id(id.raw() as u32)
     }
+
     fn set_id(&mut self, id: ElementId) {
         self.interpreter.set_id(id.raw() as u32)
     }
+
     fn child(&mut self, index: usize) {
         self.interpreter.child(index as u32)
     }
+
     fn pop(&mut self) {
         self.interpreter.pop()
     }
+
     fn create_element(&mut self, tag: &str, ns: Option<&str>) {
         self.interpreter
             .create_element_top(tag, ns.unwrap_or_default())
     }
+
     fn create_text(&mut self, value: &str) {
         self.interpreter.create_text(value)
     }
+
     fn clone(&mut self) {
         self.interpreter.clone_node()
     }
+
     fn append_children(&mut self, m: usize) {
         self.interpreter.append_children_top(m as u16)
     }
+
     fn replace_with(&mut self, m: usize) {
         self.interpreter.replace_top_with(m as u16)
     }
+
     fn insert_after(&mut self, m: usize) {
         self.interpreter.insert_after_top(m as u16)
     }
+
     fn insert_before(&mut self, m: usize) {
         self.interpreter.insert_before_top(m as u16)
     }
+
     fn set_attribute(&mut self, name: &str, ns: Option<&str>, value: BorrowedAttributeValue<'_>) {
         let ns = ns.unwrap_or_default();
         let owned;
@@ -221,9 +232,11 @@ impl WriteMutations for Writer {
         };
         self.interpreter.set_current_attribute(name, text, ns)
     }
+
     fn set_text(&mut self, value: &str) {
         self.interpreter.set_top_text(value)
     }
+
     fn add_event_listener(&mut self, name: &str) {
         // `mounted` is not supported by this spike.
         if name != "mounted" {
@@ -231,12 +244,14 @@ impl WriteMutations for Writer {
                 .new_top_event_listener(name, event_bubbles(name) as u8);
         }
     }
+
     fn remove_event_listener(&mut self, name: &str) {
         if name != "mounted" {
             self.interpreter
                 .remove_top_event_listener(name, event_bubbles(name) as u8);
         }
     }
+
     fn remove(&mut self) {
         self.interpreter.remove_top()
     }
