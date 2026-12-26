@@ -1,28 +1,19 @@
-//! The backend which runs a Dioxus app in the page of a browser. It is the default on
-//! `wasm32-unknown-unknown`.
-
-mod accessibility;
-mod backend;
-mod document;
-mod driver;
-mod events;
+//! DOM nodes and handles used by the browser backend.
 
 use crate::backend::NodeHandle;
 use wasm_bindgen::JsCast;
 use web_sys::Element;
 
-pub use backend::WebBackend;
-
 /// A DOM node behind a handle. Keeping elements and other nodes in one type makes handles for the
 /// same browser node equal regardless of which query produced them.
 #[derive(Clone, Debug)]
-pub(super) enum WebNode {
+pub(crate) enum WebNode {
     Element(Element),
     Node(web_sys::Node),
 }
 
 impl WebNode {
-    pub(super) fn element(&self) -> Option<&Element> {
+    pub(crate) fn element(&self) -> Option<&Element> {
         match self {
             Self::Element(element) => Some(element),
             Self::Node(_) => None,
@@ -36,7 +27,7 @@ impl WebNode {
         }
     }
 
-    pub(super) fn inner_html(&self) -> String {
+    pub(crate) fn inner_html(&self) -> String {
         match self {
             Self::Element(element) => element.inner_html(),
             Self::Node(_) => String::new(),
@@ -45,13 +36,13 @@ impl WebNode {
 
     /// Serializes this node using the same human-readable layout as Blitz's
     /// `outer_html_pretty`, which is used in native failure messages.
-    pub(super) fn outer_html_pretty(&self) -> String {
+    pub(crate) fn outer_html_pretty(&self) -> String {
         let mut output = String::new();
         write_pretty(self.as_node(), 0, &mut output);
         output
     }
 
-    pub(super) fn attribute(&self, name: &str) -> Option<String> {
+    pub(crate) fn attribute(&self, name: &str) -> Option<String> {
         let element = self.element()?;
         if name == "selected"
             && let Some(option) = element.dyn_ref::<web_sys::HtmlOptionElement>()
@@ -157,11 +148,11 @@ impl PartialEq for WebNode {
 
 impl Eq for WebNode {}
 
-pub(super) fn element_handle(element: Element) -> NodeHandle {
+pub(crate) fn element_handle(element: Element) -> NodeHandle {
     NodeHandle::new(WebNode::Element(element))
 }
 
-pub(super) fn node_handle(node: web_sys::Node) -> NodeHandle {
+pub(crate) fn node_handle(node: web_sys::Node) -> NodeHandle {
     match node.dyn_into::<Element>() {
         Ok(element) => element_handle(element),
         Err(node) => NodeHandle::new(WebNode::Node(node)),
