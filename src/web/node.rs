@@ -13,20 +13,6 @@ pub(crate) enum WebNode {
 }
 
 impl WebNode {
-    pub(crate) fn element(&self) -> Option<&Element> {
-        match self {
-            Self::Element(element) => Some(element),
-            Self::Node(_) => None,
-        }
-    }
-
-    fn as_node(&self) -> &web_sys::Node {
-        match self {
-            Self::Element(element) => element.as_ref(),
-            Self::Node(node) => node,
-        }
-    }
-
     pub(crate) fn inner_html(&self) -> String {
         match self {
             Self::Element(element) => element.inner_html(),
@@ -53,23 +39,41 @@ impl WebNode {
         }
         element.get_attribute(name)
     }
-}
 
-fn write_indent(output: &mut String, nesting: usize) {
-    for _ in 0..nesting {
-        output.push_str("  ");
+    pub(crate) fn element(&self) -> Option<&Element> {
+        match self {
+            Self::Element(element) => Some(element),
+            Self::Node(_) => None,
+        }
     }
 }
 
-fn escape_text(text: &str, attribute: bool) -> String {
-    let mut escaped = text
-        .replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;");
-    if attribute {
-        escaped = escaped.replace('"', "&quot;");
+impl PartialEq for WebNode {
+    fn eq(&self, other: &Self) -> bool {
+        self.as_node().is_same_node(Some(other.as_node()))
     }
-    escaped
+}
+
+impl Eq for WebNode {}
+
+pub(crate) fn node_handle(node: web_sys::Node) -> NodeHandle {
+    match node.dyn_into::<Element>() {
+        Ok(element) => element_handle(element),
+        Err(node) => NodeHandle::new(WebNode::Node(node)),
+    }
+}
+
+pub(crate) fn element_handle(element: Element) -> NodeHandle {
+    NodeHandle::new(WebNode::Element(element))
+}
+
+impl WebNode {
+    fn as_node(&self) -> &web_sys::Node {
+        match self {
+            Self::Element(element) => element.as_ref(),
+            Self::Node(node) => node,
+        }
+    }
 }
 
 fn write_pretty(node: &web_sys::Node, nesting: usize, output: &mut String) {
@@ -140,21 +144,19 @@ fn write_pretty(node: &web_sys::Node, nesting: usize, output: &mut String) {
     }
 }
 
-impl PartialEq for WebNode {
-    fn eq(&self, other: &Self) -> bool {
-        self.as_node().is_same_node(Some(other.as_node()))
+fn write_indent(output: &mut String, nesting: usize) {
+    for _ in 0..nesting {
+        output.push_str("  ");
     }
 }
 
-impl Eq for WebNode {}
-
-pub(crate) fn element_handle(element: Element) -> NodeHandle {
-    NodeHandle::new(WebNode::Element(element))
-}
-
-pub(crate) fn node_handle(node: web_sys::Node) -> NodeHandle {
-    match node.dyn_into::<Element>() {
-        Ok(element) => element_handle(element),
-        Err(node) => NodeHandle::new(WebNode::Node(node)),
+fn escape_text(text: &str, attribute: bool) -> String {
+    let mut escaped = text
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;");
+    if attribute {
+        escaped = escaped.replace('"', "&quot;");
     }
+    escaped
 }
