@@ -10,8 +10,8 @@ use dioxus_html::{
     AnimationData, BeforeInputData, CancelData, ClipboardData, CompositionData, DragData,
     FocusData, FormData, HtmlEventConverter, ImageData, KeyboardData, MediaData, MountedData,
     MountedError, MountedResult, MouseData, PlatformEventData, PointerData, RenderedElementBacking,
-    ResizeData, ScrollData, SelectionData, SerializedHtmlEventConverter, SerializedMouseData,
-    ToggleData, TouchData, TransitionData, VisibleData, WheelData,
+    ResizeData, ScrollData, SelectionData, SerializedHtmlEventConverter, SerializedImageData,
+    SerializedMouseData, ToggleData, TouchData, TransitionData, VisibleData, WheelData,
 };
 use std::{any::Any, future::Future, pin::Pin};
 use wasm_bindgen::JsCast;
@@ -195,6 +195,11 @@ pub(super) fn platform_data(name: &str, event: &web_sys::Event) -> PlatformEvent
             })
             .unwrap_or_default();
         let data = SerializedFormData::new(value, Vec::new());
+        return PlatformEventData::new(Box::new(data));
+    }
+    if matches!(name, "load" | "error") {
+        let data: SerializedImageData =
+            serde_json::from_value(json!({ "load_error": name == "error" })).unwrap();
         return PlatformEventData::new(Box::new(data));
     }
     if name == "scroll" {

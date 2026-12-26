@@ -8,7 +8,7 @@
 #![cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 
 use dioxus::prelude::*;
-use dioxus_html::{Key, Modifiers, NamedKey};
+use dioxus_html::{ImageData, Key, Modifiers, NamedKey};
 use dioxus_html::{PlatformEventData, SerializedMouseData};
 use dioxus_test::{
     DocumentTester, Role, TesterError, by_name, by_role, matchers::inner_html, render,
@@ -150,6 +150,28 @@ async fn input_value_is_readable_in_a_handler() -> dioxus_test::Result<()> {
     tester.query("#i").input("hello").await?;
 
     tester.query("#echo").expect(inner_html(eq("hello"))).await
+}
+
+/// The browser fires `error` itself when an image cannot be decoded. The handler reads it as image
+/// data.
+#[dioxus_test::test]
+async fn image_error_is_readable_in_a_handler() -> dioxus_test::Result<()> {
+    let tester = render(BrokenImage);
+
+    tester
+        .query("#status")
+        .expect(inner_html(eq("error:true")))
+        .await
+}
+
+#[dioxus_test::test]
+async fn image_load_is_readable_in_a_handler() -> dioxus_test::Result<()> {
+    let tester = render(ValidImage);
+
+    tester
+        .query("#status")
+        .expect(inner_html(eq("load:false")))
+        .await
 }
 
 #[dioxus_test::test]
@@ -1118,6 +1140,31 @@ fn ValueEcho() -> Element {
     rsx! {
         input { id: "i", oninput: move |e: Event<FormData>| value.set(e.value()) }
         pre { id: "echo", "{value}" }
+    }
+}
+
+#[component]
+fn BrokenImage() -> Element {
+    rsx! { ImageStatus { src: "data:image/png;base64,invalid" } }
+}
+
+#[component]
+fn ValidImage() -> Element {
+    rsx! {
+        ImageStatus { src: "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" }
+    }
+}
+
+#[component]
+fn ImageStatus(src: String) -> Element {
+    let mut status = use_signal(String::new);
+    rsx! {
+        img {
+            src,
+            onload: move |e: Event<ImageData>| status.set(format!("load:{}", e.load_error())),
+            onerror: move |e: Event<ImageData>| status.set(format!("error:{}", e.load_error())),
+        }
+        pre { id: "status", "{status}" }
     }
 }
 
