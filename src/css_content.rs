@@ -1,10 +1,9 @@
-//! Extraction of string items from a serialized CSS `content` value.
-//!
-//! This mirrors the subset Blitz uses for generated content: string items are concatenated, other
-//! functions are skipped, and items after the top-level `/` alternative separator are excluded.
-
 use std::{iter::Peekable, str::Chars};
 
+/// Extracts string items from a serialized CSS `content` value.
+///
+/// This mirrors the subset Blitz uses for generated content: string items are concatenated, other
+/// functions are skipped, and items after the top-level `/` alternative separator are excluded.
 pub(crate) fn quoted_content(content: &str) -> Option<String> {
     let mut chars = content.chars().peekable();
     let mut output = String::new();
