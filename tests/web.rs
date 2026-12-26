@@ -312,13 +312,15 @@ async fn select_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
     let tester = render(EventProbe);
     let input = mounted(&tester, "#i").unchecked_into::<web_sys::HtmlInputElement>();
     input.set_value("hello");
-    input.set_selection_range(1, 3).unwrap();
+    input
+        .set_selection_range_with_direction(1, 3, "forward")
+        .unwrap();
 
     dispatch(&tester, "#i", &plain_event("select"));
 
     tester
         .query("#last")
-        .expect(inner_html(eq("select:Some((1..3, None))")))
+        .expect(inner_html(eq("select:Some((1..3, Forward))")))
         .await
 }
 
