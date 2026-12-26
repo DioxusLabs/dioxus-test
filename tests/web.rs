@@ -1314,11 +1314,16 @@ fn before_input_event() -> web_sys::InputEvent {
     web_sys::InputEvent::new_with_event_init_dict("beforeinput", &init).unwrap()
 }
 
+/// Firefox's `ClipboardEventInit` has no `clipboardData` member and drops it, so the data is
+/// defined on the event itself. Both browsers then expose it the way a real paste does.
 fn clipboard_event() -> web_sys::ClipboardEvent {
     let init = web_sys::ClipboardEventInit::new();
-    init.set_clipboard_data(Some(&data_transfer("hello")));
     init.set_bubbles(true);
-    web_sys::ClipboardEvent::new_with_event_init_dict("paste", &init).unwrap()
+    let event = web_sys::ClipboardEvent::new_with_event_init_dict("paste", &init).unwrap();
+    let descriptor = js_sys::Object::new();
+    js_sys::Reflect::set(&descriptor, &"value".into(), &data_transfer("hello")).unwrap();
+    js_sys::Reflect::define_property(&event, &"clipboardData".into(), &descriptor).unwrap();
+    event
 }
 
 fn drag_event() -> web_sys::DragEvent {
