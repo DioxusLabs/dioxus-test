@@ -184,7 +184,7 @@ async fn image_load_is_readable_in_a_handler() -> dioxus_test::Result<()> {
 async fn animation_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
     let tester = render(EventProbe);
 
-    dispatch("#t", &animation_event());
+    dispatch(&tester, "#t", &animation_event());
 
     tester
         .query("#last")
@@ -196,7 +196,7 @@ async fn animation_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
 async fn transition_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
     let tester = render(EventProbe);
 
-    dispatch("#t", &transition_event());
+    dispatch(&tester, "#t", &transition_event());
 
     tester
         .query("#last")
@@ -208,7 +208,7 @@ async fn transition_event_is_readable_in_a_handler() -> dioxus_test::Result<()> 
 async fn composition_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
     let tester = render(EventProbe);
 
-    dispatch("#t", &composition_event());
+    dispatch(&tester, "#t", &composition_event());
 
     tester
         .query("#last")
@@ -219,11 +219,11 @@ async fn composition_event_is_readable_in_a_handler() -> dioxus_test::Result<()>
 #[dioxus_test::test]
 async fn before_input_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
     let tester = render(EventProbe);
-    browser_element("#i")
+    mounted(&tester, "#i")
         .unchecked_into::<web_sys::HtmlInputElement>()
         .set_value("xy");
 
-    dispatch("#i", &before_input_event());
+    dispatch(&tester, "#i", &before_input_event());
 
     tester
         .query("#last")
@@ -235,7 +235,7 @@ async fn before_input_event_is_readable_in_a_handler() -> dioxus_test::Result<()
 async fn clipboard_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
     let tester = render(EventProbe);
 
-    dispatch("#t", &clipboard_event());
+    dispatch(&tester, "#t", &clipboard_event());
 
     tester
         .query("#last")
@@ -247,7 +247,7 @@ async fn clipboard_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
 async fn drag_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
     let tester = render(EventProbe);
 
-    dispatch("#t", &drag_event());
+    dispatch(&tester, "#t", &drag_event());
 
     tester
         .query("#last")
@@ -259,7 +259,7 @@ async fn drag_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
 async fn media_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
     let tester = render(EventProbe);
 
-    dispatch("#t", &plain_event("play"));
+    dispatch(&tester, "#t", &plain_event("play"));
 
     tester.query("#last").expect(inner_html(eq("play"))).await
 }
@@ -268,7 +268,7 @@ async fn media_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
 async fn cancel_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
     let tester = render(EventProbe);
 
-    dispatch("#t", &plain_event("cancel"));
+    dispatch(&tester, "#t", &plain_event("cancel"));
 
     tester.query("#last").expect(inner_html(eq("cancel"))).await
 }
@@ -277,7 +277,7 @@ async fn cancel_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
 async fn toggle_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
     let tester = render(EventProbe);
 
-    dispatch("#t", &plain_event("toggle"));
+    dispatch(&tester, "#t", &plain_event("toggle"));
 
     tester.query("#last").expect(inner_html(eq("toggle"))).await
 }
@@ -287,7 +287,7 @@ async fn toggle_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
 async fn auxclick_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
     let tester = render(EventProbe);
 
-    dispatch("#t", &auxclick_event());
+    dispatch(&tester, "#t", &auxclick_event());
 
     tester
         .query("#last")
@@ -299,7 +299,7 @@ async fn auxclick_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
 async fn scroll_end_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
     let tester = render(EventProbe);
 
-    dispatch("#t", &plain_event("scrollend"));
+    dispatch(&tester, "#t", &plain_event("scrollend"));
 
     tester
         .query("#last")
@@ -310,11 +310,11 @@ async fn scroll_end_event_is_readable_in_a_handler() -> dioxus_test::Result<()> 
 #[dioxus_test::test]
 async fn select_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
     let tester = render(EventProbe);
-    let input = browser_element("#i").unchecked_into::<web_sys::HtmlInputElement>();
+    let input = mounted(&tester, "#i").unchecked_into::<web_sys::HtmlInputElement>();
     input.set_value("hello");
     input.set_selection_range(1, 3).unwrap();
 
-    dispatch("#i", &plain_event("select"));
+    dispatch(&tester, "#i", &plain_event("select"));
 
     tester
         .query("#last")
@@ -350,7 +350,7 @@ async fn visible_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
 async fn submit_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
     let tester = render(FormProbe);
 
-    dispatch("#f", &plain_event("submit"));
+    dispatch(&tester, "#f", &plain_event("submit"));
 
     tester
         .query("#last")
@@ -362,7 +362,7 @@ async fn submit_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
 async fn invalid_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
     let tester = render(FormProbe);
 
-    dispatch("#r", &plain_event("invalid"));
+    dispatch(&tester, "#r", &plain_event("invalid"));
 
     tester
         .query("#last")
@@ -1261,9 +1261,16 @@ fn browser_element(css: &str) -> web_sys::Element {
         .unwrap()
 }
 
+/// The element in the browser. Looking it up through the tester mounts the app first, which
+/// happens on first access.
+fn mounted(tester: &DocumentTester, css: &str) -> web_sys::Element {
+    element(tester, css);
+    browser_element(css)
+}
+
 /// Dispatches an event on the element in the browser, as the browser would.
-fn dispatch(css: &str, event: &web_sys::Event) {
-    browser_element(css).dispatch_event(event).unwrap();
+fn dispatch(tester: &DocumentTester, css: &str, event: &web_sys::Event) {
+    mounted(tester, css).dispatch_event(event).unwrap();
 }
 
 /// An event with no data of its own. Whether it bubbles follows the event name, because the
