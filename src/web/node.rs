@@ -12,6 +12,17 @@ pub(crate) enum WebNode {
     Node(web_sys::Node),
 }
 
+pub(crate) fn node_handle(node: web_sys::Node) -> NodeHandle {
+    match node.dyn_into::<Element>() {
+        Ok(element) => element_handle(element),
+        Err(node) => NodeHandle::new(WebNode::Node(node)),
+    }
+}
+
+pub(crate) fn element_handle(element: Element) -> NodeHandle {
+    NodeHandle::new(WebNode::Element(element))
+}
+
 impl WebNode {
     pub(crate) fn inner_html(&self) -> String {
         match self {
@@ -55,17 +66,6 @@ impl PartialEq for WebNode {
 }
 
 impl Eq for WebNode {}
-
-pub(crate) fn node_handle(node: web_sys::Node) -> NodeHandle {
-    match node.dyn_into::<Element>() {
-        Ok(element) => element_handle(element),
-        Err(node) => NodeHandle::new(WebNode::Node(node)),
-    }
-}
-
-pub(crate) fn element_handle(element: Element) -> NodeHandle {
-    NodeHandle::new(WebNode::Element(element))
-}
 
 impl WebNode {
     fn as_node(&self) -> &web_sys::Node {
