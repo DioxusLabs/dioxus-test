@@ -10,7 +10,8 @@ use markup5ever::{LocalName, local_name};
 use std::{borrow::Cow, cell::RefCell, collections::HashMap};
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{
-    CssStyleDeclaration, Element, HtmlInputElement, HtmlOptionElement, HtmlTextAreaElement,
+    CssStyleDeclaration, Element, HtmlElement, HtmlInputElement, HtmlOptionElement,
+    HtmlTextAreaElement,
 };
 
 pub(super) fn build(mount: &Element, active: Option<Element>) -> AriaTree {
@@ -166,26 +167,50 @@ impl DomNode for WebNode<'_> {
         })
     }
 
-    /// Matches Blitz's definition. In particular, `tabindex="-1"` is not focusable for the purpose
-    /// of the presentational role, and disabled controls are excluded.
+    /// Whether this element is focusable or otherwise interactive for HTML-AAM's presentational-role
+    /// conflict resolution.
+    ///
+    /// This follows HTML's focusable-area and interactive-content definitions rather than sequential
+    /// Tab order. Every valid `tabindex` value counts, including negative values. The browser supplies
+    /// default focusability for native controls, and editable regions are included. Actually disabled,
+    /// inert, hidden, and hidden-input elements are excluded.
+    ///
+    /// <https://html.spec.whatwg.org/multipage/interaction.html#focusable-area>
+    /// <https://html.spec.whatwg.org/multipage/dom.html#interactive-content>
+    ///
+    /// Browsers have no side-effect-free `isFocusable` query, so native defaults come from
+    /// `tabIndex` and the interactive-content categories below.
     fn is_focussable(&self) -> bool {
         let Some(element) = self.element() else {
             return false;
         };
-        if element.attr(local_name!("disabled")).is_some() {
+        let raw = &element.element;
+        let hidden_input = &**element.local_name() == "input"
+            && element
+                .attr(local_name!("type"))
+                .as_deref()
+                .is_some_and(|ty| ty.eq_ignore_ascii_case("hidden"));
+        if self.hidden()
+            || hidden_input
+            || raw.matches(":disabled").unwrap_or(false)
+            || raw.closest("[inert]").ok().flatten().is_some()
+        {
             return false;
         }
-        if let Some(index) = element
+        if element
             .attr(local_name!("tabindex"))
-            .and_then(|value| value.parse::<i32>().ok())
+            .and_then(|value| value.trim().parse::<i64>().ok())
+            .is_some()
         {
-            return index >= 0;
+            return true;
         }
-        match &**element.local_name() {
-            "a" | "area" => element.attr(local_name!("href")).is_some(),
-            "button" | "input" | "select" | "textarea" | "frame" | "iframe" | "summary" => true,
-            _ => false,
+        if raw
+            .dyn_ref::<HtmlElement>()
+            .is_some_and(|html| html.is_content_editable() || html.tab_index() >= 0)
+        {
+            return true;
         }
+        is_interactive_content(&element)
     }
 }
 
@@ -282,6 +307,24 @@ impl DomElement for WebElement {
             self.element.dyn_ref::<HtmlTextAreaElement>()?.value()
         };
         Some(Cow::Owned(value))
+    }
+}
+
+/// Whether this element belongs to HTML's interactive-content categories.
+///
+/// <https://html.spec.whatwg.org/multipage/dom.html#interactive-content>
+fn is_interactive_content(element: &WebElement) -> bool {
+    let has_attribute = |name| element.attr(name).is_some();
+    match &**element.local_name() {
+        "a" => has_attribute(local_name!("href")),
+        "audio" | "video" => has_attribute(local_name!("controls")),
+        "button" | "details" | "embed" | "iframe" | "label" | "select" | "textarea" => true,
+        "img" => has_attribute(local_name!("usemap")) || has_attribute(local_name!("controls")),
+        "input" => element
+            .attr(local_name!("type"))
+            .as_deref()
+            .is_none_or(|ty| !ty.eq_ignore_ascii_case("hidden")),
+        _ => false,
     }
 }
 

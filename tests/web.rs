@@ -746,6 +746,75 @@ fn aria_query_exposes_presentational_heading_as_generic_container() -> TestResul
 }
 
 #[dioxus_test::test]
+fn aria_query_preserves_heading_with_negative_tabindex() -> TestResult<()> {
+    let tester = render(Accessibility);
+
+    let element = tester
+        .query(by_role(Role::Heading).having_name(eq("Negative tabindex")))
+        .immediately()
+        .unwrap();
+
+    verify_that!(
+        element.outer_html(),
+        contains_substring("id=\"presentational-negative\"")
+    )
+}
+
+#[dioxus_test::test]
+fn aria_query_preserves_contenteditable_heading() -> TestResult<()> {
+    let tester = render(Accessibility);
+
+    let element = tester
+        .query(by_role(Role::Heading).having_name(eq("Editable")))
+        .immediately()
+        .unwrap();
+
+    verify_that!(
+        element.outer_html(),
+        contains_substring("id=\"presentational-editable\"")
+    )
+}
+
+#[dioxus_test::test]
+fn aria_query_ignores_disabled_attribute_on_non_control() -> TestResult<()> {
+    let tester = render(Accessibility);
+
+    let element = tester
+        .query(by_role(Role::Heading).having_name(eq("Disabled attribute")))
+        .immediately()
+        .unwrap();
+
+    verify_that!(
+        element.outer_html(),
+        contains_substring("id=\"presentational-disabled\"")
+    )
+}
+
+#[dioxus_test::test]
+fn aria_query_excludes_inert_heading() -> dioxus_test::Result<()> {
+    let tester = render(Accessibility);
+
+    tester
+        .query(by_role(Role::Heading).having_name(eq("Inert")))
+        .expect_no_matching_element()
+        .immediately()
+}
+
+#[dioxus_test::test]
+fn aria_query_preserves_otherwise_interactive_label() -> TestResult<()> {
+    let tester = render(Accessibility);
+
+    let labels = tester.query_all(by_role(Role::Label)).immediately();
+
+    verify_that!(
+        labels
+            .iter()
+            .any(|element| element.outer_html().contains("id=\"presentational-label\"")),
+        eq(true)
+    )
+}
+
+#[dioxus_test::test]
 fn aria_query_preserves_interactive_presentation_role() -> TestResult<()> {
     let tester = render(Accessibility);
 
@@ -1266,6 +1335,33 @@ fn Accessibility() -> Element {
             button { id: "aria-hidden-button", "ARIA hidden" }
         }
         h1 { id: "presentational", role: "none", "Presentational" }
+        label { id: "presentational-label", role: "none", "Interactive label" }
+        h1 {
+            id: "presentational-negative",
+            role: "none",
+            tabindex: "-1",
+            "Negative tabindex",
+        }
+        h1 {
+            id: "presentational-editable",
+            role: "none",
+            contenteditable: true,
+            "Editable",
+        }
+        h1 {
+            id: "presentational-disabled",
+            role: "none",
+            "disabled": true,
+            tabindex: "0",
+            "Disabled attribute",
+        }
+        h1 {
+            id: "presentational-inert",
+            role: "none",
+            inert: true,
+            tabindex: "0",
+            "Inert",
+        }
         button { id: "presentational-button", role: "presentation", "Still button" }
         button { id: "generated", class: "generated", "Save" }
         button { id: "live-target", "aria-labelledby": "live-label", "Fallback" }
