@@ -5,6 +5,11 @@ component model.
 
 More details to come.
 
+## Browser tests
+
+Tests made with this crate can run both in Dioxus native and inside a browser. For instructions on
+the latter, see [Running tests in a browser](docs/browser-testing.md).
+
 ## Development
 
 This repo ships a pre-commit hook that runs `cargo fmt --check`, `cargo

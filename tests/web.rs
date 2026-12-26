@@ -4,9 +4,7 @@
 //! cargo test --target wasm32-unknown-unknown --test web
 //! ```
 //!
-//! `.cargo/config.toml` makes `wasm-bindgen-test-runner` the runner for this target. It needs the
-//! `wasm-bindgen-cli` crate at the same version as the `wasm-bindgen` in `Cargo.lock`, and a
-//! WebDriver for the browser (for example `GECKODRIVER=/path/to/geckodriver`).
+//! `.cargo/config.toml` selects `wasm-bindgen-test-runner`; see `docs/browser-testing.md` for setup.
 #![cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 
 use dioxus::prelude::*;
