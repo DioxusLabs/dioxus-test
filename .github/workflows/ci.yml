@@ -42,6 +42,6 @@ jobs:
           else
             export CHROMEDRIVER="$CHROMEWEBDRIVER/chromedriver"
           fi
-          cargo test --locked --target wasm32-unknown-unknown --test web --test test_macro
+          cargo test --locked --target wasm32-unknown-unknown
         env:
           WASM_BINDGEN_TEST_TIMEOUT: 120

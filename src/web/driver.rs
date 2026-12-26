@@ -5,9 +5,9 @@
 //! The mutation writer and the event handler are adapted from `dioxus-web` 0.8.0-alpha.4
 //! (`mutations.rs`, `dom.rs`), because `WebsysDom` is private to that crate.
 
-use super::events::platform_data;
-use dioxus::core::{BorrowedAttributeValue, ElementId, Event, VirtualDom, WriteMutations};
-use dioxus_html::event_bubbles;
+use super::events::{WebEventConverter, platform_data};
+use dioxus::core::{BorrowedAttributeValue, ElementId, Event, Runtime, VirtualDom, WriteMutations};
+use dioxus_html::{PlatformEventData, event_bubbles};
 use dioxus_interpreter_js::unified_bindings::Interpreter;
 use futures_util::FutureExt;
 use std::{
@@ -27,7 +27,7 @@ impl Driver {
     pub(super) fn new(vdom: VirtualDom) -> Self {
         // Handlers convert the payload of every event they receive through the global converter.
         // Without one, reading an event in a handler panics.
-        dioxus_html::set_event_converter(Box::new(dioxus_html::SerializedHtmlEventConverter));
+        dioxus_html::set_event_converter(Box::new(WebEventConverter));
         Self {
             vdom: RefCell::new(vdom),
             mounted: OnceCell::new(),
@@ -58,6 +58,7 @@ impl Driver {
         document.body().unwrap().append_child(&mount).unwrap();
 
         let runtime = self.vdom.borrow().runtime();
+        let handler_runtime = runtime.clone();
         let handler: Closure<dyn Fn(&web_sys::Event)> =
             Closure::wrap(Box::new(move |event: &web_sys::Event| {
                 let name = event.type_();
@@ -66,7 +67,7 @@ impl Driver {
                 };
                 let data = platform_data(name.as_str(), event);
                 let dioxus_event = Event::new(Rc::new(data) as Rc<dyn Any>, event.bubbles());
-                runtime.handle_event(name.as_str(), dioxus_event.clone(), element);
+                handler_runtime.handle_event(name.as_str(), dioxus_event.clone(), element);
                 if !dioxus_event.default_action_enabled() {
                     event.prevent_default();
                 }
@@ -76,14 +77,15 @@ impl Driver {
             mount.clone().unchecked_into(),
             handler.as_ref().unchecked_ref(),
         );
-        let mut writer = Writer { interpreter };
+        let mut writer = Writer::new(interpreter);
         self.vdom.borrow_mut().rebuild(&mut writer);
-        writer.interpreter.flush();
+        let mounted_events = writer.flush();
         let _ = self.mounted.set(Mounted {
             mount,
             writer: RefCell::new(writer),
             _handler: handler,
         });
+        send_mounted_events(&runtime, mounted_events);
         self.drain();
     }
 
@@ -124,9 +126,13 @@ impl Driver {
     }
 
     fn render(&self, vdom: &mut VirtualDom) {
-        let mut writer = self.mounted().writer.borrow_mut();
-        vdom.render_immediate(&mut *writer);
-        writer.interpreter.flush();
+        let runtime = vdom.runtime();
+        let mounted_events = {
+            let mut writer = self.mounted().writer.borrow_mut();
+            vdom.render_immediate(&mut *writer);
+            writer.flush()
+        };
+        send_mounted_events(&runtime, mounted_events);
     }
 }
 
@@ -139,6 +145,14 @@ fn walk_event_for_id(event: &web_sys::Event) -> Option<ElementId> {
             return Some(ElementId::from_raw(id.parse().ok()?));
         }
         current = current.parent_node()?;
+    }
+}
+
+fn send_mounted_events(runtime: &Rc<Runtime>, events: Vec<(ElementId, DomElement)>) {
+    for (id, element) in events {
+        let data = PlatformEventData::new(Box::new(element));
+        let event = Event::new(Rc::new(data) as Rc<dyn Any>, false);
+        runtime.handle_event("mounted", event, id);
     }
 }
 
@@ -157,10 +171,37 @@ impl Drop for Mounted {
 
 struct Writer {
     interpreter: Interpreter,
+    current_writing_id: ElementId,
+    queued_mounted_events: Vec<ElementId>,
+}
+
+impl Writer {
+    fn new(interpreter: Interpreter) -> Self {
+        Self {
+            interpreter,
+            current_writing_id: ElementId::from_raw(0),
+            queued_mounted_events: Vec::new(),
+        }
+    }
+
+    /// Flushes DOM mutations and returns the elements whose mount events are now ready.
+    fn flush(&mut self) -> Vec<(ElementId, DomElement)> {
+        self.interpreter.flush();
+        self.queued_mounted_events
+            .drain(..)
+            .filter_map(|id| {
+                let node = self.interpreter.base().get_node(id.raw() as u32);
+                node.dyn_ref::<DomElement>()
+                    .cloned()
+                    .map(|element| (id, element))
+            })
+            .collect()
+    }
 }
 
 impl WriteMutations for Writer {
     fn push_id(&mut self, id: ElementId) {
+        self.current_writing_id = id;
         self.interpreter.push_id(id.raw() as u32)
     }
 
@@ -238,18 +279,20 @@ impl WriteMutations for Writer {
     }
 
     fn add_event_listener(&mut self, name: &str) {
-        // `mounted` is not supported by this spike.
-        if name != "mounted" {
-            self.interpreter
-                .new_top_event_listener(name, event_bubbles(name) as u8);
+        if name == "mounted" {
+            self.queued_mounted_events.push(self.current_writing_id);
+            return;
         }
+        self.interpreter
+            .new_top_event_listener(name, event_bubbles(name) as u8);
     }
 
     fn remove_event_listener(&mut self, name: &str) {
-        if name != "mounted" {
-            self.interpreter
-                .remove_top_event_listener(name, event_bubbles(name) as u8);
+        if name == "mounted" {
+            return;
         }
+        self.interpreter
+            .remove_top_event_listener(name, event_bubbles(name) as u8);
     }
 
     fn remove(&mut self) {

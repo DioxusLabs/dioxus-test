@@ -48,6 +48,7 @@ pub fn inner_html(inner: impl Matcher<String>) -> impl Matcher<ResolvedElement> 
 ///     }
 /// }
 ///
+/// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
@@ -59,7 +60,7 @@ pub fn inner_html(inner: impl Matcher<String>) -> impl Matcher<ResolvedElement> 
 ///         .expect(attribute("my-attribute", some(eq("A value"))))
 ///         .immediately()
 /// }
-/// # attribute_value_is_present().unwrap();
+/// # #[cfg(not(target_arch = "wasm32"))] attribute_value_is_present().unwrap();
 /// ```
 ///
 /// When assertings its absence, use `none()`:
@@ -76,6 +77,7 @@ pub fn inner_html(inner: impl Matcher<String>) -> impl Matcher<ResolvedElement> 
 ///     }
 /// }
 ///
+/// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
@@ -87,7 +89,7 @@ pub fn inner_html(inner: impl Matcher<String>) -> impl Matcher<ResolvedElement> 
 ///         .expect(attribute("my-attribute", none()))
 ///         .immediately()
 /// }
-/// # attribute_value_is_absent().unwrap();
+/// # #[cfg(not(target_arch = "wasm32"))] attribute_value_is_absent().unwrap();
 /// ```
 pub fn attribute(
     name: impl AsRef<str>,
@@ -123,13 +125,14 @@ pub fn attribute(
 /// #[component]
 /// fn MyComponent() -> Element {
 ///     rsx! {
-///         div {
+///         input {
 ///             "data-testid": "input",
 ///             onkeydown: move |_| {}
 ///         }
 ///     }
 /// }
 ///
+/// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
 /// # /* Make sure this also compiles as a doctest.
 /// #[dioxus_test::test]
 /// # */
@@ -143,7 +146,7 @@ pub fn attribute(
 ///         .expect(has_focus())
 ///         .await
 /// }
-/// # tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(focus_gives_input_keyboard_focus());
+/// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(focus_gives_input_keyboard_focus());
 /// ```
 pub fn has_focus() -> impl Matcher<ResolvedElement> {
     struct HasFocusMatcher;
