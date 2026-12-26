@@ -8,7 +8,13 @@
 #![cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 
 use dioxus::prelude::*;
-use dioxus_html::{ImageData, Key, Modifiers, NamedKey};
+use dioxus_html::HasTransitionData;
+use dioxus_html::{
+    AnimationData, BeforeInputData, CancelData, ClipboardData, CompositionData, DragData,
+    ImageData, InteractionLocation, Key, MediaData, Modifiers, NamedKey, PointerData, ResizeData,
+    ScrollData, SelectionData, SerializedFormData, SerializedTransitionData, ToggleData,
+    TransitionData, VisibleData,
+};
 use dioxus_html::{PlatformEventData, SerializedMouseData};
 use dioxus_test::{
     DocumentTester, Role, TesterError, by_name, by_role, matchers::inner_html, render,
@@ -171,6 +177,196 @@ async fn image_load_is_readable_in_a_handler() -> dioxus_test::Result<()> {
     tester
         .query("#status")
         .expect(inner_html(eq("load:false")))
+        .await
+}
+
+#[dioxus_test::test]
+async fn animation_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
+    let tester = render(EventProbe);
+
+    dispatch("#t", &animation_event());
+
+    tester
+        .query("#last")
+        .expect(inner_html(eq("animationstart:fade:0.5")))
+        .await
+}
+
+#[dioxus_test::test]
+async fn transition_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
+    let tester = render(EventProbe);
+
+    dispatch("#t", &transition_event());
+
+    tester
+        .query("#last")
+        .expect(inner_html(eq("transitionend:opacity:0.25")))
+        .await
+}
+
+#[dioxus_test::test]
+async fn composition_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
+    let tester = render(EventProbe);
+
+    dispatch("#t", &composition_event());
+
+    tester
+        .query("#last")
+        .expect(inner_html(eq("compositionstart:ab")))
+        .await
+}
+
+#[dioxus_test::test]
+async fn before_input_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
+    let tester = render(EventProbe);
+    browser_element("#i")
+        .unchecked_into::<web_sys::HtmlInputElement>()
+        .set_value("xy");
+
+    dispatch("#i", &before_input_event());
+
+    tester
+        .query("#last")
+        .expect(inner_html(eq(r#"beforeinput:InsertText:Some("a"):xy"#)))
+        .await
+}
+
+#[dioxus_test::test]
+async fn clipboard_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
+    let tester = render(EventProbe);
+
+    dispatch("#t", &clipboard_event());
+
+    tester
+        .query("#last")
+        .expect(inner_html(eq(r#"paste:Some("hello")"#)))
+        .await
+}
+
+#[dioxus_test::test]
+async fn drag_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
+    let tester = render(EventProbe);
+
+    dispatch("#t", &drag_event());
+
+    tester
+        .query("#last")
+        .expect(inner_html(eq(r#"dragstart:5,7:Some("dragged")"#)))
+        .await
+}
+
+#[dioxus_test::test]
+async fn media_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
+    let tester = render(EventProbe);
+
+    dispatch("#t", &plain_event("play"));
+
+    tester.query("#last").expect(inner_html(eq("play"))).await
+}
+
+#[dioxus_test::test]
+async fn cancel_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
+    let tester = render(EventProbe);
+
+    dispatch("#t", &plain_event("cancel"));
+
+    tester.query("#last").expect(inner_html(eq("cancel"))).await
+}
+
+#[dioxus_test::test]
+async fn toggle_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
+    let tester = render(EventProbe);
+
+    dispatch("#t", &plain_event("toggle"));
+
+    tester.query("#last").expect(inner_html(eq("toggle"))).await
+}
+
+/// `auxclick` carries pointer data although its name does not contain `pointer`.
+#[dioxus_test::test]
+async fn auxclick_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
+    let tester = render(EventProbe);
+
+    dispatch("#t", &auxclick_event());
+
+    tester
+        .query("#last")
+        .expect(inner_html(eq("auxclick:7")))
+        .await
+}
+
+#[dioxus_test::test]
+async fn scroll_end_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
+    let tester = render(EventProbe);
+
+    dispatch("#t", &plain_event("scrollend"));
+
+    tester
+        .query("#last")
+        .expect(inner_html(eq("scrollend:0")))
+        .await
+}
+
+#[dioxus_test::test]
+async fn select_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
+    let tester = render(EventProbe);
+    let input = browser_element("#i").unchecked_into::<web_sys::HtmlInputElement>();
+    input.set_value("hello");
+    input.set_selection_range(1, 3).unwrap();
+
+    dispatch("#i", &plain_event("select"));
+
+    tester
+        .query("#last")
+        .expect(inner_html(eq("select:Some((1..3, None))")))
+        .await
+}
+
+/// The interpreter observes the element with a `ResizeObserver`, which reports as soon as it is
+/// attached.
+#[dioxus_test::test]
+async fn resize_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
+    let tester = render(ResizeProbe);
+
+    tester
+        .query("#last")
+        .expect(inner_html(eq("resize:124x74:100x50")))
+        .await
+}
+
+/// The interpreter observes the element with an `IntersectionObserver`, which reports as soon as it
+/// is attached.
+#[dioxus_test::test]
+async fn visible_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
+    let tester = render(VisibleProbe);
+
+    tester
+        .query("#last")
+        .expect(inner_html(eq("visible:true:1:100")))
+        .await
+}
+
+#[dioxus_test::test]
+async fn submit_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
+    let tester = render(FormProbe);
+
+    dispatch("#f", &plain_event("submit"));
+
+    tester
+        .query("#last")
+        .expect(inner_html(eq(r#"submit:[Text("1")]:true"#)))
+        .await
+}
+
+#[dioxus_test::test]
+async fn invalid_event_is_readable_in_a_handler() -> dioxus_test::Result<()> {
+    let tester = render(FormProbe);
+
+    dispatch("#r", &plain_event("invalid"));
+
+    tester
+        .query("#last")
+        .expect(inner_html(eq("invalid:false")))
         .await
 }
 
@@ -1065,6 +1261,80 @@ fn browser_element(css: &str) -> web_sys::Element {
         .unwrap()
 }
 
+/// Dispatches an event on the element in the browser, as the browser would.
+fn dispatch(css: &str, event: &web_sys::Event) {
+    browser_element(css).dispatch_event(event).unwrap();
+}
+
+/// An event with no data of its own. Whether it bubbles follows the event name, because the
+/// interpreter listens at the root for the events which bubble.
+fn plain_event(name: &str) -> web_sys::Event {
+    let init = web_sys::EventInit::new();
+    init.set_bubbles(dioxus_html::event_bubbles(name));
+    web_sys::Event::new_with_event_init_dict(name, &init).unwrap()
+}
+
+fn animation_event() -> web_sys::AnimationEvent {
+    let init = web_sys::AnimationEventInit::new();
+    init.set_animation_name("fade");
+    init.set_elapsed_time(0.5);
+    init.set_bubbles(true);
+    web_sys::AnimationEvent::new_with_event_init_dict("animationstart", &init).unwrap()
+}
+
+fn transition_event() -> web_sys::TransitionEvent {
+    let init = web_sys::TransitionEventInit::new();
+    init.set_property_name("opacity");
+    init.set_elapsed_time(0.25);
+    init.set_bubbles(true);
+    web_sys::TransitionEvent::new_with_event_init_dict("transitionend", &init).unwrap()
+}
+
+fn composition_event() -> web_sys::CompositionEvent {
+    let init = web_sys::CompositionEventInit::new();
+    init.set_data("ab");
+    init.set_bubbles(true);
+    web_sys::CompositionEvent::new_with_event_init_dict("compositionstart", &init).unwrap()
+}
+
+fn before_input_event() -> web_sys::InputEvent {
+    let init = web_sys::InputEventInit::new();
+    init.set_input_type("insertText");
+    init.set_data(Some("a"));
+    init.set_bubbles(true);
+    web_sys::InputEvent::new_with_event_init_dict("beforeinput", &init).unwrap()
+}
+
+fn clipboard_event() -> web_sys::ClipboardEvent {
+    let init = web_sys::ClipboardEventInit::new();
+    init.set_clipboard_data(Some(&data_transfer("hello")));
+    init.set_bubbles(true);
+    web_sys::ClipboardEvent::new_with_event_init_dict("paste", &init).unwrap()
+}
+
+fn drag_event() -> web_sys::DragEvent {
+    let init = web_sys::DragEventInit::new();
+    init.set_data_transfer(Some(&data_transfer("dragged")));
+    init.set_client_x(5);
+    init.set_client_y(7);
+    init.set_bubbles(true);
+    web_sys::DragEvent::new_with_event_init_dict("dragstart", &init).unwrap()
+}
+
+fn auxclick_event() -> web_sys::PointerEvent {
+    let init = web_sys::PointerEventInit::new();
+    init.set_pointer_id(7);
+    init.set_button(1);
+    init.set_bubbles(true);
+    web_sys::PointerEvent::new_with_event_init_dict("auxclick", &init).unwrap()
+}
+
+fn data_transfer(text: &str) -> web_sys::DataTransfer {
+    let transfer = web_sys::DataTransfer::new().unwrap();
+    transfer.set_data("text/plain", text).unwrap();
+    transfer
+}
+
 #[component]
 fn Counter() -> Element {
     let mut count = use_signal(|| 0);
@@ -1165,6 +1435,136 @@ fn ImageStatus(src: String) -> Element {
             onerror: move |e: Event<ImageData>| status.set(format!("error:{}", e.load_error())),
         }
         pre { id: "status", "{status}" }
+    }
+}
+
+/// Records what the handler for each kind of event reads from its event.
+#[component]
+fn EventProbe() -> Element {
+    let mut last = use_signal(String::new);
+    rsx! {
+        div {
+            id: "t",
+            onanimationstart: move |e: Event<AnimationData>| {
+                last.set(format!("animationstart:{}:{}", e.animation_name(), e.elapsed_time()))
+            },
+            ontransitionend: move |e: Event<TransitionData>| {
+                // `TransitionData` has no accessors, so read the payload it carries.
+                let data = e.downcast::<SerializedTransitionData>().unwrap();
+                last.set(format!(
+                    "transitionend:{}:{}",
+                    data.property_name(),
+                    data.elapsed_time()
+                ))
+            },
+            oncompositionstart: move |e: Event<CompositionData>| {
+                last.set(format!("compositionstart:{}", e.data().data()))
+            },
+            onpaste: move |e: Event<ClipboardData>| {
+                last.set(format!("paste:{:?}", e.data_transfer().get_as_text()))
+            },
+            ondragstart: move |e: Event<DragData>| {
+                let at = e.client_coordinates();
+                last.set(format!(
+                    "dragstart:{},{}:{:?}",
+                    at.x,
+                    at.y,
+                    e.data_transfer().get_as_text()
+                ))
+            },
+            onplay: move |_: Event<MediaData>| last.set("play".to_string()),
+            oncancel: move |_: Event<CancelData>| last.set("cancel".to_string()),
+            ontoggle: move |_: Event<ToggleData>| last.set("toggle".to_string()),
+            onauxclick: move |e: Event<PointerData>| {
+                last.set(format!("auxclick:{}", e.pointer_id()))
+            },
+            onscrollend: move |e: Event<ScrollData>| {
+                last.set(format!("scrollend:{}", e.scroll_top()))
+            },
+        }
+        input {
+            id: "i",
+            onbeforeinput: move |e: Event<BeforeInputData>| {
+                last.set(format!(
+                    "beforeinput:{:?}:{:?}:{}",
+                    e.input_type(),
+                    e.data().data(),
+                    e.value()
+                ))
+            },
+            onselect: move |e: Event<SelectionData>| {
+                last.set(format!(
+                    "select:{:?}",
+                    e.selection().map(|selection| (selection.range(), selection.direction()))
+                ))
+            },
+        }
+        pre { id: "last", "{last}" }
+    }
+}
+
+#[component]
+fn ResizeProbe() -> Element {
+    let mut last = use_signal(String::new);
+    rsx! {
+        div {
+            style: "width:100px;height:50px;padding:10px;border:2px solid",
+            onresize: move |e: Event<ResizeData>| {
+                let border = e.get_border_box_size().unwrap();
+                let content = e.get_content_box_size().unwrap();
+                last.set(format!(
+                    "resize:{}x{}:{}x{}",
+                    border.width, border.height, content.width, content.height
+                ))
+            },
+        }
+        pre { id: "last", "{last}" }
+    }
+}
+
+#[component]
+fn VisibleProbe() -> Element {
+    let mut last = use_signal(String::new);
+    rsx! {
+        div {
+            style: "width:100px;height:50px",
+            onvisible: move |e: Event<VisibleData>| {
+                last.set(format!(
+                    "visible:{}:{}:{}",
+                    e.is_intersecting().unwrap(),
+                    e.get_intersection_ratio().unwrap(),
+                    e.get_bounding_client_rect().unwrap().size.width
+                ))
+            },
+        }
+        pre { id: "last", "{last}" }
+    }
+}
+
+/// The form is valid. The required input is outside it, so that it does not make the form invalid.
+/// `FormData::valid` only reports whether the value is empty, so the handlers read the validity
+/// which the payload carries.
+#[component]
+fn FormProbe() -> Element {
+    let mut last = use_signal(String::new);
+    rsx! {
+        form {
+            id: "f",
+            onsubmit: move |e: Event<FormData>| {
+                let valid = e.downcast::<SerializedFormData>().unwrap().valid;
+                last.set(format!("submit:{:?}:{}", e.get("a"), valid))
+            },
+            input { name: "a", value: "1" }
+        }
+        input {
+            id: "r",
+            required: true,
+            oninvalid: move |e: Event<FormData>| {
+                let valid = e.downcast::<SerializedFormData>().unwrap().valid;
+                last.set(format!("invalid:{valid}"))
+            },
+        }
+        pre { id: "last", "{last}" }
     }
 }
 
