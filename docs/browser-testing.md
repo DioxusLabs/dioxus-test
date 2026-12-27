@@ -1,47 +1,21 @@
 # Running tests in a browser
 
 This guide explains how to run `dioxus-test` tests on the Web platform against a real browser DOM,
-using headless Firefox or Chromium.
+using headless Firefox or Chromium. It runs them with
+[`wasm-pack`](https://rustwasm.github.io/docs/wasm-pack/commands/test.html), which is how the
+`wasm-bindgen` guide recommends running `wasm-bindgen-test` tests. To run them with `cargo test` and
+the `wasm-bindgen` test runner directly, see [Without `wasm-pack`](#without-wasm-pack).
 
 ## Prerequisites
 
-Install the WebAssembly target:
+Install the WebAssembly target and `wasm-pack`:
 
 ```sh
 rustup target add wasm32-unknown-unknown
+cargo install wasm-pack
 ```
 
-Install the test runner, using the version of `wasm-bindgen` in your `Cargo.lock`. For this
-repository, that is currently 0.2.130:
-
-```sh
-cargo install wasm-bindgen-cli --version 0.2.130 --locked
-```
-
-If you already have a different version installed and need to keep that, see
-[Troubleshooting](#troubleshooting).
-
-Install a browser and its matching WebDriver:
-
-| Browser | WebDriver | Environment variable |
-| --- | --- | --- |
-| Firefox | `geckodriver` | `GECKODRIVER` |
-| Chromium | `chromedriver` | `CHROMEDRIVER` |
-
-The WebDriver must be compatible with the installed browser. Set the corresponding environment
-variable to the driver's executable path when running the tests.
-
-## Configure the test runner
-
-This repository's `.cargo/config.toml` selects the runner for the wasm target:
-
-```toml
-[target.wasm32-unknown-unknown]
-runner = "wasm-bindgen-test-runner"
-```
-
-A downstream workspace needs the same configuration. Run Cargo from the workspace containing that
-configuration so it can discover the file.
+Install Firefox or Chrome or Chromium.
 
 ## Write browser-compatible tests
 
@@ -81,6 +55,52 @@ The macro emits the browser configuration itself. There is no need to add a sepa
 
 ## Run the tests
 
+Run all test targets in headless Firefox or in headless Chrome or Chromium:
+
+```sh
+wasm-pack test --headless --firefox
+wasm-pack test --headless --chrome
+```
+
+See the
+[`wasm-pack test` documentation](https://rustwasm.github.io/docs/wasm-pack/commands/test.html) for
+the other options, such as selecting test binaries or using your own WebDriver.
+
+`wasm-pack test` does not run doctests. To run those in the browser, use
+[Without `wasm-pack`](#without-wasm-pack).
+
+## Without `wasm-pack`
+
+You can also run the tests with `cargo test` and the `wasm-bindgen` test runner, which is what this
+repository's CI does. You then install and configure what `wasm-pack` would otherwise handle.
+
+Install the runner, using the version of `wasm-bindgen` in your `Cargo.lock`. For this repository,
+that is currently 0.2.130:
+
+```sh
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
+```
+
+Install a browser and its matching WebDriver:
+
+| Browser | WebDriver | Environment variable |
+| --- | --- | --- |
+| Firefox | `geckodriver` | `GECKODRIVER` |
+| Chromium | `chromedriver` | `CHROMEDRIVER` |
+
+The WebDriver must be compatible with the installed browser. Set the corresponding environment
+variable to the driver's executable path when running the tests.
+
+Select the runner for the wasm target in `.cargo/config.toml`, as this repository does:
+
+```toml
+[target.wasm32-unknown-unknown]
+runner = "wasm-bindgen-test-runner"
+```
+
+A downstream workspace needs the same configuration. Run Cargo from the workspace containing that
+configuration so it can discover the file.
+
 Run all test targets in headless Firefox:
 
 ```sh
@@ -114,15 +134,16 @@ installing the matching runner and selecting each browser's preinstalled WebDriv
 
 ## Troubleshooting
 
-- **The runner reports a different `wasm-bindgen` schema version.** Install the version of
-  `wasm-bindgen-cli` which the error message names. To keep the version you already have for
-  another project, install this one into the project and point Cargo to it:
+- **The browser or WebDriver does not start.** Check the browser installation. With `wasm-pack`, see
+  its documentation for choosing a driver. Without it, set `GECKODRIVER` or `CHROMEDRIVER` to the
+  correct executable path.
+- **Without `wasm-pack`: the runner reports a different `wasm-bindgen` schema version.** Install the
+  version of `wasm-bindgen-cli` which the error message names. To keep the version you already have
+  for another project, install this one into the project and point Cargo to it:
 
   ```sh
   cargo install wasm-bindgen-cli --version 0.2.130 --locked --root target/wasm-bindgen
   export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER="$PWD/target/wasm-bindgen/bin/wasm-bindgen-test-runner"
   ```
-- **The runner cannot start the browser or WebDriver.** Check the browser installation and set
-  `GECKODRIVER` or `CHROMEDRIVER` to the correct executable path.
-- **Tests run under Node.js instead of a browser.** Check that the target is
+- **Without `wasm-pack`: tests run under Node.js instead of a browser.** Check that the target is
   `wasm32-unknown-unknown` and that Cargo discovers the runner configuration above.
