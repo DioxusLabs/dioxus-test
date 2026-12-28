@@ -158,6 +158,41 @@ async fn input_value_is_readable_in_a_handler() -> dioxus_test::Result<()> {
     tester.query("#echo").expect(inner_html(eq("hello"))).await
 }
 
+#[dioxus_test::test]
+async fn checking_a_checkbox_reports_it_as_checked_to_a_handler() -> dioxus_test::Result<()> {
+    let tester = render(CheckboxEcho);
+
+    tester.query("#unchecked").click().await?;
+
+    tester
+        .query("#echo")
+        .expect(inner_html(eq("true true")))
+        .await
+}
+
+#[dioxus_test::test]
+async fn unchecking_a_checkbox_reports_it_as_unchecked_to_a_handler() -> dioxus_test::Result<()> {
+    let tester = render(CheckboxEcho);
+
+    tester.query("#checked").click().await?;
+
+    tester
+        .query("#echo")
+        .expect(inner_html(eq("false false")))
+        .await
+}
+
+/// `input()` cannot choose an option, so the test fires `change` on a select whose second option is
+/// selected.
+#[dioxus_test::test]
+async fn select_value_is_readable_in_a_handler() -> dioxus_test::Result<()> {
+    let tester = render(SelectEcho);
+
+    dispatch(&tester, "#s", &plain_event("change"));
+
+    tester.query("#echo").expect(inner_html(eq("second"))).await
+}
+
 /// The browser fires `error` itself when an image cannot be decoded. The handler reads it as image
 /// data.
 #[dioxus_test::test]
@@ -1423,6 +1458,30 @@ fn ValueEcho() -> Element {
     let mut value = use_signal(String::new);
     rsx! {
         input { id: "i", oninput: move |e: Event<FormData>| value.set(e.value()) }
+        pre { id: "echo", "{value}" }
+    }
+}
+
+/// Shows the value and the checked state which the handler reads from a checkbox.
+#[component]
+fn CheckboxEcho() -> Element {
+    let mut state = use_signal(String::new);
+    let echo = move |e: Event<FormData>| state.set(format!("{} {}", e.value(), e.checked()));
+    rsx! {
+        input { id: "unchecked", r#type: "checkbox", onchange: echo }
+        input { id: "checked", r#type: "checkbox", checked: true, onchange: echo }
+        pre { id: "echo", "{state}" }
+    }
+}
+
+#[component]
+fn SelectEcho() -> Element {
+    let mut value = use_signal(String::new);
+    rsx! {
+        select { id: "s", onchange: move |e: Event<FormData>| value.set(e.value()),
+            option { value: "first", "First" }
+            option { value: "second", selected: true, "Second" }
+        }
         pre { id: "echo", "{value}" }
     }
 }

@@ -322,17 +322,22 @@ pub(super) fn platform_data(name: &str, event: &web_sys::Event) -> PlatformEvent
     PlatformEventData::new(Box::new(data))
 }
 
-/// The value of the text control the event was dispatched on.
+/// The value of the form control the event was dispatched on. As in `dioxus-web`, a checkbox
+/// reports whether it is checked, which is what `FormData::checked` reads.
 fn target_value(event: &web_sys::Event) -> String {
     event
         .target()
         .and_then(|t| {
             t.dyn_ref::<web_sys::HtmlInputElement>()
-                .map(|i| i.value())
+                .map(|i| match i.type_().as_str() {
+                    "checkbox" => i.checked().to_string(),
+                    _ => i.value(),
+                })
                 .or_else(|| {
                     t.dyn_ref::<web_sys::HtmlTextAreaElement>()
                         .map(|a| a.value())
                 })
+                .or_else(|| t.dyn_ref::<web_sys::HtmlSelectElement>().map(|s| s.value()))
         })
         .unwrap_or_default()
 }
