@@ -11,9 +11,9 @@ use dioxus::prelude::*;
 use dioxus_html::HasTransitionData;
 use dioxus_html::{
     AnimationData, BeforeInputData, CancelData, ClipboardData, CompositionData, DragData,
-    ImageData, InteractionLocation, Key, MediaData, Modifiers, NamedKey, PointerData, ResizeData,
-    ScrollData, SelectionData, SerializedFormData, SerializedTransitionData, ToggleData,
-    TransitionData, VisibleData,
+    FormValue, ImageData, InteractionLocation, Key, MediaData, Modifiers, NamedKey, PointerData,
+    ResizeData, ScrollData, SelectionData, SerializedFormData, SerializedTransitionData,
+    ToggleData, TransitionData, VisibleData,
 };
 use dioxus_html::{PlatformEventData, SerializedMouseData};
 use dioxus_test::{
@@ -182,15 +182,17 @@ async fn unchecking_a_checkbox_reports_it_as_unchecked_to_a_handler() -> dioxus_
         .await
 }
 
-/// `input()` cannot choose an option, so the test fires `change` on a select whose second option is
-/// selected.
 #[dioxus_test::test]
-async fn select_value_is_readable_in_a_handler() -> dioxus_test::Result<()> {
-    let tester = render(SelectEcho);
+async fn every_selected_option_of_a_multiple_select_is_readable_in_a_handler()
+-> dioxus_test::Result<()> {
+    let tester = render(MultipleSelectEcho);
 
     dispatch(&tester, "#s", &plain_event("change"));
 
-    tester.query("#echo").expect(inner_html(eq("second"))).await
+    tester
+        .query("#echo")
+        .expect(inner_html(eq("fruit=apple fruit=cherry")))
+        .await
 }
 
 /// The browser fires `error` itself when an image cannot be decoded. The handler reads it as image
@@ -1475,14 +1477,31 @@ fn CheckboxEcho() -> Element {
 }
 
 #[component]
-fn SelectEcho() -> Element {
-    let mut value = use_signal(String::new);
+fn MultipleSelectEcho() -> Element {
+    let mut entries = use_signal(Vec::<String>::new);
     rsx! {
-        select { id: "s", onchange: move |e: Event<FormData>| value.set(e.value()),
-            option { value: "first", "First" }
-            option { value: "second", selected: true, "Second" }
+        select {
+            id: "s",
+            name: "fruit",
+            multiple: true,
+            onchange: move |e: Event<FormData>| {
+                entries
+                    .set(
+                        e
+                            .values()
+                            .into_iter()
+                            .filter_map(|(name, value)| match value {
+                                FormValue::Text(text) => Some(format!("{name}={text}")),
+                                FormValue::File(_) => None,
+                            })
+                            .collect(),
+                    )
+            },
+            option { value: "apple", selected: true, "Apple" }
+            option { value: "banana", "Banana" }
+            option { value: "cherry", selected: true, "Cherry" }
         }
-        pre { id: "echo", "{value}" }
+        pre { id: "echo", "{entries.read().join(\" \")}" }
     }
 }
 

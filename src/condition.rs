@@ -1228,6 +1228,9 @@ impl<'vdom, Q: Query + Clone + 'vdom> ElementCondition<'vdom, Q> {
     /// This does not respect keyboard focus. It operates as though the focus were switched to the
     /// matching element, then the data input, then the focus restored to its previous element.
     ///
+    /// On a `<select>`, `text` is the value of the option to choose, and a `change` event follows
+    /// the `input` event, as when a user chooses an option.
+    ///
     /// ```
     /// # use dioxus::prelude::*;
     /// # use dioxus_test::{matchers::{eq, inner_html}, render, by_testid};

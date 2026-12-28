@@ -135,8 +135,8 @@ pub trait Backend {
     /// Requests keyboard focus for `node`.
     fn focus(&self, node: &NodeHandle) -> crate::Result<()>;
 
-    /// Sets a text control's value to `text`, where supported, and dispatches an `input` event
-    /// directly to `node`.
+    /// Sets the value of a control to `text`, where supported, and dispatches an `input` event
+    /// directly to `node`. A `<select>` then also gets a `change` event.
     fn input(&self, node: &NodeHandle, text: String) -> crate::Result<()>;
 
     /// Delivers `event` to the Dioxus element represented by `node` under `name`.

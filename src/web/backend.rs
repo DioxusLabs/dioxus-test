@@ -368,15 +368,27 @@ impl Backend for WebBackend {
 
     fn input(&self, node: &NodeHandle, text: String) -> crate::Result<()> {
         let element = self.element(node);
+        let mut names: &[&str] = &["input"];
         if let Some(input) = element.dyn_ref::<web_sys::HtmlInputElement>() {
             input.set_value(&text);
         } else if let Some(area) = element.dyn_ref::<web_sys::HtmlTextAreaElement>() {
             area.set_value(&text);
+        } else if let Some(select) = element.dyn_ref::<web_sys::HtmlSelectElement>() {
+            select.set_value(&text);
+            // A user who chooses an option fires `change` as well as `input`.
+            names = &["input", "change"];
+        } else if element
+            .dyn_ref::<web_sys::HtmlElement>()
+            .is_some_and(|element| element.is_content_editable())
+        {
+            set_editable_text(element, &text);
         }
         let init = web_sys::EventInit::new();
         init.set_bubbles(true);
-        let event = web_sys::Event::new_with_event_init_dict("input", &init).unwrap();
-        element.dispatch_event(&event).unwrap();
+        for name in names {
+            let event = web_sys::Event::new_with_event_init_dict(name, &init).unwrap();
+            element.dispatch_event(&event).unwrap();
+        }
         self.driver.drain();
         Ok(())
     }
@@ -810,5 +822,18 @@ impl WebBackend {
             }
             current = element.parent_element();
         }
+    }
+}
+
+/// Replaces the text of a `contenteditable` element. Typing edits the text node which is there,
+/// and the app updates that node, so it is kept rather than replaced.
+fn set_editable_text(element: &Element, text: &str) {
+    match element.first_child() {
+        Some(child)
+            if child.node_type() == web_sys::Node::TEXT_NODE && child.next_sibling().is_none() =>
+        {
+            child.set_node_value(Some(text));
+        }
+        _ => element.set_text_content(Some(text)),
     }
 }

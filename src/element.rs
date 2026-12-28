@@ -1806,4 +1806,56 @@ mod tests {
             eq((80.0, 80.0, 160.0, 160.0))
         )
     }
+
+    #[dioxus_test::test]
+    async fn input_on_a_select_reports_the_chosen_value_as_input_and_change() -> Result<()> {
+        #[component]
+        fn MyComponent() -> Element {
+            let mut events = use_signal(Vec::<String>::new);
+            rsx! {
+                select {
+                    "data-testid": "select",
+                    oninput: move |e| events.write().push(format!("input:{}", e.value())),
+                    onchange: move |e| events.write().push(format!("change:{}", e.value())),
+                    option { value: "first", "First" }
+                    option { value: "second", "Second" }
+                }
+                div { "data-testid": "events", "{events.read().join(\" \")}" }
+            }
+        }
+        let tester = render(MyComponent);
+
+        tester.query(by_testid("select")).input("second").await?;
+
+        tester
+            .query(by_testid("events"))
+            .expect(inner_html(eq("input:second change:second")))
+            .await
+    }
+
+    /// The app renders into the element which was typed in, so typing must not replace the text
+    /// node which the app updates.
+    #[dioxus_test::test]
+    async fn input_on_a_contenteditable_element_leaves_the_app_able_to_update_it() -> Result<()> {
+        #[component]
+        fn MyComponent() -> Element {
+            let mut text = use_signal(|| "draft".to_string());
+            rsx! {
+                div {
+                    "data-testid": "editor",
+                    contenteditable: true,
+                    oninput: move |e| text.set(e.value().to_uppercase()),
+                    "{text}"
+                }
+            }
+        }
+        let tester = render(MyComponent);
+
+        tester.query(by_testid("editor")).input("typed").await?;
+
+        tester
+            .query(by_testid("editor"))
+            .expect(inner_html(eq("TYPED")))
+            .await
+    }
 }

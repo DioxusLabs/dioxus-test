@@ -187,7 +187,7 @@ pub(super) fn platform_data(name: &str, event: &web_sys::Event) -> PlatformEvent
         return PlatformEventData::new(Box::new(SerializedFocusData::default()));
     }
     if matches!(name, "input" | "change") {
-        let data = SerializedFormData::new(target_value(event), Vec::new());
+        let data = SerializedFormData::new(target_value(event), selected_options(event));
         return PlatformEventData::new(Box::new(data));
     }
     if matches!(name, "submit" | "reset" | "invalid") {
@@ -322,8 +322,9 @@ pub(super) fn platform_data(name: &str, event: &web_sys::Event) -> PlatformEvent
     PlatformEventData::new(Box::new(data))
 }
 
-/// The value of the form control the event was dispatched on. As in `dioxus-web`, a checkbox
-/// reports whether it is checked, which is what `FormData::checked` reads.
+/// The value of the element the event was dispatched on, as `dioxus-web` reads it: whether a
+/// checkbox is checked, which is what `FormData::checked` reads; the value of any other form
+/// control; and otherwise the text content, which is what a `contenteditable` element holds.
 fn target_value(event: &web_sys::Event) -> String {
     event
         .target()
@@ -338,8 +339,36 @@ fn target_value(event: &web_sys::Event) -> String {
                         .map(|a| a.value())
                 })
                 .or_else(|| t.dyn_ref::<web_sys::HtmlSelectElement>().map(|s| s.value()))
+                .or_else(|| {
+                    t.dyn_ref::<web_sys::HtmlElement>()
+                        .and_then(|e| e.text_content())
+                })
         })
         .unwrap_or_default()
+}
+
+/// One entry for each selected option of the `<select>` the event was dispatched on, keyed by the
+/// name of the `<select>`. Other targets have none.
+fn selected_options(event: &web_sys::Event) -> Vec<dioxus_html::SerializedFormObject> {
+    let Some(select) = event
+        .target()
+        .and_then(|target| target.dyn_into::<web_sys::HtmlSelectElement>().ok())
+    else {
+        return Vec::new();
+    };
+    let options = select.query_selector_all("option:checked").unwrap();
+    (0..options.length())
+        .filter_map(|index| options.item(index))
+        .map(|option| dioxus_html::SerializedFormObject {
+            key: select.name(),
+            text: Some(
+                option
+                    .unchecked_into::<web_sys::HtmlOptionElement>()
+                    .value(),
+            ),
+            file: None,
+        })
+        .collect()
 }
 
 /// The text entries of the form which received a `submit` or `reset` event. The data is valid
