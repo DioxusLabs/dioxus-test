@@ -1,10 +1,3 @@
-//! A driver which owns the `VirtualDom` and the render loop, instead of handing both to
-//! `dioxus_web::run`. This gives the same semantics as the native backend: a synchronous build,
-//! and a `pump()` which performs exactly one round of work.
-//!
-//! The mutation writer and the event handler are adapted from `dioxus-web` 0.8.0-alpha.4
-//! (`mutations.rs`, `dom.rs`), because `WebsysDom` is private to that crate.
-
 use super::events::{WebEventConverter, platform_data};
 use dioxus::core::{BorrowedAttributeValue, ElementId, Event, Runtime, VirtualDom, WriteMutations};
 use dioxus_html::{PlatformEventData, event_bubbles};
@@ -18,6 +11,14 @@ use std::{
 use wasm_bindgen::{JsCast, closure::Closure};
 use web_sys::Element as DomElement;
 
+/// A driver which owns the `VirtualDom` and the render loop, instead of handing both to
+/// `dioxus_web::run`.
+///
+/// This gives the same semantics as the native backend: a synchronous build, and a `pump()` which
+/// performs exactly one round of work.
+///
+/// The mutation writer and the event handler are adapted from `dioxus-web` 0.8.0-alpha.4
+/// (`mutations.rs`, `dom.rs`), because `WebsysDom` is private to that crate.
 pub(super) struct Driver {
     vdom: RefCell<VirtualDom>,
     mounted: OnceCell<Mounted>,

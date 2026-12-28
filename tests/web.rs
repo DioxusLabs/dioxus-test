@@ -11,9 +11,9 @@ use dioxus::prelude::*;
 use dioxus_html::HasTransitionData;
 use dioxus_html::{
     AnimationData, BeforeInputData, CancelData, ClipboardData, CompositionData, DragData,
-    ImageData, InteractionLocation, Key, MediaData, Modifiers, NamedKey, PointerData, ResizeData,
-    ScrollData, SelectionData, SerializedFormData, SerializedTransitionData, ToggleData,
-    TransitionData, VisibleData,
+    FormValue, ImageData, InteractionLocation, Key, MediaData, Modifiers, NamedKey, PointerData,
+    ResizeData, ScrollData, SelectionData, SerializedFormData, SerializedTransitionData,
+    ToggleData, TransitionData, VisibleData,
 };
 use dioxus_html::{PlatformEventData, SerializedMouseData};
 use dioxus_test::{
@@ -156,6 +156,43 @@ async fn input_value_is_readable_in_a_handler() -> dioxus_test::Result<()> {
     tester.query("#i").input("hello").await?;
 
     tester.query("#echo").expect(inner_html(eq("hello"))).await
+}
+
+#[dioxus_test::test]
+async fn checking_a_checkbox_reports_it_as_checked_to_a_handler() -> dioxus_test::Result<()> {
+    let tester = render(CheckboxEcho);
+
+    tester.query("#unchecked").click().await?;
+
+    tester
+        .query("#echo")
+        .expect(inner_html(eq("true true")))
+        .await
+}
+
+#[dioxus_test::test]
+async fn unchecking_a_checkbox_reports_it_as_unchecked_to_a_handler() -> dioxus_test::Result<()> {
+    let tester = render(CheckboxEcho);
+
+    tester.query("#checked").click().await?;
+
+    tester
+        .query("#echo")
+        .expect(inner_html(eq("false false")))
+        .await
+}
+
+#[dioxus_test::test]
+async fn every_selected_option_of_a_multiple_select_is_readable_in_a_handler()
+-> dioxus_test::Result<()> {
+    let tester = render(MultipleSelectEcho);
+
+    dispatch(&tester, "#s", &plain_event("change"));
+
+    tester
+        .query("#echo")
+        .expect(inner_html(eq("fruit=apple fruit=cherry")))
+        .await
 }
 
 /// The browser fires `error` itself when an image cannot be decoded. The handler reads it as image
@@ -1424,6 +1461,47 @@ fn ValueEcho() -> Element {
     rsx! {
         input { id: "i", oninput: move |e: Event<FormData>| value.set(e.value()) }
         pre { id: "echo", "{value}" }
+    }
+}
+
+/// Shows the value and the checked state which the handler reads from a checkbox.
+#[component]
+fn CheckboxEcho() -> Element {
+    let mut state = use_signal(String::new);
+    let echo = move |e: Event<FormData>| state.set(format!("{} {}", e.value(), e.checked()));
+    rsx! {
+        input { id: "unchecked", r#type: "checkbox", onchange: echo }
+        input { id: "checked", r#type: "checkbox", checked: true, onchange: echo }
+        pre { id: "echo", "{state}" }
+    }
+}
+
+#[component]
+fn MultipleSelectEcho() -> Element {
+    let mut entries = use_signal(Vec::<String>::new);
+    rsx! {
+        select {
+            id: "s",
+            name: "fruit",
+            multiple: true,
+            onchange: move |e: Event<FormData>| {
+                entries
+                    .set(
+                        e
+                            .values()
+                            .into_iter()
+                            .filter_map(|(name, value)| match value {
+                                FormValue::Text(text) => Some(format!("{name}={text}")),
+                                FormValue::File(_) => None,
+                            })
+                            .collect(),
+                    )
+            },
+            option { value: "apple", selected: true, "Apple" }
+            option { value: "banana", "Banana" }
+            option { value: "cherry", selected: true, "Cherry" }
+        }
+        pre { id: "echo", "{entries.read().join(\" \")}" }
     }
 }
 

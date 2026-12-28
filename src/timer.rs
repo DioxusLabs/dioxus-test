@@ -55,21 +55,25 @@ async fn sleep(duration: Duration) {
 mod tests {
     use super::{Elapsed, timeout};
     use std::{future::pending, time::Duration};
+    use test_that::prelude::*;
 
     #[dioxus_test::test]
-    async fn returns_the_output_of_a_future_which_is_ready() {
-        assert_eq!(timeout(Duration::from_secs(60), async { 42 }).await, Ok(42));
+    async fn returns_the_output_of_a_future_which_is_ready() -> TestResult<()> {
+        verify_that!(
+            timeout(Duration::from_secs(60), async { 42 }).await,
+            ok(eq(42))
+        )
     }
 
     #[dioxus_test::test]
-    async fn returns_elapsed_when_the_future_does_not_complete_in_time() {
+    async fn returns_elapsed_when_the_future_does_not_complete_in_time() -> TestResult<()> {
         let result = timeout(Duration::from_millis(10), pending::<()>()).await;
 
-        assert_eq!(result, Err(Elapsed));
+        verify_that!(result, err(eq(Elapsed)))
     }
 
     #[dioxus_test::test]
-    async fn prefers_a_ready_future_over_a_zero_length_deadline() {
-        assert_eq!(timeout(Duration::ZERO, async { 42 }).await, Ok(42));
+    async fn prefers_a_ready_future_over_a_zero_length_deadline() -> TestResult<()> {
+        verify_that!(timeout(Duration::ZERO, async { 42 }).await, ok(eq(42)))
     }
 }

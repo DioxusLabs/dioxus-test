@@ -425,14 +425,40 @@ impl Backend for NativeBackend {
     }
 
     fn input(&self, node: &NodeHandle, text: String) -> crate::Result<()> {
-        let event = Event::new(
-            Rc::new(PlatformEventData::new(synthetic_form_event(text, vec![]))),
-            true,
-        );
-        self.send_event(node, "input", event)
+        let is_select = resolve(&self.document().inner(), node)
+            .element_data()
+            .is_some_and(|element| *element.name.local == *"select");
+        // A user who chooses an option fires `change` as well as `input`.
+        let names: &[&str] = if is_select {
+            &["input", "change"]
+        } else {
+            &["input"]
+        };
+        // As in a browser, the app does not render between the two events.
+        for name in names {
+            let data = synthetic_form_event(text.clone(), vec![]);
+            let event = Event::new(Rc::new(PlatformEventData::new(data)), true);
+            self.handle_event(node, name, event)?;
+        }
+        self.settle(self.document_mut());
+        Ok(())
     }
 
     fn send_event(
+        &self,
+        node: &NodeHandle,
+        name: &str,
+        event: Event<PlatformEventData>,
+    ) -> crate::Result<()> {
+        self.handle_event(node, name, event)?;
+        self.settle(self.document_mut());
+        Ok(())
+    }
+}
+
+impl NativeBackend {
+    /// Runs the app's handlers for an event on `node`, without rendering afterwards.
+    fn handle_event(
         &self,
         node: &NodeHandle,
         name: &str,
@@ -445,12 +471,11 @@ impl Backend for NativeBackend {
                 self.outer_html(node),
             ));
         };
-        let document = self.document_mut();
-        document
-            .vdom
-            .runtime()
-            .handle_event(name, Event::new(event.data, propagates), element_id);
-        self.settle(document);
+        self.document_mut().vdom.runtime().handle_event(
+            name,
+            Event::new(event.data, propagates),
+            element_id,
+        );
         Ok(())
     }
 }
