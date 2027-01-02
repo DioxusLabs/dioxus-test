@@ -181,6 +181,20 @@ impl Backend for WebBackend {
             .attribute(name)
     }
 
+    fn value(&self, node: &NodeHandle) -> Option<String> {
+        let element = node
+            .downcast_ref::<super::WebNode>()
+            .expect("the handle comes from a different backend")
+            .element()?;
+        if let Some(input_element) = element.dyn_ref::<web_sys::HtmlInputElement>() {
+            Some(input_element.value())
+        } else if let Some(textarea_element) = element.dyn_ref::<web_sys::HtmlTextAreaElement>() {
+            Some(textarea_element.value())
+        } else {
+            None
+        }
+    }
+
     fn has_focus(&self, node: &NodeHandle) -> bool {
         self.document()
             .active_element()

@@ -265,6 +265,30 @@ impl Backend for NativeBackend {
             .map(|attr| attr.value.clone())
     }
 
+    fn value(&self, node: &NodeHandle) -> Option<String> {
+        let document = self.document();
+        let inner = document.inner();
+        let resolved = resolve(&inner, node);
+        let element_data = resolved.element_data()?;
+        let tag = &*element_data.name.local;
+
+        if !matches!(tag, "input" | "textarea") {
+            return None;
+        }
+
+        if let Some(control) = element_data.text_input_data() {
+            Some(control.editor.text().to_string())
+        } else if tag == "textarea" {
+            Some(resolved.text_content())
+        } else {
+            element_data
+                .attrs
+                .iter()
+                .find(|attr| &*attr.name.local == "value")
+                .map(|attr| attr.value.clone())
+        }
+    }
+
     fn has_focus(&self, node: &NodeHandle) -> bool {
         let document = self.document();
         let inner = document.inner();

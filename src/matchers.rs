@@ -29,7 +29,7 @@ pub fn inner_html(inner: impl Matcher<String>) -> impl Matcher<ResolvedElement> 
     InnerHtmlMatcher(inner)
 }
 
-/// Returns a [Matcher] which matches an element whose element `name` is matched by the [Matcher]
+/// Returns a [Matcher] which matches an element whose attribute `name` is matched by the [Matcher]
 /// `inner`.
 ///
 /// Because the attribute might not exist on the element, the inner matcher must match an
@@ -91,6 +91,11 @@ pub fn inner_html(inner: impl Matcher<String>) -> impl Matcher<ResolvedElement> 
 /// }
 /// # #[cfg(not(target_arch = "wasm32"))] attribute_value_is_absent().unwrap();
 /// ```
+///
+/// This cannot in general be used to get the current state of an interactive element, such as the
+/// current value of an `input` or `textarea` element. While the initial values can be set using
+/// HTML attributes, the current values are managed separately, depending on backend. Use [`value`]
+/// to match on these values.
 pub fn attribute(
     name: impl AsRef<str>,
     inner: impl Matcher<Option<String>>,
@@ -115,6 +120,67 @@ pub fn attribute(
     }
 
     AttributeMatcher(name.as_ref().to_string(), inner)
+}
+
+/// Returns a [Matcher] which matches an `input` or `textarea` element whose current value is
+/// matched by the [Matcher] `inner`.
+///
+/// The inner matcher must match an `Option<String>`. It receives `None` for elements other than
+/// `input` and `textarea`, and `Some("")` for an empty control. This reads live control state, not
+/// the HTML `value` attribute.
+///
+/// ```
+/// # use dioxus::prelude::*;
+/// # use dioxus_test::{by_testid, matchers::{eq, some, value}, render};
+/// #[component]
+/// fn TestComponent() -> Element {
+///     let mut value = use_signal(String::new);
+///     rsx! {
+///         input {
+///             "data-testid": "input",
+///             value: value(),
+///             oninput: move |e| value.set(e.value()),
+///         }
+///     }
+/// }
+///
+/// # #[cfg_attr(target_arch = "wasm32", dioxus_test::test)]
+/// # /* Make sure this also compiles as a doctest.
+/// #[dioxus_test::test]
+/// # */
+/// async fn input_has_value_which_was_typed() -> dioxus_test::Result<()> {
+///     let tester = render(TestComponent);
+///     let input = tester.query(by_testid("input"));
+///
+///     input.input("A value").await?;
+///
+///     input
+///         .expect(value(some(eq("A value"))))
+///         .immediately()
+/// }
+/// # #[cfg(not(target_arch = "wasm32"))] dioxus_test::__private::tokio::runtime::Builder::new_current_thread().enable_time().build().unwrap().block_on(input_has_value_which_was_typed()).unwrap();
+/// ```
+pub fn value(inner: impl Matcher<Option<String>>) -> impl Matcher<ResolvedElement> {
+    struct ValueMatcher<InnerMatcher>(InnerMatcher);
+
+    impl<InnerMatcher: Matcher<Option<String>>> Matcher<ResolvedElement>
+        for ValueMatcher<InnerMatcher>
+    {
+        fn matches(&self, actual: &ResolvedElement) -> MatcherResult {
+            let value_content = actual.value();
+            self.0.matches(&value_content)
+        }
+    }
+
+    impl<InnerMatcher: Describable> Describable for ValueMatcher<InnerMatcher> {
+        fn describe(&self, matcher_result: MatcherResult) -> test_that::description::Description {
+            Description::new()
+                .text("has a value matching")
+                .nested(self.0.describe(matcher_result))
+        }
+    }
+
+    ValueMatcher(inner)
 }
 
 /// Returns a [Matcher] which matches the element which has keyboard focus.
@@ -187,7 +253,11 @@ pub fn has_focus() -> impl Matcher<ResolvedElement> {
 
 #[cfg(test)]
 mod tests {
-    use crate::{Result, by_testid, matchers::attribute, render};
+    use crate::{
+        Result, by_testid,
+        matchers::{attribute, value},
+        render,
+    };
     use dioxus::prelude::*;
     use test_that::prelude::*;
 
@@ -299,5 +369,94 @@ mod tests {
                 contains_substring(r#"equal to "A different value""#)
             ]))
         )
+    }
+
+    #[dioxus_test::test]
+    fn value_matcher_matches_value_on_input_element() -> TestResult<()> {
+        #[component]
+        fn TestComponent() -> Element {
+            let value = use_signal(|| "A value");
+            rsx! {
+                input {
+                    "data-testid": "input",
+                    value: Some(value),
+                }
+            }
+        }
+        let tester = render(TestComponent);
+
+        let result = tester
+            .query(by_testid("input"))
+            .expect(value(some(eq("A value"))))
+            .immediately();
+
+        verify_that!(result, ok(anything()))
+    }
+
+    #[dioxus_test::test]
+    fn value_matcher_matches_text_content_on_textarea_element() -> TestResult<()> {
+        #[component]
+        fn TestComponent() -> Element {
+            rsx! {
+                textarea {
+                    "data-testid": "textarea",
+                    "A value",
+                }
+            }
+        }
+        let tester = render(TestComponent);
+
+        let result = tester
+            .query(by_testid("textarea"))
+            .expect(value(some(eq("A value"))))
+            .immediately();
+
+        verify_that!(result, ok(anything()))
+    }
+
+    #[dioxus_test::test]
+    async fn value_matcher_matches_value_on_textarea_element() -> TestResult<()> {
+        #[component]
+        fn TestComponent() -> Element {
+            let mut value = use_signal(String::new);
+            rsx! {
+                textarea {
+                    "data-testid": "textarea",
+                    value: value(),
+                    oninput: move |e| value.set(e.value()),
+                }
+            }
+        }
+        let tester = render(TestComponent);
+        tester.query(by_testid("textarea")).input("A value").await?;
+
+        let result = tester
+            .query(by_testid("textarea"))
+            .expect(value(some(eq("A value"))))
+            .immediately();
+
+        verify_that!(result, ok(anything()))
+    }
+
+    #[dioxus_test::test]
+    fn value_matcher_does_not_match_wrong_value_on_input_element() -> TestResult<()> {
+        #[component]
+        fn TestComponent() -> Element {
+            let value = use_signal(|| "A different value");
+            rsx! {
+                input {
+                    "data-testid": "input",
+                    value: Some(value),
+                }
+            }
+        }
+        let tester = render(TestComponent);
+
+        let result = tester
+            .query(by_testid("input"))
+            .expect(value(some(eq("A value"))))
+            .immediately();
+
+        verify_that!(result, err(anything()))
     }
 }
