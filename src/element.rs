@@ -437,8 +437,16 @@ impl ResolvedElement {
         self.backend.size(&self.node)
     }
 
-    pub(crate) fn attribute(&self, arg: &str) -> Option<String> {
-        self.backend.attribute(&self.node, arg)
+    /// Returns the current value of the attribute `name` on this element, if present.
+    pub(crate) fn attribute(&self, name: &str) -> Option<String> {
+        self.backend.attribute(&self.node, name)
+    }
+
+    /// Returns the current value of this element, if present.
+    ///
+    /// The current value is present only when the element is `<input>` or `<textarea>`.
+    pub(crate) fn value(&self) -> Option<String> {
+        self.backend.value(&self.node)
     }
 
     pub(crate) fn has_focus(&self) -> bool {

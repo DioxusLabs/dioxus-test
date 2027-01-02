@@ -99,6 +99,11 @@ pub trait Backend {
     /// A backend may expose a live DOM property as its corresponding logical attribute.
     fn attribute(&self, node: &NodeHandle, name: &str) -> Option<String>;
 
+    /// Returns the current value of an `input` or `textarea` element.
+    ///
+    /// Returns `None` if the element is not `input` or `textarea`.
+    fn value(&self, node: &NodeHandle) -> Option<String>;
+
     /// Returns whether `node` has keyboard focus.
     fn has_focus(&self, node: &NodeHandle) -> bool;
 
